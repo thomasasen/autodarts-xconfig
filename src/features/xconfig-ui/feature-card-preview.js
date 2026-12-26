@@ -170,6 +170,12 @@ const FEATURE_PREVIEW_RESOLVERS = Object.freeze({
     kind: "theme-game-layout",
     url: resolveXConfigPreviewAsset("theme-game-layout"),
   }),
+  // Browser zoom/fullscreen has no dedicated screenshot yet; reuse the
+  // display-layout preview so the card always renders a background.
+  "browser-display": () => ({
+    kind: "browser-display",
+    url: resolveXConfigPreviewAsset("theme-game-layout"),
+  }),
   "theme-global-presets": (_feature, features) => resolveThemeGlobalPresetsPreview(features),
 });
 

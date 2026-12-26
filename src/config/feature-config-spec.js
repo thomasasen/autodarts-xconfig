@@ -381,6 +381,7 @@ const DEFAULT_TURN_DART_DISPLAY_CONFIG = Object.freeze({
 
 const DEFAULT_FEATURE_CONFIGS = Object.freeze({
   liveBoardEnhancement: { enabled: false, intensity: 30, debug: false },
+  browserDisplay: { enabled: false, zoomPercent: 100, fullscreenOnGameStart: false, debug: false },
   boardSurround: { enabled: false, design: "bulls-advantage", assetKey: "", sizePercent: 143, debug: false },
   cricketLayout: DEFAULT_CRICKET_LAYOUT_CONFIG,
   checkoutScoreHighlight: { enabled: false, effect: "grow-only", colorTheme: "159, 219, 88", intensity: "standard", triggerSource: "suggestion-first", debug: false },
@@ -420,6 +421,8 @@ const DEFAULT_FEATURE_CONFIGS = Object.freeze({
     communityPresetKey: "",
     fontPreset: "system",
     remainingScoreSize: "auto",
+    playerNameSize: 100,
+    throwScoreSize: 100,
     applyTo: ["scores"],
     accentColor: "",
     scoreColor: "",
@@ -649,6 +652,14 @@ const FEATURE_NORMALIZERS = Object.freeze({
   liveBoardEnhancement(raw = {}) {
     return { enabled: raw.enabled === true, intensity: boundedNumber(raw.intensity, 30, 0, 100), debug: raw.debug === true };
   },
+  browserDisplay(raw = {}) {
+    return {
+      enabled: normalizeBoolean(raw.enabled, false),
+      zoomPercent: boundedNumber(raw.zoomPercent, 100, 50, 200),
+      fullscreenOnGameStart: normalizeBoolean(raw.fullscreenOnGameStart, false),
+      debug: normalizeBoolean(raw.debug, false),
+    };
+  },
   boardSurround(raw = {}) {
     return { enabled: raw.enabled === true, design: COMMUNITY_SURROUNDS.some((entry) => entry.key === raw.design) || (raw.design === "preset" && normalizeThemeBackgroundAssetKey(raw.assetKey)) ? raw.design : "bulls-advantage", assetKey: normalizeThemeBackgroundAssetKey(raw.assetKey), sizePercent: boundedNumber(raw.sizePercent, 143, 110, 170), debug: raw.debug === true };
   },
@@ -758,6 +769,8 @@ const FEATURE_NORMALIZERS = Object.freeze({
         "auto",
         THEME_GLOBAL_TYPOGRAPHY_REMAINING_SCORE_SIZE_KEYS
       ),
+      playerNameSize: boundedNumber(rawConfig.playerNameSize, 100, 80, 150),
+      throwScoreSize: boundedNumber(rawConfig.throwScoreSize, 100, 80, 150),
       applyTo: normalizeStringChoiceArray(
         rawConfig.applyTo,
         ["scores"],

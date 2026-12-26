@@ -190,11 +190,11 @@ Hinweis: Die Option `Diagnose` ist in allen Modulen nur für Fehlersuche gedacht
 
 `Livebild optimieren` schärft ausschließlich das vorhandene Board-Kamerabild. `Dezent` entspricht Stärke 30, `Deutlich` Stärke 60. Die Darterkennung bleibt unverändert. Stärke 0 lässt das Bild unbearbeitet; hohe Werte können Bildrauschen verstärken. Die tatsächliche Wirkung und Grafikleistung hängen von Kamera, Browser und Hardware ab.
 
-`Board-Surround` bietet 34 Motive. Beim ersten Aktivieren wird das ausgewählte Motiv geladen und dauerhaft gespeichert. Der Rahmen bleibt beim Checkout-Zoom stehen. Unter `Schrift & Farben` ergänzt ein optionaler Glow den aktiven Spieler beziehungsweise Cricket-Spaltenkopf. Er kann gleichmäßig leuchten oder sanft pulsieren; bei reduzierter Bewegung bleibt er gleichmäßig.
+Unter `Schrift & Farben` ergänzt ein optionaler Glow den aktiven Spieler beziehungsweise Cricket-Spaltenkopf. Er kann gleichmäßig leuchten oder sanft pulsieren; bei reduzierter Bewegung bleibt er gleichmäßig. Surrounds werden nicht mehr angezeigt; beim Import einer älteren Konfiguration bleibt eine gespeicherte Surround-Einstellung erhalten, ohne einen Rahmen zu zeigen.
 
-Die Vorlagen enthalten zusätzlich 78 aktuelle öffentliche Designs aus Autodarts Layouts, mit Suche nach Name, Autor und Format. Es sind an xConfig angepasste Vorlagen. Ein Vorlagenwechsel verändert Hintergrund, Schrift und Farben. `Surround übernehmen` und `Glow übernehmen` sind zunächst ausgeschaltet; ein zugeordnetes Extra wird nur bei ausdrücklicher Auswahl übernommen. Bildschirmprofil, Livebildfilter und Spieleffekte bleiben erhalten. Kontextabhängige Bilder für Cricket und Hochformat werden bei Bedarf geladen; ein Vorlagen-Menübild wird nur mit `Menühintergrund der Vorlage anwenden` aktiviert.
+Die Vorlagen enthalten zusätzlich 78 aktuelle öffentliche Designs aus Autodarts Layouts, mit Suche nach Name, Autor und Format. Es sind an xConfig angepasste Vorlagen. Ein Vorlagenwechsel verändert Hintergrund, Schrift und Farben. `Glow übernehmen` ist zunächst ausgeschaltet; ein zugeordnetes Extra wird nur bei ausdrücklicher Auswahl übernommen. Bildschirmprofil, Livebildfilter und Spieleffekte bleiben erhalten. Kontextabhängige Bilder für Cricket und Hochformat werden bei Bedarf geladen; ein Vorlagen-Menübild wird nur mit `Menühintergrund der Vorlage anwenden` aktiviert.
 
-Die Galerie verwendet kleine, mitgelieferte Vorschaubilder und funktioniert sofort offline. Vollständige Hintergrund- und Surround-Bilder werden erst beim Aktivieren beziehungsweise beim Wechsel in einen noch nicht gespeicherten Bildkontext geladen. Sie stammen aus dem zur xConfig-Version gehörenden festen GitHub-Release-Tag. Nach erfolgreicher Prüfsummenprüfung und Speicherung im Tampermonkey-Speicher sind geladene Motive auch nach Reload und xConfig-Updates offline verfügbar, solange ihr Bildinhalt unverändert bleibt. Bei Download- oder Speicherfehlern bleibt die bisherige Darstellung erhalten und xConfig zeigt einen Fehler mit erneuter Versuchsmöglichkeit. Der Bildspeicher ist von den Einstellungen getrennt; Einstellungsbackups behalten Bildschlüssel, eigene Uploads werden weiterhin nach der bisherigen Exportoption behandelt. Auf einem neuen Gerät werden die benötigten Bibliotheksbilder erneut geladen.
+Die Galerie verwendet kleine, mitgelieferte Vorschaubilder und funktioniert sofort offline. Vollständige Hintergrundbilder werden erst beim Aktivieren beziehungsweise beim Wechsel in einen noch nicht gespeicherten Bildkontext geladen. Sie stammen aus dem zur xConfig-Version gehörenden festen GitHub-Release-Tag. Nach erfolgreicher Prüfsummenprüfung und Speicherung im Tampermonkey-Speicher sind geladene Motive auch nach Reload und xConfig-Updates offline verfügbar, solange ihr Bildinhalt unverändert bleibt. Bei Download- oder Speicherfehlern bleibt die bisherige Darstellung erhalten und xConfig zeigt einen Fehler mit erneuter Versuchsmöglichkeit. Der Bildspeicher ist von den Einstellungen getrennt; Einstellungsbackups behalten Bildschlüssel, eigene Uploads werden weiterhin nach der bisherigen Exportoption behandelt. Auf einem neuen Gerät werden die benötigten Bibliotheksbilder erneut geladen.
 
 Herkunft und Importverfahren sind unter [Community-Designs](src/assets/theme-presets/community/README.md) dokumentiert. Alle neuen Effekte sind standardmäßig ausgeschaltet. Die Kompatibilität wird durch gezielte DOM- und Konfigurationstests abgesichert; eine Liveprüfung aller Spielmodi und Hardwarekonfigurationen ist damit nicht ersetzt.
 
@@ -206,7 +206,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | Modul | Bereich | Geeignet für | Kurz erklärt |
 | --- | --- | --- | --- |
 | [Livebild optimieren](#live-board-enhancement) | Funktion | `alle Modi` | Schärft das vorhandene Board-Livebild mit einstellbarer Stärke. |
-| [Board-Surround](#board-surround) | Funktion | `alle Modi` | Zeigt einen von 34 Surrounds hinter dem Board. |
+| [Browser-Anzeige](#browser-display) | Funktion | `alle Modi` | Stufenloser Browser-Zoom und optionales Vollbild beim Spielstart. |
 | [Designvorlagen](#theme-global-presets) | Aktion | `alle Modi` | Fertige Vorlagen für globalen Hintergrund und globale Schrift. |
 | [Hintergrund](#theme-global-background) | Design | `alle Modi` | Globales Wallpaper und transparente Spielerfelder für alle Spielansichten. |
 | [Schrift & Farben](#template-global-typography) | Design | `alle Modi` | Globale Schrift, Textfarben und eine separate Restscore-Größe für Spielerkarten. |
@@ -293,15 +293,15 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#live-board-enhancement)
 
-<a id="board-surround"></a>
+<a id="browser-display"></a>
 
-### Board-Surround
+### Browser-Anzeige
 
 - Gilt für: `alle Modi`
-- Was macht es sichtbar? Das Motiv wird beim ersten Aktivieren geladen und dauerhaft gespeichert. Danach ist es offline verfügbar. Der Surround bleibt beim Checkout-Zoom stehen und lässt das Board frei.
-- Wann sinnvoll? Wenn die Scheibe einen passenden Rahmen erhalten soll.
+- Was macht es sichtbar? Der Browser-Zoom passt die gesamte Autodarts-Anzeige an Bildschirmgröße und Auflösung an. Vollbild wird nur beim Öffnen eines Matches angefragt.
+- Wann sinnvoll? Wenn die native Anzeige auf deinem Monitor zu klein oder zu groß wirkt.
 
-[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#board-surround)
+[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#browser-display)
 
 <a id="bot-board-style"></a>
 

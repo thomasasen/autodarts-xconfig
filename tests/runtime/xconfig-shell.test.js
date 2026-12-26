@@ -1763,7 +1763,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
     "turn-score-counter",
     "avg-trend-arrow",
     "bot-board-style",
-    "board-surround",
+    "browser-display",
     "live-board-enhancement",
     "dartboard-marker-highlight",
     "take-out-darts-alert",
@@ -4283,6 +4283,8 @@ test("xConfig shell applies global presets immediately with asset-backed preview
     glowIntensity: 30,
     fontPreset: "audiowide",
     remainingScoreSize: "auto",
+    playerNameSize: 100,
+    throwScoreSize: 100,
     applyTo: ["scores", "names"],
     accentColor: "#2EF2FF",
     scoreColor: "#E8FF5A",
@@ -4423,7 +4425,7 @@ test("community template UI apply preserves optional effects and Undo restores t
       documentRef.querySelector("[data-adxconfig-action='open-settings'][data-feature-key='theme-global-presets']").click();
       await waitForSettingsModal(documentRef);
       if (scenario.extras) {
-        for (const key of ["includeGlow", "includeSurround"]) {
+        for (const key of ["includeGlow"]) {
           clickSettingToggle(documentRef, "theme-global-presets", key, true);
           await waitForStoredConfig(localStorage, (config) => config.features.themes.globalPresets[key] === true);
         }
@@ -4440,10 +4442,8 @@ test("community template UI apply preserves optional effects and Undo restores t
       if (scenario.extras) {
         assert.equal(applied.features.themes.globalTypography.glowMode, "pulse");
         assert.equal(applied.features.themes.globalTypography.glowIntensity, 30);
-        assert.equal(applied.features.boardSurround.design, "preset");
-        assert.equal(applied.features.boardSurround.assetKey, preset.surroundAssetKey);
-        assert.equal(applied.features.boardSurround.enabled, true);
-        assert.equal(applied.featureToggles.boardSurround, true);
+        assert.deepEqual(applied.features.boardSurround, before.features.boardSurround);
+        assert.equal(applied.featureToggles.boardSurround, before.featureToggles.boardSurround);
       } else {
         for (const key of ["glowMode", "glowColor", "glowIntensity"]) {
           assert.equal(applied.features.themes.globalTypography[key], before.features.themes.globalTypography[key]);

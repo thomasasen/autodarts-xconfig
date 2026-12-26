@@ -25,6 +25,9 @@ const immediate = FEATURE_STARTUP_TIMINGS.IMMEDIATE;
 
 const rawFeatureCatalog = [
   catalogEntry("live-board-enhancement", "liveBoardEnhancement", "Livebild optimieren", ["all"]),
+  catalogEntry("browser-display", "browserDisplay", "Browser-Anzeige", ["all"], "", "", immediate),
+  // Legacy config only: no registry initializer, descriptor or section, so
+  // surrounds are never mounted or shown, while old configs still normalize.
   catalogEntry("board-surround", "boardSurround", "Board-Surround", ["all"]),
   catalogEntry("checkout-score-highlight", "checkoutScoreHighlight", "Finishbaren Restscore hervorheben", ["x01"], "Animation/Autodarts Animate Checkout Score Highlight.user.js", "a-checkout-pulse"),
   catalogEntry("checkout-target-highlights", "checkoutTargetHighlights", "Checkout-Ziele hervorheben", ["x01"], "Animation/Autodarts Animate Checkout Target Highlights.user.js", "a-checkout-board"),

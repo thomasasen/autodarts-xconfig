@@ -289,6 +289,8 @@ test("createShellActionController dispatches runtime, update and theme commands"
               fontPreset: "audiowide",
               communityPresetKey: "",
               remainingScoreSize: "auto",
+              playerNameSize: 100,
+              throwScoreSize: 100,
               applyTo: ["scores", "names"],
               accentColor: "#2EF2FF",
               scoreColor: "#E8FF5A",

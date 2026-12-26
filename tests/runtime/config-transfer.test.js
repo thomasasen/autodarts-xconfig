@@ -22,7 +22,6 @@ test("screen profiles, live image settings, surround and glow survive backup rou
   const initial = normalizeRuntimeConfig({ features: {
     themes: { gameLayout: { enabled: true, screenProfile: "portrait", boardShare: 63, textScale: 121, showAverages: false }, globalTypography: { glowMode: "pulse", glowColor: "#abcdef", glowIntensity: 47 }, globalPresets: { includeGlow: true, includeSurround: true } },
     liveBoardEnhancement: { enabled: true, intensity: 57 },
-    boardSurround: { enabled: true, design: "winmau-blade6", sizePercent: 151 },
   } });
   const exported = createSettingsExport(initial, { descriptors: xconfigDescriptors });
   const imported = analyzeSettingsImport(exported.payload, normalizeRuntimeConfig(), { descriptors: xconfigDescriptors, mode: "replace" });
@@ -30,35 +29,30 @@ test("screen profiles, live image settings, surround and glow survive backup rou
   assert.equal(imported.config.features.themes.gameLayout.screenProfile, "portrait");
   assert.equal(imported.config.features.themes.gameLayout.boardShare, 63);
   assert.equal(imported.config.features.liveBoardEnhancement.intensity, 57);
-  assert.equal(imported.config.features.boardSurround.sizePercent, 151);
   assert.equal(imported.config.features.themes.globalTypography.glowIntensity, 47);
 });
 
-test("community template identity and preset-only surround assets survive compact backups", () => {
+test("community template identity survives compact backups", () => {
   const preset = COMMUNITY_PRESETS.find((entry) => entry.surroundAssetKey &&
     !COMMUNITY_SURROUNDS.some((surround) => surround.assetKey === entry.surroundAssetKey));
   assert.ok(preset, "fixture requires a template surround outside the standalone surround catalogue");
   const initial = normalizeRuntimeConfig({ featureToggles: {
-    "themes.globalBackground": true, "themes.globalTypography": true, boardSurround: true,
+    "themes.globalBackground": true, "themes.globalTypography": true,
   }, features: {
     themes: {
       globalBackground: { enabled: true, communityPresetKey: preset.key, backgroundAssetKey: preset.backgroundAssets.game },
       globalTypography: { enabled: true, communityPresetKey: preset.key, glowMode: "pulse", glowColor: "#123456", glowIntensity: 67 },
-      globalPresets: { includeGlow: true, includeSurround: true },
+      globalPresets: { includeGlow: true, includeSurround: false },
     },
-    boardSurround: { enabled: true, design: "preset", assetKey: preset.surroundAssetKey, sizePercent: 169 },
   } });
   for (const includeAssets of [true, false]) {
     const exported = createSettingsExport(initial, { descriptors: xconfigDescriptors, includeAssets });
-    assert.equal(exported.payload.features.boardSurround.settings.design, "preset");
-    assert.equal(exported.payload.features.boardSurround.settings.assetKey, preset.surroundAssetKey);
     const imported = analyzeSettingsImport(exported.payload, normalizeRuntimeConfig(), { descriptors: xconfigDescriptors, mode: "replace" });
     assert.ok(imported.config);
     for (const key of ["globalBackground", "globalTypography", "globalPresets"]) {
       assert.deepEqual(imported.config.features.themes[key], initial.features.themes[key]);
     }
-    assert.deepEqual(imported.config.features.boardSurround, initial.features.boardSurround);
-    for (const key of ["themes.globalBackground", "themes.globalTypography", "boardSurround"]) {
+    for (const key of ["themes.globalBackground", "themes.globalTypography"]) {
       assert.equal(imported.config.featureToggles[key], true);
     }
   }

@@ -12,7 +12,7 @@ import { mountCricketTargetHighlighter } from "./cricket-target-highlighter/inde
 import { mountCricketGridStatusEffects } from "./cricket-grid-status-effects/index.js";
 import { mountCricketLayout } from "./cricket-layout/index.js";
 import { mountLiveBoardEnhancement } from "./live-board-enhancement/index.js";
-import { mountBoardSurround } from "./board-surround/index.js";
+import { mountBrowserDisplay } from "./browser-display/index.js";
 import { mountDartboardMarkerHighlight } from "./dartboard-marker-highlight/index.js";
 import { mountDartMarkerReplacer, runDartMarkerReplacerAction } from "./dart-marker-replacer/index.js";
 import { mountTakeOutDartsAlert } from "./take-out-darts-alert/index.js";
@@ -144,7 +144,7 @@ function normalizeDefinition(definition, options = {}) {
 
 const featureInitializers = Object.freeze({
   "live-board-enhancement": mountLiveBoardEnhancement,
-  "board-surround": mountBoardSurround,
+  "browser-display": mountBrowserDisplay,
   "cricket-layout": mountCricketLayout,
   "checkout-score-highlight": mountCheckoutScoreHighlight,
   "checkout-target-highlights": mountCheckoutTargetHighlights,

@@ -362,6 +362,8 @@ export function createThemeGlobalTemplatePresetPatch(presetKey, options = {}) {
           enabled: true,
           fontPreset: preset.fontPreset,
           remainingScoreSize: preset.remainingScoreSize,
+          playerNameSize: 100,
+          throwScoreSize: 100,
           applyTo: [...preset.applyTo],
           accentColor: preset.accentColor,
           scoreColor: preset.scoreColor,

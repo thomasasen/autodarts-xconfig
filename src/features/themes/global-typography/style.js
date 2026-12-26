@@ -160,6 +160,30 @@ function appendRemainingScoreSizeRules(blocks, profile) {
   );
 }
 
+// Scale player names and thrown scores relative to their native size.
+// `zoom` scales layout as well as text, which matches the size-slider
+// behavior of reference layouts; only emit a rule when the factor deviates
+// from 100 so the default presentation stays untouched.
+function appendSizeRules(blocks, featureConfig = {}) {
+  const nameFactor = Number(featureConfig.playerNameSize);
+  if (Number.isFinite(nameFactor) && nameFactor > 0 && nameFactor !== 100) {
+    blocks.push(
+      `${THEME_GLOBAL_TYPOGRAPHY_SELECTOR_GROUPS.names.join(",\n")} {\n  zoom: ${nameFactor / 100} !important;\n}`
+    );
+  }
+  const throwFactor = Number(featureConfig.throwScoreSize);
+  if (Number.isFinite(throwFactor) && throwFactor > 0 && throwFactor !== 100) {
+    const throwSelectors = THEME_GLOBAL_TYPOGRAPHY_SELECTOR_GROUPS.throws.filter(
+      (selector) => !selector.includes(" *")
+    );
+    if (throwSelectors.length) {
+      blocks.push(
+        `${throwSelectors.join(",\n")} {\n  zoom: ${throwFactor / 100} !important;\n}`
+      );
+    }
+  }
+}
+
 export function buildThemeGlobalTypographyStyleText(featureConfig = {}) {
   const preset = getThemeGlobalTypographyPreset(featureConfig.fontPreset);
   const selectors = getThemeGlobalTypographySelectors(featureConfig.applyTo);
@@ -202,6 +226,7 @@ export function buildThemeGlobalTypographyStyleText(featureConfig = {}) {
   appendColorRule(blocks, THEME_GLOBAL_TYPOGRAPHY_SELECTOR_GROUPS.names, secondaryTextColor);
   appendColorRule(blocks, THEME_GLOBAL_TYPOGRAPHY_SELECTOR_GROUPS.throws, throwLabelColor);
   appendRemainingScoreSizeRules(blocks, featureConfig.remainingScoreSize);
+  appendSizeRules(blocks, featureConfig);
 
   if (accentColor) {
     blocks.push(

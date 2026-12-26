@@ -168,7 +168,6 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - Kurz: Wendet Hintergrundbild, Schrift und Farben gemeinsam an, ohne die Darts in der Wurfanzeige zu verändern.
 - Grafisch: Kleine Vorschaubilder sind mitgeliefert und offline verfügbar. Beim Anwenden werden nur die benötigten Motive geladen und dauerhaft gespeichert. Bei einem Fehler bleibt die bisherige Darstellung erhalten; die Auswahl kann erneut angewendet werden. Die Aktion aktiviert Hintergrund sowie Schrift & Farben und ersetzt ein eigenes Hintergrundbild.
 - Wann sinnvoll? Wenn du einen vollständigen Look mit einem Klick auswählen möchtest.
-- `Surround übernehmen`: Übernimmt einen zugeordneten Surround beim nächsten Vorlagenwechsel. Ohne diese Auswahl bleibt der aktuelle Surround erhalten.
 - `Glow übernehmen`: Übernimmt den Glow beim nächsten Vorlagenwechsel. Ohne diese Auswahl bleiben die Glow-Einstellungen erhalten.
 - `Classic`: Wendet die Vorlage Classic mit einem Klick an.
 - `Broadcast`: Wendet die Vorlage Broadcast mit einem Klick an.
@@ -382,6 +381,8 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
   - `Standard`: Zeigt den Restscore in ausgewogener Größe.
   - `Groß`: Zeigt den Restscore deutlich größer.
   - `Sehr groß`: Zeigt den Restscore sehr groß und responsiv begrenzt.
+- `Spielername-Größe (%)`: Skaliert ausschließlich die Spielernamen.
+- `Wurf-Größe (%)`: Skaliert ausschließlich die Wurf-Ergebnisse.
 - `Schrift anwenden auf`: Legt fest, welche stabilen Bereiche die Schrift übernehmen.
   - `Scores`: Gilt für stabile Score- und Punkteanzeigen.
   - `Würfe`: Greift in der Wurfanzeige und bei stabilen Turn-Karten.
@@ -444,56 +445,21 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 
 - Gilt für: `alle Modi`
 - Kurz: Verbessert Schärfe und Kontrast des angezeigten Kamerabilds. Die Darterkennung bleibt unverändert.
-- Grafisch: undefined
+- Grafisch: Der Filter wirkt nur auf das angezeigte Kamerabild des Boards. Positionen, Größen und weitere Elemente der Oberfläche bleiben unverändert.
 - Wann sinnvoll? Wenn das Livebild auf dem Spielmonitor zu weich wirkt.
 - `Stärke`: Regelt den Filter von 0 bis 100. Dezent: 30, Deutlich: 60. Hohe Werte können Rauschen verstärken.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-<a id="board-surround"></a>
+<a id="browser-display"></a>
 
-### Board-Surround
+### Browser-Anzeige
 
 - Gilt für: `alle Modi`
-- Kurz: Das Motiv wird beim ersten Aktivieren geladen und dauerhaft gespeichert. Danach ist es offline verfügbar. Der Surround bleibt beim Checkout-Zoom stehen und lässt das Board frei.
-- Grafisch: undefined
-- Wann sinnvoll? Wenn die Scheibe einen passenden Rahmen erhalten soll.
-- `Surround`: Wählt das Surround-Motiv.
-  - `Zugewiesenes Vorlagenmotiv`: Zeigt ein bereits zugewiesenes Vorlagenmotiv. Wähle ein anderes Motiv, um es zu ersetzen.
-  - `Bulls Advantage`: Zeigt den lokal gespeicherten Surround Bulls Advantage.
-  - `Bulls Advantage New`: Zeigt den lokal gespeicherten Surround Bulls Advantage New.
-  - `Bulls Flying Mullets`: Zeigt den lokal gespeicherten Surround Bulls Flying Mullets.
-  - `Bulls Black`: Zeigt den lokal gespeicherten Surround Bulls Black.
-  - `Precise180 Endorphine`: Zeigt den lokal gespeicherten Surround Precise180 Endorphine.
-  - `Precise180 Endorphine Grey`: Zeigt den lokal gespeicherten Surround Precise180 Endorphine Grey.
-  - `Precise180 Endorphine White`: Zeigt den lokal gespeicherten Surround Precise180 Endorphine White.
-  - `Precise180 Northern Lights`: Zeigt den lokal gespeicherten Surround Precise180 Northern Lights.
-  - `Precise180 Polychrome`: Zeigt den lokal gespeicherten Surround Precise180 Polychrome.
-  - `Precise180 Spectrum`: Zeigt den lokal gespeicherten Surround Precise180 Spectrum.
-  - `Precise180 Subterra`: Zeigt den lokal gespeicherten Surround Precise180 Subterra.
-  - `Precise180 Subterra Light`: Zeigt den lokal gespeicherten Surround Precise180 Subterra Light.
-  - `Red Dragon Black`: Zeigt den lokal gespeicherten Surround Red Dragon Black.
-  - `Red Dragon Clayton`: Zeigt den lokal gespeicherten Surround Red Dragon Clayton.
-  - `Red Dragon Cool Hand`: Zeigt den lokal gespeicherten Surround Red Dragon Cool Hand.
-  - `Red Dragon Iceman`: Zeigt den lokal gespeicherten Surround Red Dragon Iceman.
-  - `Red Dragon Snakebite`: Zeigt den lokal gespeicherten Surround Red Dragon Snakebite.
-  - `Shot Bully Boy`: Zeigt den lokal gespeicherten Surround Shot Bully Boy.
-  - `Target Nuke`: Zeigt den lokal gespeicherten Surround Target Nuke.
-  - `Target Notched Grey`: Zeigt den lokal gespeicherten Surround Target Notched Grey.
-  - `Target Star Wars`: Zeigt den lokal gespeicherten Surround Target Star Wars.
-  - `Target Tor`: Zeigt den lokal gespeicherten Surround Target Tor.
-  - `Winmau Blade6`: Zeigt den lokal gespeicherten Surround Winmau Blade6.
-  - `Winmau Blade360`: Zeigt den lokal gespeicherten Surround Winmau Blade360.
-  - `Winmau Advanced Red`: Zeigt den lokal gespeicherten Surround Winmau Advanced Red.
-  - `Winmau Advanced Black Red`: Zeigt den lokal gespeicherten Surround Winmau Advanced Black Red.
-  - `Winmau Advanced Green`: Zeigt den lokal gespeicherten Surround Winmau Advanced Green.
-  - `Winmau Advanced Black Green`: Zeigt den lokal gespeicherten Surround Winmau Advanced Black Green.
-  - `Winmau Force Black`: Zeigt den lokal gespeicherten Surround Winmau Force Black.
-  - `Winmau Force Blue`: Zeigt den lokal gespeicherten Surround Winmau Force Blue.
-  - `Winmau Force Green`: Zeigt den lokal gespeicherten Surround Winmau Force Green.
-  - `Winmau Force Red`: Zeigt den lokal gespeicherten Surround Winmau Force Red.
-  - `Winmau Force White`: Zeigt den lokal gespeicherten Surround Winmau Force White.
-  - `Winmau MVG`: Zeigt den lokal gespeicherten Surround Winmau MVG.
-- `Größe (%)`: Passt die Außengröße an; die Board-Fläche bleibt frei.
+- Kurz: Der Browser-Zoom passt die gesamte Autodarts-Anzeige an Bildschirmgröße und Auflösung an. Vollbild wird nur beim Öffnen eines Matches angefragt.
+- Grafisch: Der Zoom skaliert die gesamte Seite einheitlich, ohne Layouts oder Inhalte zu verändern. Vollbild wird beim Öffnen eines Matches angefragt und bei Ablehnung erst nach einer Nutzeraktion erneut versucht.
+- Wann sinnvoll? Wenn die native Anzeige auf deinem Monitor zu klein oder zu groß wirkt.
+- `Browser-Zoom (%)`: Legt den Browser-Zoom in Prozent fest (50 bis 200). 100 Prozent lässt die Anzeige unverändert.
+- `Vollbild beim Spielstart`: Öffnet Matches direkt im Vollbild. Der Browser kann die Anfrage ohne Nutzeraktion ablehnen.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
 <a id="bot-board-style"></a>

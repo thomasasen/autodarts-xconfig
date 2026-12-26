@@ -4,7 +4,7 @@ export const MODERN_PLAYER_SELECTOR = "main .overflow-clip";
 export const MODERN_PLAYER_SCORE_SELECTOR = ".font-number.overflow-hidden";
 export const MODERN_PLAYER_SURFACE_SELECTOR =
   `${MODERN_PLAYER_SELECTOR}:has(${MODERN_PLAYER_SCORE_SELECTOR})`;
-export const MODERN_VARIANT_SELECTOR = "main .flex-wrap";
+export const MODERN_VARIANT_SELECTOR = "main .flex-wrap, main .flex-nowrap";
 export const MODERN_CHECKOUT_HINT_SELECTOR = ".text-checkout-suggestion, .text-checkout-setup";
 export const MODERN_ACTIVE_PLAYER_BACKGROUND_CLASSES = Object.freeze([
   "bg-raspberry-slush-diagonal",
@@ -76,17 +76,52 @@ function isModernPlayerSurfaceActive(cardNode, windowRef) {
     isMatchNodeVisible(marker, windowRef));
 }
 
+// Live surface (Dec 2026): the base-score / in-out pills live either in the
+// in-main bar (`.flex-nowrap`, absolutely positioned under the gameplay bar)
+// or in the "Spielstatistik" drawer (role="dialog", `.flex-wrap`), whose
+// header starts with a heading child ("X01") followed by the pills. A
+// container is accepted when it holds both a numeric base pill and an in-out
+// mode pill, regardless of position or sibling shape.
+const MODERN_MODE_PILL_PATTERN = /^(SI|DI|MI)-(SO|DO|MO)$/;
+
+const KNOWN_NON_X01_VARIANT_LABELS = new Set([
+  "Cricket", "Tactics", "Gotcha", "Bermuda", "Killer", "Shanghai", "RTW",
+  "121", "Segment Training", "Bob's 27", "99 Darts",
+]);
+
+function findModernVariantHeader(documentRef, windowRef) {
+  const containers = all(documentRef, ".flex-wrap, .flex-nowrap").filter((node) =>
+    isMatchNodeVisible(node, windowRef));
+  for (const node of containers) {
+    const texts = Array.from(node.children || []).map(text);
+    const variantText = texts.find((value) => /^\d+$/.test(value) && Number(value) >= 2);
+    const mode = texts.find((value) => MODERN_MODE_PILL_PATTERN.test(value)) || "";
+    if (variantText && mode) {
+      return { header: node, variantText, mode };
+    }
+  }
+  // Explicit non-X01 header (e.g. the variant pills replaced by "Cricket")
+  // must still be visible so consumers can deactivate X01-only surfaces.
+  for (const node of containers) {
+    const children = Array.from(node.children || []);
+    if (children.length < 2 || !children.every((child) => child.classList?.contains("rounded-full"))) {
+      continue;
+    }
+    const firstText = text(children[0]);
+    if (KNOWN_NON_X01_VARIANT_LABELS.has(firstText) || /^\d+$/.test(firstText)) {
+      return { header: node, variantText: firstText, mode: "" };
+    }
+  }
+  return null;
+}
+
 export function readModernMatchSurface(documentRef, windowRef = documentRef?.defaultView) {
   const turn = findModernTurnSurface(documentRef, windowRef);
-  const headers = all(documentRef, MODERN_VARIANT_SELECTOR).filter((node) =>
-    isMatchNodeVisible(node, windowRef));
-  const header = headers.find((node) => Array.from(node.children || []).length >= 2 &&
-    Array.from(node.children).every((badge) => badge.classList?.contains("rounded-full")));
-  const badges = Array.from(header?.children || []);
-  const variantText = text(badges[0]);
-  const mode = badges.map(text).find((value) => /^(SI|DI|MI)-(SO|DO|MO)$/.test(value)) || "";
-  const variant = mode && /^\d+$/.test(variantText) && Number(variantText) >= 2
-    ? "X01" : variantText;
+  const variantHeader = findModernVariantHeader(documentRef, windowRef);
+  const header = variantHeader?.header || null;
+  const variantText = variantHeader?.variantText || "";
+  const mode = variantHeader?.mode || "";
+  const variant = variantHeader?.mode ? "X01" : variantText;
   const outMode = ({ SO: "Straight Out", DO: "Double Out", MO: "Master Out" })[mode.slice(-2)] || "";
   const players = readModernPlayerSurfaces(documentRef, windowRef);
   const cards = players.map((player) => player.cardNode);

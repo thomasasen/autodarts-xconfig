@@ -10,7 +10,7 @@ export function backgroundAssetKeys(settings = {}, { context = "game", portrait 
 export function readThemeAssetView(windowRef, documentRef, snapshot = {}) {
   const inMatch = /^\/matches(?:\/|$)/.test(String(windowRef?.location?.pathname || ""));
   const configuring = /^\/ad-xconfig(?:\/|$)/.test(String(windowRef?.location?.pathname || ""));
-  const variant = snapshot.variant || snapshot.match?.variant || documentRef?.querySelector?.("main .flex-wrap")?.textContent || "";
+  const variant = snapshot.variant || snapshot.match?.variant || documentRef?.querySelector?.("main .flex-wrap, main .flex-nowrap")?.textContent || "";
   let context = "menu";
   if (inMatch || configuring) context = /cricket|tactics/i.test(variant) ? "cricket" : "game";
   return { context, portrait: windowRef?.innerHeight > windowRef?.innerWidth };

@@ -18,7 +18,7 @@ const X01_REMAINING_SCORE_BAR_COLOR_CYCLE_PREVIEW_EFFECT =
   "x01-remaining-score-bar-color-cycle";
 
 import { SCREEN_PROFILES, GLOW_MODES } from "../../shared/presentation-config.js";
-import { COMMUNITY_PRESETS, COMMUNITY_SURROUNDS } from "../../shared/community-designs.js";
+import { COMMUNITY_PRESETS } from "../../shared/community-designs.js";
 
 function rangeField(key, label, min, max, valueStep = 1, options = []) {
   return Object.freeze({ key, label, control: "range", min, max, step: valueStep, options });
@@ -295,15 +295,17 @@ export const xconfigDescriptors = Object.freeze([
   descriptorEntry({ featureKey: "live-board-enhancement", readmeAnchor: "live-board-enhancement", description: "Schärft das vorhandene Board-Livebild, ohne die Darterkennung zu verändern.", fields: [
     rangeField("intensity", "Stärke", 0, 100, 1, [{ value: 30, label: "Dezent" }, { value: 60, label: "Deutlich" }]), DEBUG_FIELD,
   ] }),
-  descriptorEntry({ featureKey: "board-surround", readmeAnchor: "board-surround", description: "Zeigt einen lokal gespeicherten Surround hinter dem Board.", fields: [
-    selectField("design", "Surround", [{ value: "preset", label: "Zugewiesenes Vorlagenmotiv", disabled: true }, ...COMMUNITY_SURROUNDS.map((entry) => ({ value: entry.key, label: entry.label }))]),
-    rangeField("sizePercent", "Größe (%)", 110, 170), DEBUG_FIELD,
+  descriptorEntry({ featureKey: "browser-display", readmeAnchor: "browser-display", description: "Passt die Browser-Anzeige an Bildschirmgröße und Auflösung an.", fields: [
+    rangeField("zoomPercent", "Browser-Zoom (%)", 50, 200, 5),
+    checkboxField("fullscreenOnGameStart", "Vollbild beim Spielstart"),
+    DEBUG_FIELD,
   ] }),
+
   descriptorEntry({
     featureKey: "theme-global-presets",
     readmeAnchor: "theme-global-presets",
     cardType: "action",
-    fields: [checkboxField("includeSurround", "Surround übernehmen"), checkboxField("includeGlow", "Glow übernehmen"), ...THEME_GLOBAL_TEMPLATE_PRESET_FIELDS],
+    fields: [checkboxField("includeGlow", "Glow übernehmen"), ...THEME_GLOBAL_TEMPLATE_PRESET_FIELDS],
   }),
   descriptorEntry({
     featureKey: "theme-global-background",
@@ -340,6 +342,8 @@ export const xconfigDescriptors = Object.freeze([
         THEME_GLOBAL_TYPOGRAPHY_REMAINING_SCORE_SIZE_OPTIONS,
         { section: "Schrift" }
       ),
+      rangeField("playerNameSize", "Spielername-Größe (%)", 80, 150, 5),
+      rangeField("throwScoreSize", "Wurf-Größe (%)", 80, 150, 5),
       selectField("applyTo", "Schrift anwenden auf", THEME_GLOBAL_TYPOGRAPHY_SCOPE_OPTIONS, {
         multiple: true,
         section: "Schrift",

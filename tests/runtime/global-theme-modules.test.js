@@ -255,6 +255,26 @@ test("remaining score size profiles are responsive, score-only and auto stays na
   }
 });
 
+test("player name and throw sizes scale via zoom and stay native at 100", () => {
+  const nativeCss = buildThemeGlobalTypographyStyleText({
+    fontPreset: "system",
+    applyTo: ["scores"],
+    playerNameSize: 100,
+    throwScoreSize: 100,
+  });
+  assert.doesNotMatch(nativeCss, /zoom:/);
+
+  const scaledCss = buildThemeGlobalTypographyStyleText({
+    fontPreset: "system",
+    applyTo: ["scores"],
+    playerNameSize: 120,
+    throwScoreSize: 85,
+  });
+  assert.match(scaledCss, /main \.font-display[^}]*zoom: 1\.2 !important/s);
+  assert.match(scaledCss, /main \.bg-surface-surface > :first-child \.font-number[^}]*zoom: 0\.85 !important/s);
+  assert.doesNotMatch(scaledCss, /\.font-number \*/);
+});
+
 test("global typography updates remaining score size at runtime and restores auto", () => {
   const documentRef = new FakeDocument();
   const windowRef = createFakeWindow({

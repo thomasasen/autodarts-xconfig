@@ -140,3 +140,52 @@ test("native rest score wins over detached-era anchors and hidden suggestions do
   assert.deepEqual(context.routeSegments, []);
   assert.equal(context.checkoutSurface.authoritativeFinishSegment, "D18");
 });
+
+test("live stats-drawer header (heading + pills, outside main) yields variant and out mode", () => {
+  const f = createModernX01Fixture({ base: 501 });
+  Array.from(f.header.children).forEach((child) => child.remove());
+  const dialog = f.node(f.documentRef.body, "div", "fixed inset-0 z-50");
+  dialog.setAttribute("role", "dialog");
+  const drawerHeader = f.node(dialog, "div", "flex flex-wrap items-center gap-x-3 gap-y-2 py-4");
+  f.node(drawerHeader, "div", "text-heading-2 text-foreground", "X01");
+  f.node(drawerHeader, "div", "px-3 py-1 rounded-full", "501");
+  f.node(drawerHeader, "div", "px-3 py-1 rounded-full", "Erster bis 1 Leg");
+  f.node(drawerHeader, "div", "px-3 py-1 rounded-full", "SI-DO");
+  const surface = readModernMatchSurface(f.documentRef, f.windowRef);
+  assert.equal(surface.variant, "X01");
+  assert.equal(surface.outMode, "Double Out");
+  assert.equal(surface.startScore, 501);
+  assert.equal(surface.variantNode, drawerHeader);
+});
+
+test("live in-main flex-nowrap pill bar yields variant, start score and out mode", () => {
+  const f = createModernX01Fixture({ base: 501 });
+  // Live Dec 2026: pills sit in an absolutely positioned `flex-nowrap` bar
+  // inside main, not in a `.flex-wrap` container.
+  f.header.setAttribute(
+    "class",
+    "flex items-center gap-2 absolute top-(--gameplay-bar-height) left-6 z-20 h-6 max-w-1/3 flex-nowrap"
+  );
+  Array.from(f.header.children).forEach((child) => child.remove());
+  f.node(f.header, "div", "px-3 py-1 rounded-full text-sm font-heading font-semibold leading-[100%]", "501");
+  f.node(f.header, "div", "px-3 py-1 rounded-full text-sm font-heading font-semibold leading-[100%]", "Erster bis 1 Leg");
+  f.node(f.header, "div", "px-3 py-1 rounded-full text-sm font-heading font-semibold leading-[100%]", "SI-DO");
+  const surface = readModernMatchSurface(f.documentRef, f.windowRef);
+  assert.equal(surface.variant, "X01");
+  assert.equal(surface.outMode, "Double Out");
+  assert.equal(surface.startScore, 501);
+  assert.equal(surface.variantNode, f.header);
+});
+
+test("single legs-only pill leaves variant unknown but players and turn stay readable", () => {
+  const f = createModernX01Fixture();
+  Array.from(f.header.children).forEach((child) => child.remove());
+  f.node(f.header, "div", "px-3 py-1 rounded-full", "Erster bis 1 Leg");
+  const surface = readModernMatchSurface(f.documentRef, f.windowRef);
+  assert.equal(surface.variantNode, null);
+  assert.equal(surface.variant, "");
+  assert.equal(surface.startScore, null);
+  assert.equal(surface.outMode, "");
+  assert.equal(surface.activeScore, 36);
+  assert.equal(surface.players.length, 1);
+});

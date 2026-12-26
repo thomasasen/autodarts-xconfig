@@ -111,6 +111,18 @@ const THEME_GLOBAL_TYPOGRAPHY_REMAINING_SCORE_SIZE_FIELD = fieldCopy(
   "Passt ausschließlich die Größe des verbleibenden Scores responsiv an."
 );
 
+const THEME_GLOBAL_TYPOGRAPHY_PLAYER_NAME_SIZE_FIELD = fieldCopy(
+  "Skaliert nur die Spielernamen in den Spielerkarten von 80 bis 150 Prozent. 100 Prozent lässt die native Größe unverändert.",
+  "Legt die Größe der Spielernamen in den Spielerkarten fest. Die Skalierung wirkt nur auf die Namen, nicht auf Scores, Würfe oder Statistiken; `100` überlässt die Darstellung vollständig Autodarts beziehungsweise dem aktiven xConfig-Layout.",
+  "Skaliert ausschließlich die Spielernamen."
+);
+
+const THEME_GLOBAL_TYPOGRAPHY_THROW_SCORE_SIZE_FIELD = fieldCopy(
+  "Skaliert nur die Wurf-Ergebnisse (z. B. `20 T` oder `Triple 20`) von 80 bis 150 Prozent. 100 Prozent lässt die native Größe unverändert.",
+  "Legt die Größe der einzelnen Wurf-Ergebnisse in den Spielerkarten fest. Die Skalierung wirkt nur auf die Wurf-Zeilen, nicht auf den verbleibenden Score, Namen oder Statistiken; `100` überlässt die Darstellung vollständig Autodarts beziehungsweise dem aktiven xConfig-Layout.",
+  "Skaliert ausschließlich die Wurf-Ergebnisse."
+);
+
 const THEME_GLOBAL_TYPOGRAPHY_ACCENT_COLOR_FIELD = fieldCopy(
   "Setzt die Farbe für aktive oder gewinnende Spieler inklusive Rahmen und aktiver Hauptzahl.",
   "Legt die semantische Akzentfarbe für aktive und gewinnende Spieler fest. Die Farbe wirkt im aktiven xConfig-Theme auf Rahmen, Outline/Glow und die aktive Hauptzahl, ohne zusätzliche Zustandsfarben einzeln freizuschalten.",
@@ -275,8 +287,20 @@ export const xconfigFeatureCopy = deepFreeze({
   "live-board-enhancement": featureCopy({
     cardDescription: "Schärft das vorhandene Board-Livebild mit einstellbarer Stärke.",
     visibleDescription: "Verbessert Schärfe und Kontrast des angezeigten Kamerabilds. Die Darterkennung bleibt unverändert.",
+    visualDescription: "Der Filter wirkt nur auf das angezeigte Kamerabild des Boards. Positionen, Größen und weitere Elemente der Oberfläche bleiben unverändert.",
     usefulWhen: "Wenn das Livebild auf dem Spielmonitor zu weich wirkt.",
     fields: { intensity: fieldCopy("Regelt den Filter von 0 bis 100. Dezent: 30, Deutlich: 60. Hohe Werte können Rauschen verstärken."), debug: DEBUG_FIELD },
+  }),
+  "browser-display": featureCopy({
+    cardDescription: "Stufenloser Browser-Zoom und optionales Vollbild beim Spielstart.",
+    visibleDescription: "Der Browser-Zoom passt die gesamte Autodarts-Anzeige an Bildschirmgröße und Auflösung an. Vollbild wird nur beim Öffnen eines Matches angefragt.",
+    visualDescription: "Der Zoom skaliert die gesamte Seite einheitlich, ohne Layouts oder Inhalte zu verändern. Vollbild wird beim Öffnen eines Matches angefragt und bei Ablehnung erst nach einer Nutzeraktion erneut versucht.",
+    usefulWhen: "Wenn die native Anzeige auf deinem Monitor zu klein oder zu groß wirkt.",
+    fields: {
+      zoomPercent: fieldCopy("Legt den Browser-Zoom in Prozent fest (50 bis 200). 100 Prozent lässt die Anzeige unverändert."),
+      fullscreenOnGameStart: fieldCopy("Öffnet Matches direkt im Vollbild. Der Browser kann die Anfrage ohne Nutzeraktion ablehnen."),
+      debug: DEBUG_FIELD,
+    },
   }),
   "board-surround": featureCopy({
     cardDescription: "Zeigt einen von 34 Surrounds hinter dem Board.",
@@ -317,6 +341,8 @@ export const xconfigFeatureCopy = deepFreeze({
     fields: {
       fontPreset: THEME_GLOBAL_TYPOGRAPHY_FONT_FIELD,
       remainingScoreSize: THEME_GLOBAL_TYPOGRAPHY_REMAINING_SCORE_SIZE_FIELD,
+      playerNameSize: THEME_GLOBAL_TYPOGRAPHY_PLAYER_NAME_SIZE_FIELD,
+      throwScoreSize: THEME_GLOBAL_TYPOGRAPHY_THROW_SCORE_SIZE_FIELD,
       applyTo: THEME_GLOBAL_TYPOGRAPHY_SCOPE_FIELD,
       accentColor: THEME_GLOBAL_TYPOGRAPHY_ACCENT_COLOR_FIELD,
       scoreColor: THEME_GLOBAL_TYPOGRAPHY_SCORE_COLOR_FIELD,
