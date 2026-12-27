@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 
 import { initializeCannonClash } from "../../src/features/cannon-clash/index.js";
 import {
+  ATTAINABLE_DART_SCORES,
   ballPositionAt,
+  createAlternatingDemoTeams,
   createAnimationQueue,
   createCannonClashController,
   createConfettiPieces,
+  DEMO_ROSTER,
   explosionRadiusForScore,
   flightForEvent,
+  nextAttainableScore,
+  randomAttainableScore,
   shakeClassForScore,
 } from "../../src/features/cannon-clash/logic.js";
 import { buildCannonClashOverlay, renderOverlay } from "../../src/features/cannon-clash/overlay.js";
@@ -18,7 +23,7 @@ import {
   findCannonClashTileButton,
 } from "../../src/features/cannon-clash/tile-replacer.js";
 import { buildStyleText } from "../../src/features/cannon-clash/style.js";
-import { FakeDocument, createFakeWindow } from "./fake-dom.js";
+import { FakeDocument, FakeEvent, createFakeWindow } from "./fake-dom.js";
 
 function createDomGuards() {
   const styles = new Map();
@@ -65,6 +70,15 @@ function findButton(root, label) {
   return found;
 }
 
+function correctionCellScore(cell) {
+  const label = cell.textContent;
+  if (label === "MISS") return 0;
+  if (label === "BULL") return 50;
+  if (label.startsWith("D")) return Number(label.slice(1)) * 2;
+  if (label.startsWith("T")) return Number(label.slice(1)) * 3;
+  return Number(label);
+}
+
 function collectText(node) {
   if (!node || typeof node !== "object") {
     return "";
@@ -101,7 +115,7 @@ test("cannon-clash mounts a demo overlay with full XP bars", () => {
   assert.ok(root);
   assert.equal(domGuards.styles.size, 1);
   const labels = [...collectText(root)].join("");
-  assert.match(labels, /720 \/ 720 XP/);
+  assert.match(labels, /360 \/ 360 XP/);
   assert.match(labels, /Demo – kein Live-Spiel/);
   cleanup();
   assert.equal(findByTestId(documentRef.body, "cannon-clash-overlay"), null);
@@ -129,6 +143,19 @@ test("tile replacer swaps the native Cannon Clash tile for the demo tile", () =>
   assert.equal(demoTiles.length, 1);
   assert.equal(demoTiles[0].parentNode, documentRef.body);
   assert.equal(demoTiles[0].nextElementSibling, original);
+  // The cover shows castles, cannons and a header, not just the arena.
+  const artKeys = [];
+  const walk = (node) => {
+    if (node?.getAttribute?.("data-art")) {
+      artKeys.push(node.getAttribute("data-art"));
+    }
+    (node?.children || []).forEach(walk);
+  };
+  walk(demoTiles[0]);
+  ["arena-background", "castle-blue-intact", "castle-red-intact", "cannon-base-blue", "cannon-base-red", "cannon-barrel"].forEach((key) => {
+    assert.equal(artKeys.includes(key), true, `missing tile art ${key}`);
+  });
+  assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
   assert.equal(original.style.getPropertyValue("display"), "none");
   assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
   assert.match(collectText(demoTiles[0]), /DEMO/);
@@ -152,15 +179,20 @@ test("tile replacer ignores tiles without the cannon-clash cover slug", () => {
   assert.equal(documentRef.querySelectorAll(`[${DEMO_TILE_ATTRIBUTE}="true"]`).length, 0);
 });
 
-test("cannon-clash demo fires three darts and drains the opposing XP", () => {
+test("cannon-clash demo fires three simulated darts and ends the visit", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Wurf starten").click();
-  findButton(root, "20").click();
-  findButton(root, "20").click();
-  findButton(root, "20").click();
-  assert.match(collectText(root), /660 \/ 720 XP/);
-  assert.match(collectText(root), /Nächster Wurf/);
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slots = root.querySelectorAll(".xc-cc-hud-slot");
+  assert.equal(slots.length, 3);
+  slots.forEach((slot) => {
+    assert.equal(slot.disabled, false);
+    slot.click();
+  });
+  assert.equal(findButton(root, "Next").disabled, false);
+  assert.match(collectText(root), /VISIT TOTAL \d+/);
+  assert.match(findByClass(root, "xc-cc-live").textContent, /Nächster Wurf: Ben/);
   cleanup();
 });
 
@@ -317,7 +349,6 @@ test("renderOverlay explosion shakes the scene and hits the target castle", () =
   assert.equal(overlay.elements.explosion.classList.contains("xc-cc-explosion--active"), false);
   assert.ok(overlay.elements.scene.classList.contains("xc-cc-scene--shake-strong"));
   assert.ok(overlay.elements.castleRedArt.classList.contains("xc-cc-castle--hit"));
-  assert.ok(overlay.elements.redXpFill.classList.contains("xc-cc-xp--flash"));
   assert.match(collectText(overlay.root), /BIG HIT · 60/);
 });
 
@@ -327,7 +358,6 @@ test("renderOverlay explosion respects reduced motion", () => {
   assert.equal(overlay.elements.explosionInner.classList.contains("xc-cc-explosion--active"), false);
   assert.equal(overlay.elements.scene.classList.contains("xc-cc-scene--shake-strong"), false);
   assert.equal(overlay.elements.castleRedArt.classList.contains("xc-cc-castle--hit"), false);
-  assert.equal(overlay.elements.redXpFill.classList.contains("xc-cc-xp--flash"), false);
 });
 
 test("renderOverlay flight shows a trailing ghost behind the ball", () => {
@@ -397,7 +427,7 @@ test("overlay scene mounts the pack arena, castles and drifting cloud layers", (
     (node.children || []).forEach(walk);
   };
   walk(overlay.root);
-  ["xc-cc-xp-blue", "xc-cc-xp-red", "xc-cc-ball", "xc-cc-explosion"].forEach((id) => {
+  ["xc-cc-ball", "xc-cc-explosion"].forEach((id) => {
     assert.equal(ids.has(id), true, `missing gradient ${id}`);
   });
   assert.equal(artKeys.includes("arena-background"), true);
@@ -406,7 +436,9 @@ test("overlay scene mounts the pack arena, castles and drifting cloud layers", (
   assert.equal(cloudLayers, 2);
   const text = buildStyleText();
   assert.match(text, /xc-cc-cloud-drift-slow/);
-  assert.match(text, /xc-cc-quick/);
+  assert.match(text, /xc-cc-hud-panels/);
+  assert.match(text, /xc-cc-lobby/);
+  assert.match(text, /inset:0/);
 });
 
 test("style text defines shake, confetti and reduced-motion fallbacks", () => {
@@ -481,20 +513,31 @@ test("controller honours a reducedMotion getter that changes over time", () => {
   assert.equal(controller.queue.pendingCount, 1);
 });
 
-test("renderOverlay derives the next team and player from state", () => {
-  const overlay = buildCannonClashOverlay(new FakeDocument());
-  renderOverlay(overlay, {
-    state: makeDemoState({
-      phase: "visit",
-      activeTeam: "red",
-      currentVisit: null,
-      teams: {
-        blue: { xp: 720, maxXp: 720, playerIds: ["p1", "p3"], nextPlayerIndex: 1 },
-        red: { xp: 660, maxXp: 720, playerIds: ["p2", "p4"], nextPlayerIndex: 0 },
-      },
-    }),
-  });
-  assert.match(collectText(overlay.root), /Nächster Wurf: Team Rot · Ben/);
+test("HUD derives the next team and player from state after a visit", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
+  findButton(root, "Next").click();
+  assert.match(collectText(root), /▶ Ben/);
+  cleanup();
+});
+
+test("the player who is not at bat is greyed out in the HUD", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  const panels = root.querySelectorAll(".xc-cc-hud-panel");
+  const [bluePanel, , redPanel] = panels;
+  assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), false);
+  assert.equal(redPanel.classList.contains("xc-cc-hud-panel--inactive"), true);
+  findButton(root, "Next").click();
+  root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
+  findButton(root, "Next").click();
+  assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), true);
+  assert.equal(redPanel.classList.contains("xc-cc-hud-panel--inactive"), false);
+  cleanup();
 });
 
 test("renderOverlay shows the hit banner for an explosion on an unchanged state", () => {
@@ -520,7 +563,7 @@ test("cannons use the three-layer pack artwork with a pivoted barrel", () => {
     (node.children || []).forEach(walk);
   };
   walk(overlay.root);
-  ["arena-background", "cloud-layer", "castle-blue-intact", "castle-red-intact", "cannon-base-blue", "cannon-base-red", "cannon-barrel", "cannon-foreground", "crest-blue", "crest-red", "dart-ready", "hit-effect", "spark-burst", "smoke-puff", "victory-crown", "defeat-emblem"].forEach((key) => {
+  ["arena-background", "cloud-layer", "castle-blue-intact", "castle-red-intact", "cannon-base-blue", "cannon-base-red", "cannon-barrel", "cannon-foreground", "hit-effect", "spark-burst", "smoke-puff", "victory-crown", "defeat-emblem"].forEach((key) => {
     assert.equal(artKeys.includes(key), true, `missing art ${key}`);
   });
 });
@@ -556,7 +599,6 @@ test("renderOverlay swaps castle artwork by XP fraction and flags critical", () 
     }),
   });
   assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-critical");
-  assert.ok(overlay.elements.redXpFill.classList.contains("xc-cc-xp--critical"));
   renderOverlay(overlay, {
     state: makeDemoState({
       teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 0, maxXp: 720 } },
@@ -573,7 +615,7 @@ test("style text defines recoil, smoke, damage numbers and stage-change animatio
   assert.match(text, /@keyframes xc-cc-damage-float/);
   assert.match(text, /@keyframes xc-cc-castle-stage-change/);
   assert.match(text, /\.xc-cc-damage--large\{font-size:38px/);
-  assert.match(text, /\.xc-cc-xp--critical\{animation:xc-cc-xp-critical-pulse/);
+  assert.match(text, /\.xc-cc-hud-bar--critical/);
   assert.match(text, /\.xc-cc-cloud--slow\{animation:xc-cc-cloud-drift-slow/);
 });
 
@@ -586,23 +628,6 @@ test("banner pill is only shown while banner text is visible", () => {
   renderOverlay(overlay, { state: makeDemoState({ currentVisit: null, phase: "visit", activeTeam: "red" }) });
   assert.equal(overlay.elements.banner.textContent, "");
   assert.equal(overlay.elements.bannerPill.style.getPropertyValue?.("display"), "none");
-});
-
-test("team labels sit right of the crests and dart icons keep a gap", () => {
-  const overlay = buildCannonClashOverlay(new FakeDocument());
-  const labels = {};
-  const walk = (node) => {
-    if (!node || typeof node !== "object") return;
-    if (node.textContent === "TEAM BLAU" || node.textContent === "TEAM ROT") {
-      labels[node.textContent] = Number(node.getAttribute("x"));
-    }
-    (node.children || []).forEach(walk);
-  };
-  walk(overlay.root);
-  // Crests end at x 120 / 720; labels must be centered in the remaining pill space.
-  assert.equal(labels["TEAM BLAU"], 194);
-  assert.equal(labels["TEAM ROT"], 794);
-  assert.deepEqual(overlay.elements.dartIcons.map((icon) => Number(icon.getAttribute("x"))), [429, 465, 501]);
 });
 
 test("renderOverlay scales the explosion core and positions it via the outer group only", () => {
@@ -621,8 +646,6 @@ test("style text scopes explosion animation to the inner group and fixes transfo
   assert.match(text, /\.xc-cc-banner\{[^}]*transform-box:fill-box/);
   assert.match(text, /\.xc-cc-flag\{[^}]*transform-box:fill-box/);
   assert.match(text, /\.xc-cc-castle--hit\{[^}]*transform-box:fill-box/);
-  assert.match(text, /\.xc-cc-team-label--blue\{fill:#93c5fd\}/);
-  assert.match(text, /\.xc-cc-team-label--red\{fill:#fdba74\}/);
   assert.match(text, /\.xc-cc-cannon--active\{filter:drop-shadow/);
 });
 
@@ -636,28 +659,188 @@ function findByClass(node, className) {
   return null;
 }
 
-test("mounted panel disables out-of-phase controls and mirrors state to an aria-live region", () => {
+test("mounted demo shows the lobby first and the HUD after starting a battle", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  assert.ok(root);
+  assert.ok(findButton(root, "Start battle"));
+  assert.ok(findButton(root, "Main menu"));
+  assert.equal(findButton(root, "Shuffle teams"), null);
+  assert.match(collectText(root), /Alice/);
+  assert.match(collectText(root), /Ben/);
+  assert.match(collectText(root), /SPIELER 1/);
+  // Starting a battle hides the lobby and enables the HUD controls.
+  findButton(root, "Start battle").click();
   const live = findByClass(root, "xc-cc-live");
   assert.ok(live);
   assert.equal(live.getAttribute("aria-live"), "polite");
-  assert.equal(findButton(root, "Wurf starten").disabled, false);
-  assert.equal(findButton(root, "Dart werfen").disabled, true);
-  assert.equal(findButton(root, "20").disabled, true);
+  assert.equal(findButton(root, "Next").disabled, false);
   assert.equal(findButton(root, "Take-Out").disabled, true);
-  findButton(root, "Wurf starten").click();
-  assert.equal(findButton(root, "Wurf starten").disabled, true);
-  assert.equal(findButton(root, "Dart werfen").disabled, false);
-  assert.equal(findButton(root, "20").disabled, false);
-  assert.match(live.textContent, /Alice, Team Blau, Dart 1 von 3/);
-  findButton(root, "20").click();
-  assert.equal(findButton(root, "Take-Out").disabled, false);
-  assert.equal(findButton(root, "Korrektur").disabled, false);
-  findButton(root, "20").click();
-  findButton(root, "20").click();
-  assert.equal(findButton(root, "Wurf starten").disabled, false);
-  assert.match(collectText(root), /Nächster Wurf: Team Rot · Ben/);
-  assert.match(live.textContent, /Nächster Wurf: Team Rot/);
+  assert.equal(findButton(root, "Correct dart").disabled, true);
+  assert.match(collectText(root), /360 \/ 360 XP/);
+  assert.match(collectText(root), /Demo – kein Live-Spiel/);
+  findButton(root, "Next").click();
+  assert.equal(findButton(root, "Next").disabled, true);
+  assert.match(live.textContent, /Alice, Dart 1 von 3/);
+  const slots = [...root.querySelectorAll?.(".xc-cc-hud-slot") ?? []];
+  if (slots.length === 3) {
+    assert.equal(slots[0].disabled, false);
+    slots[0].click();
+    assert.equal(findButton(root, "Take-Out").disabled, false);
+    assert.equal(findButton(root, "Correct dart").disabled, false);
+  }
   cleanup();
+});
+
+test("correct-dart popover picks a value from the attainable grid", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
+  slot.click();
+  const before = Number(slot.textContent);
+  assert.equal(findButton(root, "Correct dart").disabled, false);
+  findButton(root, "Correct dart").click();
+  const popover = root.querySelectorAll(".xc-cc-correction")[0];
+  assert.ok(popover);
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
+  const cells = [...popover.querySelectorAll(".xc-cc-correction__cell")];
+  assert.equal(cells.length, 9);
+  const target = cells.find((cell) => !cell.disabled && correctionCellScore(cell) !== before);
+  assert.ok(target);
+  target.click();
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), true);
+  assert.equal(slot.classList.contains("xc-cc-hud-slot--correcting"), false);
+  assert.equal(Number(slot.textContent), correctionCellScore(target));
+  assert.match(collectText(root), new RegExp(`${360 - correctionCellScore(target)} / 360 XP`));
+  cleanup();
+});
+
+test("correct-dart popover shows the board-field neighbours around the current dart", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
+  slot.click();
+  const before = Number(slot.textContent);
+  findButton(root, "Correct dart").click();
+  const popover = root.querySelectorAll(".xc-cc-correction")[0];
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
+  const cells = [...popover.querySelectorAll(".xc-cc-correction__cell")];
+  assert.equal(cells.length, 9);
+  assert.equal(correctionCellScore(cells[4]), before);
+  assert.equal(cells[4].disabled, true);
+  assert.equal(popover.querySelectorAll(".xc-cc-correction__header")[0].textContent, `Ändere: ${cells[4].textContent}`);
+  assert.equal(slot.classList.contains("xc-cc-hud-slot--correcting"), true);
+  assert.ok(popover.querySelectorAll(".xc-cc-correction__connector")[0]);
+  cells.forEach((cell, index) => {
+    if (index === 4) return;
+    // A different field can score the same value (e.g. D8 = 16);
+    // such cells are disabled, all others are enabled.
+    assert.equal(cell.disabled, correctionCellScore(cell) === before);
+    assert.equal(ATTAINABLE_DART_SCORES.includes(correctionCellScore(cell)), true);
+    assert.equal(cell.textContent, cell.getAttribute("aria-label"));
+  });
+  cleanup();
+});
+
+test("correct-dart popover accepts a free two-digit value and rejects invalid ones", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
+  slot.click();
+  const before = Number(slot.textContent);
+  findButton(root, "Correct dart").click();
+  const popover = root.querySelectorAll(".xc-cc-correction")[0];
+  const input = popover.querySelectorAll(".xc-cc-correction__input")[0];
+  assert.ok(input);
+  input.value = "61";
+  input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
+  assert.equal(Number(slot.textContent), before);
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
+  assert.match(popover.querySelectorAll(".xc-cc-correction__error")[0].textContent, /Nur erreichbare Werte/);
+  input.value = "60";
+  input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
+  assert.equal(Number(slot.textContent), 60);
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), true);
+  assert.match(collectText(root), /300 \/ 360 XP/);
+  cleanup();
+});
+
+test("board simulation only draws attainable dart scores", () => {
+  let seed = 0;
+  const random = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  for (let index = 0; index < 200; index += 1) {
+    const score = randomAttainableScore(random);
+    assert.equal(ATTAINABLE_DART_SCORES.includes(score), true, `score ${score}`);
+  }
+  assert.equal(randomAttainableScore(() => 0.999, 60) !== 60, true);
+  assert.equal(randomAttainableScore(() => 0), 0);
+});
+
+test("nextAttainableScore steps deterministically through the attainable set", () => {
+  assert.equal(nextAttainableScore(0), 1);
+  assert.equal(nextAttainableScore(20), 25);
+  assert.equal(nextAttainableScore(60), 0);
+});
+
+test("controller reset restores XP with the same teams and correct-dart steps", () => {
+  const controller = createCannonClashController({ reducedMotion: true, onRender: () => {} });
+  controller.startDemo();
+  controller.startVisit();
+  controller.applyScore(20);
+  assert.equal(controller.getState().teams.red.xp, 700);
+  controller.replaceLastDart(nextAttainableScore(20));
+  assert.equal(controller.getState().teams.red.xp, 695); // 20 -> 25
+  controller.reset();
+  assert.equal(controller.getState().teams.red.xp, 720);
+  assert.deepEqual(controller.getState().teams.blue.playerIds, ["p1", "p3"]);
+  assert.deepEqual(controller.getState().teams.red.playerIds, ["p2", "p4"]);
+});
+
+test("mounted Reset restores full XP and Main menu hides the overlay", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  root.querySelectorAll(".xc-cc-hud-slot")[0].click();
+  findButton(root, "Reset").click();
+  assert.match(collectText(root), /360 \/ 360 XP/);
+  assert.equal(findButton(root, "Next").disabled, false);
+  findButton(root, "Main menu").click();
+  assert.equal(root.classList.contains("xc-cc-hidden"), true);
+  cleanup();
+});
+
+test("lobby player names can be edited before starting a battle", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Alice").click();
+  const input = root.querySelectorAll(".xc-cc-lobby-rename")[0];
+  assert.ok(input);
+  assert.equal(input.value, "Alice");
+  input.value = "Thomas";
+  input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
+  assert.match(collectText(root), /Thomas/);
+  findButton(root, "Start battle").click();
+  assert.match(collectText(root), /Thomas/);
+  assert.equal(findButton(root, "Cara"), null);
+  cleanup();
+});
+
+test("controller startMatch uses the selected players and teams", () => {
+  const controller = createCannonClashController({ reducedMotion: true, onRender: () => {} });
+  const players = DEMO_ROSTER.slice(0, 2).map((player) => ({ id: player.id, name: player.name }));
+  const result = controller.startMatch(players, createAlternatingDemoTeams(players));
+  assert.equal(result.state.playerCount, 2);
+  assert.equal(result.state.teams.blue.maxXp, 360);
+  assert.deepEqual(result.state.teams.blue.playerIds, ["p1"]);
+  assert.deepEqual(result.state.teams.red.playerIds, ["p2"]);
 });

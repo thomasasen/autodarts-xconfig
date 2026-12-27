@@ -9,6 +9,42 @@ export const DEMO_PLAYERS = Object.freeze([
   Object.freeze({ id: "p4", name: "Dan" }),
 ]);
 
+// Full demo roster for the pre-battle player selection (2-8 players).
+export const DEMO_ROSTER = Object.freeze([
+  ...DEMO_PLAYERS,
+  Object.freeze({ id: "p5", name: "Eva" }),
+  Object.freeze({ id: "p6", name: "Finn" }),
+  Object.freeze({ id: "p7", name: "Greta" }),
+  Object.freeze({ id: "p8", name: "Hugo" }),
+]);
+
+// Every dart score the board can produce (mirrors the domain contract:
+// 0, singles 1-20/25, doubles 2-40/50, triples 3-60).
+export const ATTAINABLE_DART_SCORES = Object.freeze([
+  0,
+  ...Array.from({ length: 20 }, (_, index) => index + 1),
+  25,
+  ...Array.from({ length: 20 }, (_, index) => (index + 1) * 2),
+  50,
+  ...Array.from({ length: 20 }, (_, index) => (index + 1) * 3),
+]);
+
+// Board simulation for the offline demo: the real game is scored by the
+// board, so demo darts draw a random attainable score instead of manual
+// input. `exclude` avoids re-rolling to the same value (corrections).
+export function randomAttainableScore(random = Math.random, exclude = null) {
+  const pool = ATTAINABLE_DART_SCORES.filter((score) => score !== exclude);
+  const list = pool.length > 0 ? pool : ATTAINABLE_DART_SCORES;
+  return list[Math.floor(random() * list.length)];
+}
+
+// Deterministic "correct dart" step: next attainable score after `score`
+// (wraps at the end), so corrections are predictable and testable.
+export function nextAttainableScore(score) {
+  const index = ATTAINABLE_DART_SCORES.indexOf(score);
+  return ATTAINABLE_DART_SCORES[(index + 1) % ATTAINABLE_DART_SCORES.length];
+}
+
 export function createAlternatingDemoTeams(players) {
   const blue = [];
   const red = [];
@@ -282,6 +318,15 @@ export function createCannonClashController({
     return result;
   }
 
+  function startMatch(players, teams) {
+    const result = domain.createInitialState({ players, teams });
+    queue.cancelAll();
+    state = result.state;
+    queue.enqueueEvents(result.events);
+    render();
+    return result;
+  }
+
   function startVisit() {
     if (!state) {
       return startDemo();
@@ -341,6 +386,7 @@ export function createCannonClashController({
 
   return {
     startDemo,
+    startMatch,
     startVisit,
     applyScore,
     endVisit,

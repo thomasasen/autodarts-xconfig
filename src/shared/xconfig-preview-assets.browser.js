@@ -17,6 +17,7 @@ import dartMarkerReplacerWebp from "../assets/xconfig-previews/dart-marker-repla
 import takeOutDartsAlertWebp from "../assets/xconfig-previews/take-out-darts-alert.webp";
 import singleBullHitSoundWebp from "../assets/xconfig-previews/single-bull-hit-sound.webp";
 import turnScoreCounterWebp from "../assets/xconfig-previews/turn-score-counter.webp";
+import cannonClashWebp from "../assets/xconfig-previews/cannon-clash.webp";
 
 export const XCONFIG_PREVIEW_ASSETS = Object.freeze({
   "theme-global-background": themeGlobalTypographyWebp,
@@ -40,6 +41,7 @@ export const XCONFIG_PREVIEW_ASSETS = Object.freeze({
   "take-out-darts-alert": takeOutDartsAlertWebp,
   "single-bull-hit-sound": singleBullHitSoundWebp,
   "turn-score-counter": turnScoreCounterWebp,
+  "cannon-clash": cannonClashWebp,
 });
 
 export function resolveXConfigPreviewAsset(featureKey) {

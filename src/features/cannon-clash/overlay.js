@@ -29,10 +29,6 @@ function rect(documentRef, x, y, width, height, attrs = {}) {
   return svgEl(documentRef, "rect", { x, y, width, height, ...attrs });
 }
 
-function lineEl(documentRef, x1, y1, x2, y2, attrs = {}) {
-  return svgEl(documentRef, "line", { x1, y1, x2, y2, ...attrs });
-}
-
 // Mounts an inlined art fragment as a <g>. In browsers the fragment's
 // children are imported into the scene document; in test harnesses (no
 // importNode) a labelled placeholder is kept instead.
@@ -106,21 +102,6 @@ function cannonArt(documentRef, team, x) {
   return { group, recoil, barrel, smoke };
 }
 
-function xpBar(documentRef, team, x, y) {
-  const group = svgEl(documentRef, "g", { class: `xc-cc-xp xc-cc-xp--${team}` });
-  group.appendChild(rect(documentRef, x, y, 300, 22, { rx: 11, fill: "rgba(15,23,42,0.82)", stroke: "rgba(255,255,255,0.6)", "stroke-width": 1.5 }));
-  group.appendChild(rect(documentRef, x + 5, y + 5, 290, 12, { rx: 6, fill: "rgba(255,255,255,0.14)" }));
-  const fill = rect(documentRef, x + 5, y + 5, 290, 12, { rx: 6, fill: `url(#xc-cc-xp-${team})` });
-  group.appendChild(fill);
-  [x + 77.5, x + 150, x + 222.5].forEach((tickX) => {
-    group.appendChild(lineEl(documentRef, tickX, y + 3, tickX, y + 19, { stroke: "rgba(255,255,255,0.35)", "stroke-width": 1.5 }));
-  });
-  group.appendChild(rect(documentRef, x + 105, y + 3, 90, 16, { rx: 8, fill: "rgba(15,23,42,0.55)" }));
-  const label = textEl(documentRef, "", { x: x + 150, y: y + 15.5, "text-anchor": "middle", class: "xc-cc-xp-text" });
-  group.appendChild(label);
-  return { group, fill, label };
-}
-
 function debrisGroup(documentRef, x) {
   const group = svgEl(documentRef, "g", { class: "xc-cc-debris", transform: `translate(${x} 300)` });
   [[-46, 0, 7], [-18, -6, 9], [8, 2, 6], [34, -4, 8], [58, 4, 5]].forEach(([dx, dy, size], index) => {
@@ -143,6 +124,7 @@ export function buildCannonClashOverlay(documentRef) {
 
   const svg = svgEl(documentRef, "svg", {
     viewBox: "0 0 960 540",
+    preserveAspectRatio: "xMidYMid slice",
     class: "xc-cc-scene",
     "aria-hidden": "true",
     "pointer-events": "none",
@@ -156,8 +138,6 @@ export function buildCannonClashOverlay(documentRef) {
     });
     defs.appendChild(gradient);
   };
-  addGradient("xc-cc-xp-blue", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [["0%", "#67e8f9"], ["50%", "#38bdf8"], ["100%", "#2563eb"]]);
-  addGradient("xc-cc-xp-red", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [["0%", "#fde68a"], ["45%", "#fb923c"], ["100%", "#dc2626"]]);
   addGradient("xc-cc-ball", "radialGradient", { cx: 0.35, cy: 0.35, r: 0.9 }, [["0%", "#64748b"], ["45%", "#334155"], ["100%", "#0f172a"]]);
   addGradient("xc-cc-explosion", "radialGradient", {}, [["0%", "#fffbeb"], ["45%", "#fde68a"], ["80%", "#f59e0b"], ["100%", "#ea580c"]]);
   svg.appendChild(defs);
@@ -189,45 +169,13 @@ export function buildCannonClashOverlay(documentRef) {
   svg.appendChild(debrisBlue);
   svg.appendChild(debrisRed);
 
-  const blueXp = xpBar(documentRef, "blue", 30, 24);
-  const redXp = xpBar(documentRef, "red", 630, 24);
-  svg.appendChild(blueXp.group);
-  svg.appendChild(redXp.group);
-  svg.appendChild(rect(documentRef, 90, 54, 180, 30, { rx: 15, fill: "rgba(15,23,42,0.45)", stroke: "rgba(255,255,255,0.35)", "stroke-width": 1 }));
-  svg.appendChild(rect(documentRef, 690, 54, 180, 30, { rx: 15, fill: "rgba(15,23,42,0.45)", stroke: "rgba(255,255,255,0.35)", "stroke-width": 1 }));
-  const crestBlue = nestedSvg(documentRef, 98, 58, 22, 22, "0 0 96 96", "xc-cc-crest");
-  mountFragment(documentRef, crestBlue, "crest-blue");
-  const crestRed = nestedSvg(documentRef, 698, 58, 22, 22, "0 0 96 96", "xc-cc-crest");
-  mountFragment(documentRef, crestRed, "crest-red");
-  svg.appendChild(crestBlue);
-  svg.appendChild(crestRed);
-  // Team labels are centered in the space right of the crest so the
-  // shield never overlaps the text (crest ends at 120 / 720).
-  svg.appendChild(textEl(documentRef, "TEAM BLAU", { x: 194, y: 76, "text-anchor": "middle", class: "xc-cc-team-label xc-cc-team-label--blue" }));
-  svg.appendChild(textEl(documentRef, "TEAM ROT", { x: 794, y: 76, "text-anchor": "middle", class: "xc-cc-team-label xc-cc-team-label--red" }));
-
+  // XP bars, team labels, dart state and status live only in the bottom
+  // HUD (index.js) — the scene keeps just the hit banner as transient feedback.
   const bannerPill = rect(documentRef, 270, 122, 420, 40, { rx: 20, fill: "rgba(15,23,42,0.55)" });
   setDisplay(bannerPill, "none");
   svg.appendChild(bannerPill);
   const banner = textEl(documentRef, "", { x: 480, y: 152, "text-anchor": "middle", class: "xc-cc-banner" });
   svg.appendChild(banner);
-
-  svg.appendChild(rect(documentRef, 270, 448, 420, 28, { rx: 14, fill: "rgba(15,23,42,0.55)" }));
-  const activeText = textEl(documentRef, "", { x: 480, y: 468, "text-anchor": "middle", class: "xc-cc-active" });
-  svg.appendChild(activeText);
-
-  const dartIcons = [];
-  for (let index = 0; index < 3; index += 1) {
-    const icon = nestedSvg(documentRef, 429 + index * 36, 475, 30, 30, "0 0 64 64", "xc-cc-dart-icon");
-    mountFragment(documentRef, icon, "dart-ready");
-    icon.setAttribute("data-art-key", "dart-ready");
-    svg.appendChild(icon);
-    dartIcons.push(icon);
-  }
-
-  svg.appendChild(rect(documentRef, 300, 506, 360, 24, { rx: 12, fill: "rgba(15,23,42,0.55)" }));
-  const statusText = textEl(documentRef, "Demo – kein Live-Spiel", { x: 480, y: 523, "text-anchor": "middle", class: "xc-cc-status" });
-  svg.appendChild(statusText);
 
   const trail = [];
   for (let index = 0; index < 6; index += 1) {
@@ -293,15 +241,8 @@ export function buildCannonClashOverlay(documentRef) {
     documentRef,
     root,
     elements: {
-      blueXpFill: blueXp.fill,
-      blueXpLabel: blueXp.label,
-      redXpFill: redXp.fill,
-      redXpLabel: redXp.label,
       banner,
       bannerPill,
-      statusText,
-      activeText,
-      dartIcons,
       scene: svg,
       trail,
       ball,
@@ -439,15 +380,6 @@ function removeShake(elements) {
   [elements.castleBlueArt, elements.castleRedArt].forEach((art) => art?.classList?.remove("xc-cc-castle--hit"));
 }
 
-function setDartIcon(overlay, icon, key) {
-  if (!icon || icon.getAttribute?.("data-art-key") === key) {
-    return;
-  }
-  icon.setAttribute("data-art-key", key);
-  clearChildren(icon);
-  mountFragment(overlay.documentRef, icon, key);
-}
-
 export function renderOverlay(overlay, view = {}) {
   if (!overlay?.elements) {
     return;
@@ -458,9 +390,6 @@ export function renderOverlay(overlay, view = {}) {
   if (!state) {
     setText(elements.banner, "");
     setDisplay(elements.bannerPill, "none");
-    setText(elements.activeText, "");
-    setText(elements.statusText, "Demo – kein Live-Spiel");
-    elements.dartIcons?.forEach((icon) => setDartIcon(overlay, icon, "dart-ready"));
     if (elements.ball) setDisplay(elements.ball, "none");
     if (elements.explosion) setDisplay(elements.explosion, "none");
     elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
@@ -474,8 +403,6 @@ export function renderOverlay(overlay, view = {}) {
     setDisplay(elements.debrisRed, "none");
     removeShake(elements);
     elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
-    elements.blueXpFill?.classList?.remove("xc-cc-xp--flash", "xc-cc-xp--critical");
-    elements.redXpFill?.classList?.remove("xc-cc-xp--flash", "xc-cc-xp--critical");
     overlay.lastRenderedState = null;
     overlay.lastStages = {};
     clearConfetti(elements.confetti);
@@ -485,13 +412,12 @@ export function renderOverlay(overlay, view = {}) {
   const reducedMotion = Boolean(view.reducedMotion);
   const stateChanged = overlay.lastRenderedState !== state;
   if (stateChanged) {
-    const updateXp = (team, fill, label) => {
+    // XP values are displayed only in the HUD; here the XP fraction only
+    // drives castle damage stages (and their debris / stage-change flair).
+    const updateCastleStage = (team) => {
       const teamState = state.teams?.[team];
       if (!teamState) return;
       const fraction = teamState.maxXp > 0 ? Math.max(0, Math.min(1, teamState.xp / teamState.maxXp)) : 0;
-      fill.setAttribute("width", String(290 * fraction));
-      setText(label, `${teamState.xp} / ${teamState.maxXp} XP`);
-      fill.classList?.toggle("xc-cc-xp--critical", castleStage(fraction) === "critical");
       const castle = team === "blue" ? elements.castleBlue : elements.castleRed;
       const castleArtHolder = team === "blue" ? elements.castleBlueArt : elements.castleRedArt;
       const stage = castleStage(fraction);
@@ -510,16 +436,10 @@ export function renderOverlay(overlay, view = {}) {
         }
       }
     };
-    updateXp("blue", elements.blueXpFill, elements.blueXpLabel);
-    updateXp("red", elements.redXpFill, elements.redXpLabel);
+    updateCastleStage("blue");
+    updateCastleStage("red");
 
     const visit = state.currentVisit;
-    elements.dartIcons?.forEach((icon, index) => {
-      const dart = visit?.darts?.[index];
-      const key = dart === undefined ? "dart-ready" : (dart === 0 ? "dart-miss" : "dart-used");
-      setDartIcon(overlay, icon, key);
-    });
-
     const activeTeamForCannon = visit?.team || state.activeTeam;
     elements.cannonBlue?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "blue");
     elements.cannonRed?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "red");
@@ -528,8 +448,6 @@ export function renderOverlay(overlay, view = {}) {
 
     if (state.phase === "finished" && state.winner) {
       setText(elements.banner, state.winner === "blue" ? "🏆 TEAM BLAU GEWINNT!" : "🏆 TEAM ROT GEWINNT!");
-      setText(elements.activeText, "");
-      setText(elements.statusText, "Spiel beendet – Reset für eine neue Partie");
       elements.banner.classList?.remove("xc-cc-banner--hit");
       elements.banner.classList?.toggle("xc-cc-banner--win", !reducedMotion);
       setDisplay(elements.crown, state.winner === "blue" ? "inline" : "none");
@@ -543,27 +461,13 @@ export function renderOverlay(overlay, view = {}) {
       setDisplay(elements.crown, "none");
       setDisplay(elements.defeat, "none");
       if (visit) {
-        const player = state.players?.find((entry) => entry.id === visit.playerId);
-        setText(elements.activeText, `${player?.name ?? visit.playerId} · Team ${visit.team === "blue" ? "Blau" : "Rot"} · Dart ${visit.darts.length + 1} von ${state.dartsPerVisit}`);
         const lastDart = visit.darts.at(-1);
         setText(elements.banner, view.explosion ? `TREFFER · ${view.explosion.score}` : (lastDart === 0 ? "0 · Kein Treffer" : ""));
-        setText(elements.statusText, "Demo – kein Live-Spiel · Wurf läuft");
         elements.banner.classList?.remove("xc-cc-banner--win");
         elements.banner.classList?.toggle("xc-cc-banner--hit", Boolean(view.explosion) && !reducedMotion);
         clearConfetti(elements.confetti);
       } else {
         setText(elements.banner, "");
-        if (state.phase === "lobby") {
-          setText(elements.activeText, "Ziel: Gegner-XP auf 0 · Dartwert = Schaden");
-        } else {
-          const nextTeam = state.activeTeam || "blue";
-          const nextTeamState = state.teams?.[nextTeam];
-          const nextPlayerId = nextTeamState?.playerIds?.[nextTeamState.nextPlayerIndex];
-          const nextPlayer = state.players?.find((entry) => entry.id === nextPlayerId);
-          setText(elements.activeText, `Nächster Wurf: Team ${nextTeam === "blue" ? "Blau" : "Rot"}${nextPlayer ? ` · ${nextPlayer.name}` : ""}`);
-        }
-        const anyCritical = ["blue", "red"].some((team) => overlay.lastStages?.[team] === "critical");
-        setText(elements.statusText, anyCritical ? "⚠ Burg kritisch!" : "Demo – kein Live-Spiel");
         elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
         clearConfetti(elements.confetti);
       }
@@ -583,9 +487,7 @@ export function renderOverlay(overlay, view = {}) {
   } else if (state && state.phase !== "finished") {
     setText(elements.banner, "");
   }
-  if (view.notice) {
-    setText(elements.statusText, view.notice);
-  }
+  // Notices are mirrored to the HUD's aria-live region by index.js.
   // The dark banner pill is only shown while banner text is visible.
   setDisplay(elements.bannerPill, elements.banner?.textContent ? "inline" : "none");
 
@@ -672,13 +574,9 @@ export function renderOverlay(overlay, view = {}) {
       }
       const targetCastleArt = view.explosion.team === "blue" ? elements.castleRedArt : elements.castleBlueArt;
       restartClass(targetCastleArt, "xc-cc-castle--hit");
-      const targetFill = view.explosion.team === "blue" ? elements.redXpFill : elements.blueXpFill;
-      targetFill?.classList?.add("xc-cc-xp--flash");
     } else {
       elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
       removeShake(elements);
-      elements.blueXpFill?.classList?.remove("xc-cc-xp--flash");
-      elements.redXpFill?.classList?.remove("xc-cc-xp--flash");
     }
   } else {
     elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
@@ -687,7 +585,5 @@ export function renderOverlay(overlay, view = {}) {
     setDisplay(elements.sparkEffect, "none");
     setDisplay(elements.damageNumber, "none");
     removeShake(elements);
-    elements.blueXpFill?.classList?.remove("xc-cc-xp--flash");
-    elements.redXpFill?.classList?.remove("xc-cc-xp--flash");
   }
 }

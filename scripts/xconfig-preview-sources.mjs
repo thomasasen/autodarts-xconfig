@@ -21,6 +21,7 @@ export const XCONFIG_PREVIEW_SOURCE_FILES = Object.freeze({
   "take-out-darts-alert": "animation-remove-darts-notification.png",
   "single-bull-hit-sound": "animation-single-bull-sound.gif",
   "turn-score-counter": "animation-turn-points-count.gif",
+  "cannon-clash": "cannon-clash.png",
 });
 
 export const XCONFIG_PREVIEW_SOURCE_START_SECONDS = Object.freeze({

@@ -53,6 +53,42 @@ export function findCannonClashTileButton(documentRef) {
   return null;
 }
 
+function tileText(documentRef, value, attrs = {}) {
+  const node = svgEl(documentRef, "text", {
+    "font-family": "system-ui, sans-serif",
+    "font-weight": "900",
+    "text-anchor": "middle",
+    ...attrs,
+  });
+  node.textContent = value;
+  return node;
+}
+
+function mountTileArt(documentRef, parent, key, transform) {
+  const holder = svgEl(documentRef, "g", transform ? { transform } : {});
+  parent.appendChild(holder);
+  mountArtFragment(documentRef, holder, key);
+  return holder;
+}
+
+// Cannon in the same three layers as the scene: base, raised barrel,
+// foreground. Mirrored for the red side (negative x scale).
+function tileCannon(documentRef, parent, team, x, y, scale) {
+  const mirrored = team === "red";
+  const group = svgEl(documentRef, "g", {
+    transform: `translate(${x} ${y}) scale(${mirrored ? -scale : scale} ${scale})`,
+  });
+  parent.appendChild(group);
+  mountTileArt(documentRef, group, `cannon-base-${team}`);
+  const barrel = svgEl(documentRef, "g", {
+    transform: "translate(116 125) rotate(-35) translate(-116 -125)",
+  });
+  group.appendChild(barrel);
+  mountArtFragment(documentRef, barrel, "cannon-barrel");
+  mountTileArt(documentRef, group, "cannon-foreground");
+  return group;
+}
+
 export function buildDemoTile(documentRef, onOpen) {
   const button = documentRef.createElement("button");
   button.type = "button";
@@ -68,13 +104,32 @@ export function buildDemoTile(documentRef, onOpen) {
     height: "100%",
     "aria-hidden": "true",
   });
+  // Cover composition like the real game: arena, castles, cannons, header.
   mountArtFragment(documentRef, art, "arena-background");
-  button.appendChild(art);
+  mountTileArt(documentRef, art, "cloud-layer", "translate(110 36) scale(1.5)");
+  mountTileArt(documentRef, art, "cloud-layer", "translate(1040 22) scale(1.15)");
+  mountTileArt(documentRef, art, "castle-blue-intact", "translate(24 264) scale(1.28)");
+  mountTileArt(documentRef, art, "castle-red-intact", "translate(1000 264) scale(1.28)");
+  tileCannon(documentRef, art, "blue", 150, 546, 1.15);
+  tileCannon(documentRef, art, "red", 1450, 546, 1.15);
 
-  const label = documentRef.createElement("span");
-  label.className = "xc-cc-demo-tile__label";
-  label.textContent = "CANNON CLASH";
-  button.appendChild(label);
+  const headerPill = svgEl(documentRef, "rect", {
+    x: 430, y: 34, width: 740, height: 86, rx: 43,
+    fill: "rgba(15,23,42,0.78)",
+    stroke: "#fbbf24", "stroke-width": 3,
+  });
+  art.appendChild(headerPill);
+  art.appendChild(tileText(documentRef, "CANNON CLASH", {
+    x: 800, y: 96, "font-size": "54", fill: "#fde68a",
+    stroke: "#451a03", "stroke-width": "5", "paint-order": "stroke",
+    "letter-spacing": "2",
+  }));
+  art.appendChild(tileText(documentRef, "TWO CASTLES · THREE DARTS · ONE BATTLE", {
+    x: 800, y: 148, "font-size": "22", fill: "#f8fafc",
+    stroke: "rgba(15,23,42,0.8)", "stroke-width": "3", "paint-order": "stroke",
+    "letter-spacing": "4",
+  }));
+  button.appendChild(art);
 
   const badge = documentRef.createElement("span");
   badge.className = "xc-cc-demo-tile__badge";

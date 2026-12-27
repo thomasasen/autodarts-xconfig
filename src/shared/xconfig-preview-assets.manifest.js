@@ -20,6 +20,7 @@ export const XCONFIG_PREVIEW_ASSET_FILES = Object.freeze({
   "take-out-darts-alert": "take-out-darts-alert.webp",
   "single-bull-hit-sound": "single-bull-hit-sound.webp",
   "turn-score-counter": "turn-score-counter.webp",
+  "cannon-clash": "cannon-clash.webp",
 });
 
 export const XCONFIG_ANIMATED_PREVIEW_FEATURE_KEYS = Object.freeze([
