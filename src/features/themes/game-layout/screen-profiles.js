@@ -1,7 +1,13 @@
 import { findBoardPresentationSurface } from "../../../shared/board-presentation-surface.js";
 import { normalizePresentationLayout, resolveScreenProfile } from "../../../shared/presentation-config.js";
 import { readModernCricketGrid } from "../../cricket-surface/modern-grid.js";
-import { resolveGameLayoutPlayerOrder, resolveLegStarterSeat } from "./logic.js";
+import {
+  GAME_LAYOUT_INACTIVE_SCALE,
+  GAME_LAYOUT_PLAYER_GAP,
+  GAME_LAYOUT_PLAYER_MAX_HEIGHT,
+  resolveGameLayoutPlayerOrder,
+  resolveLegStarterSeat,
+} from "./logic.js";
 import { createGameLayoutPlayerTransitionController } from "./player-transition.js";
 import { resolveModernX01GameLayoutSurface } from "./surface.js";
 import { readCricketPlayerStatistics } from "../../cricket-surface/player-statistics.js";
@@ -9,11 +15,54 @@ import { readCricketPlayerStatistics } from "../../cricket-surface/player-statis
 export const SCREEN_STYLE_ID = "ad-xconfig-screen-profile-style";
 const ROOT = "data-adx-screen-profile";
 const PART = "data-adx-screen-part";
+const PROFILE_PLAYER_MIN_HEIGHT = 56;
+const PROFILE_PLAYER_SCALE_FLOOR = 0.35;
 
 function branch(parent, node) {
   let current = node;
   while (current?.parentElement && current.parentElement !== parent) current = current.parentElement;
   return current?.parentElement === parent ? current : null;
+}
+
+function resolveCompactCardParts(cardNode) {
+  if (!cardNode?.querySelector) return null;
+  const scoreNode = cardNode.querySelector(".font-number.overflow-hidden, .ad-ext-player-score");
+  if (!scoreNode) return null;
+  const body = branch(cardNode, scoreNode);
+  if (!body) return null;
+  const content = branch(body, scoreNode);
+  if (!content) return null;
+  const scoreRegion = branch(content, scoreNode);
+  if (!scoreRegion) return null;
+  const nameNode = cardNode.querySelector(".font-display, .ad-ext-player-name");
+  const nameRegion = nameNode ? branch(content, nameNode) : null;
+  const nameContainer = nameNode && nameRegion ? branch(nameRegion, nameNode) : null;
+  const namePlate = nameNode?.parentElement || null;
+  const legsNode = Array.from(scoreRegion.children || []).find((child) =>
+    child !== scoreNode &&
+    !child.contains?.(scoreNode) &&
+    !scoreNode.contains?.(child) &&
+    /^\d+$/.test(String(child.textContent || "").trim())
+  ) || null;
+  const statRegions = Array.from(content.children || []).filter(
+    (child) => child !== nameRegion && child !== scoreRegion
+  );
+  const checkoutRail = Array.from(cardNode.children || []).find(
+    (child) => child !== body && child.querySelector?.(".text-checkout-suggestion,.text-checkout-setup")
+  ) || null;
+  return {
+    cardNode,
+    body,
+    content,
+    nameRegion,
+    nameContainer,
+    namePlate,
+    scoreRegion,
+    scoreNode,
+    legsNode,
+    statRegions,
+    checkoutRail,
+  };
 }
 
 export function resolveScreenSurface(documentRef) {
@@ -42,14 +91,30 @@ export function resolveScreenSurface(documentRef) {
 
 export function buildScreenProfileStyle() {
   return `
-[${ROOT}] {display:grid!important;grid-template-columns:minmax(0,calc(100% - var(--adx-board-share) - 16px)) minmax(0,var(--adx-board-share))!important;gap:16px!important;min-height:0!important;height:auto!important;max-block-size:calc(100dvh - 100px);overflow:auto!important;align-items:start!important}
-[${ROOT}]>[${PART}="board"] {grid-column:2!important;grid-row:1 / span var(--adx-player-rows,1)!important;min-width:0!important;min-height:0!important;max-width:100%!important}
+[${ROOT}] {
+  --ad-game-layout-player-height:160px;
+  --ad-game-layout-player-scale:1;
+  --ad-game-layout-card-height:var(--ad-game-layout-player-height);
+  --ad-game-layout-name-height:calc(52px * var(--ad-game-layout-player-scale));
+  display:grid!important;
+  grid-template-columns:minmax(0,calc(100% - var(--adx-board-share) - 16px)) minmax(0,var(--adx-board-share))!important;
+  grid-template-rows:var(--adx-player-rows-template,minmax(0,1fr))!important;
+  column-gap:16px!important;
+  row-gap:${GAME_LAYOUT_PLAYER_GAP}px!important;
+  min-height:0!important;
+  height:auto!important;
+  max-block-size:none!important;
+  overflow:auto!important;
+  align-items:stretch!important;
+}
+[${ROOT}]>[${PART}="board"] {grid-column:2!important;grid-row:1 / -1!important;min-width:0!important;min-height:0!important;max-width:100%!important;height:100%!important;align-self:stretch!important}
 [${ROOT}] [data-adx-screen-frame] {width:100%!important;height:auto!important;aspect-ratio:1;box-sizing:border-box;min-height:0!important}
 [${ROOT}]>[${PART}="column"] {display:contents!important}
-[${ROOT}] [${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;min-height:112px!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important}
+[${ROOT}]>[${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
+[${ROOT}] [${PART}="player"]>[class*="rounded"] {width:100%!important;height:100%!important;border-radius:16px!important;overflow:hidden!important}
 [${ROOT}]>[${PART}="players"] {grid-column:1!important;min-width:0!important;max-height:none!important;overflow:visible!important}
-[${ROOT}="portrait"] {grid-template-columns:minmax(0,1fr)!important}
-[${ROOT}="portrait"]>[${PART}="board"] {grid-column:1!important;grid-row:auto!important;order:2!important}
+[${ROOT}="portrait"] {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
+[${ROOT}="portrait"]>[${PART}="board"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important}
 [${ROOT}="portrait"]>[${PART}="players"] {grid-column:1!important;order:1!important}
 [${ROOT}="portrait"] [data-adx-screen-frame] {max-inline-size:calc(100dvh * var(--adx-board-share-ratio));margin-inline:auto}
 main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-name="true"] {font-size:calc(var(--ad-cricket-name-size) * var(--adx-text-scale))!important}
@@ -59,6 +124,40 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
 [${ROOT}] :is(.font-number.overflow-hidden,.ad-ext-player-score) {font-size:calc(var(--ad-ext-theme-remaining-score-font-size,3.5rem) * var(--adx-text-scale))!important;max-width:100%;overflow-wrap:anywhere}
 [${ROOT}][data-adx-show-averages="false"] [data-adx-stat="average"],
 [${ROOT}][data-adx-show-statistics="false"] [data-adx-stat="secondary"] {display:none!important}
+[${ROOT}] [data-adx-player-card] {width:100%!important;height:100%!important;min-height:0!important;flex:none!important;border-radius:16px!important;box-sizing:border-box!important}
+[${ROOT}] [data-adx-player-checkout-rail] {display:none!important}
+[${ROOT}] [data-adx-player-body] {width:100%!important;height:100%!important;min-height:0!important;padding:calc(10px * var(--ad-game-layout-player-scale)) calc(14px * var(--ad-game-layout-player-scale))!important;gap:0!important;box-sizing:border-box!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important}
+[${ROOT}] [data-adx-player-content] {width:100%!important;height:100%!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(calc(150px * var(--ad-game-layout-player-scale)),max-content) auto!important;grid-template-rows:minmax(0,1fr) auto!important;align-items:center!important;column-gap:calc(10px * var(--ad-game-layout-player-scale))!important;row-gap:2px!important;flex:none!important;box-sizing:border-box!important}
+[${ROOT}] [data-adx-player-content]>* {min-width:0!important;margin:0!important}
+[${ROOT}] [data-adx-player-name-region] {grid-column:1!important;grid-row:1!important;justify-self:stretch!important;justify-content:flex-start!important;align-items:center!important;min-height:var(--ad-game-layout-name-height)!important;overflow:visible!important}
+[${ROOT}] [data-adx-player-name-container] {flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important}
+[${ROOT}] [data-adx-player-name-container]>* {width:100%!important;max-width:100%!important;height:var(--ad-game-layout-name-height)!important;min-height:0!important;flex:none!important;flex-direction:row!important}
+[${ROOT}] [data-adx-player-name-container]>*>:first-child:not([data-adx-player-name-plate]),
+[${ROOT}] [data-adx-player-name-plate]>:not(.font-display) {zoom:var(--ad-game-layout-player-scale)}
+[${ROOT}] [data-adx-player-name-container]>*>:first-child:not([data-adx-player-name-plate]) {width:min(42px,calc(var(--ad-game-layout-name-height) / var(--ad-game-layout-player-scale)))!important;height:min(42px,calc(var(--ad-game-layout-name-height) / var(--ad-game-layout-player-scale)))!important}
+[${ROOT}] [data-adx-player-name-container]>*>:first-child:not([data-adx-player-name-plate])>* {width:100%!important;height:100%!important}
+[${ROOT}] [data-adx-player-name-plate] {flex:1 1 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;height:var(--ad-game-layout-name-height)!important;min-height:var(--ad-game-layout-name-height)!important;box-sizing:border-box!important;align-items:center!important;padding-top:0!important;padding-bottom:0!important}
+[${ROOT}] [data-adx-player-name-region] .font-display {flex:1 1 auto!important;min-width:0!important;max-width:100%!important;height:auto!important;line-height:1!important;font-size:min(calc(1.75rem * var(--ad-game-layout-player-scale)),calc(1.25rem * var(--adx-text-scale,1)))!important;font-weight:700!important;text-align:left!important}
+[${ROOT}] [data-adx-player-score-region] {display:contents!important}
+[${ROOT}] [data-adx-player-score] {grid-column:2!important;grid-row:1 / span 2!important;align-self:end!important;justify-self:end!important;height:calc(var(--ad-game-layout-card-height,var(--ad-game-layout-player-height)) * .55)!important;display:flex!important;align-items:flex-end!important;justify-content:flex-end!important;max-width:100%!important;overflow:visible!important;line-height:.84!important;font-size:min(calc(var(--ad-ext-theme-remaining-score-font-size,3.5rem) * var(--adx-text-scale,1)),calc(var(--ad-game-layout-player-height) * 1.25))!important}
+[${ROOT}] [data-adx-player-stat] {font-size:calc(1rem * var(--ad-game-layout-player-scale) * var(--adx-text-scale,1))!important}
+[${ROOT}] [data-adx-player-stat="0"] {grid-column:1!important;grid-row:2!important;align-self:start!important;justify-self:stretch!important;justify-content:flex-start!important;padding-top:min(calc(10px * var(--ad-game-layout-player-scale)),max(0px,calc(var(--ad-game-layout-card-height,var(--ad-game-layout-player-height)) - 140px)))!important;box-sizing:border-box!important}
+[${ROOT}] [data-adx-player-stat="0"] :is(span,strong) {font-size:calc(1.375rem * var(--ad-game-layout-player-scale) * var(--adx-text-scale,1))!important;line-height:1!important}
+[${ROOT}] [data-adx-player-stat="0"]>* {line-height:1!important}
+[${ROOT}] [data-adx-player-stat="1"] {grid-column:3!important;grid-row:1!important;align-self:center!important;justify-self:center!important}
+[${ROOT}] [data-adx-player-stat="1"] svg {width:calc(24px * var(--ad-game-layout-player-scale))!important;height:auto!important;max-height:calc(24px * var(--ad-game-layout-player-scale))!important}
+[${ROOT}] [data-adx-player-legs] {grid-column:3!important;grid-row:2!important;align-self:end!important;justify-self:center!important;font-size:calc(1.5rem * var(--ad-game-layout-player-scale) * var(--adx-text-scale,1))!important}
+[${ROOT}] [data-adx-player-legs]>div {width:calc(32px * var(--ad-game-layout-player-scale))!important;height:calc(32px * var(--ad-game-layout-player-scale))!important}
+[${ROOT}] [data-adx-player-legs] .font-number {font-size:calc(1.5rem * var(--ad-game-layout-player-scale) * var(--adx-text-scale,1))!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-content] {filter:grayscale(1)!important;opacity:.55!important;width:100%!important;height:100%!important;grid-template-columns:minmax(0,1fr) minmax(calc(110px * var(--ad-game-layout-player-scale)),.35fr) calc(34px * var(--ad-game-layout-player-scale))!important;column-gap:calc(6px * var(--ad-game-layout-player-scale))!important;row-gap:1px!important;transform:none!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"][data-ad-ext-x01-remaining-score-bar-stack="modern"] {padding-bottom:calc(6px + .45rem + 1px)!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="true"][data-ad-ext-x01-remaining-score-bar-stack="modern"] {padding-bottom:calc(28px + .45rem + 1px)!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-body] {padding:calc(6px * var(--ad-game-layout-player-scale)) calc(10px * var(--ad-game-layout-player-scale))!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-stat="0"]>* {text-align:left!important}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-name-region] {zoom:.84}
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-stat="0"],
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-stat="1"],
+[${ROOT}] [data-adx-player-card][data-adx-player-active="false"] [data-adx-player-legs] {zoom:.6}
 `;
 }
 
@@ -142,14 +241,63 @@ export function createScreenProfileController(context) {
     const active = players.findIndex((player) => player.active);
     const before = x01 && raw.playerOrder === "active-first" && lastActive !== null && active !== lastActive
       ? transition.capture(root, players) : null;
+    const parsePx = (value) => {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    const rootRect = root.getBoundingClientRect?.() || {};
+    const rootStyle = windowRef?.getComputedStyle?.(root) || {};
+    const rootHeight = Number(rootRect.height) || Number(windowRef?.innerHeight) || 0;
+    const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom));
+    const displayScale = root.getAttribute(ROOT) === "tv" ? 1.25 : 1;
+    const maxPlayerHeight = GAME_LAYOUT_PLAYER_MAX_HEIGHT * displayScale;
+    const hasUniqueActive = players.filter((player) => player.active).length === 1;
+    const gapTotal = GAME_LAYOUT_PLAYER_GAP * players.length;
+    const units = hasUniqueActive
+      ? 1 + GAME_LAYOUT_INACTIVE_SCALE * Math.max(0, players.length - 1)
+      : Math.max(1, players.length);
+    const fittedHeight = availableHeight > 0 ? (availableHeight - gapTotal) / units : maxPlayerHeight;
+    const activeHeight = Math.max(PROFILE_PLAYER_MIN_HEIGHT, Math.min(maxPlayerHeight, fittedHeight));
+    const inactiveHeight = hasUniqueActive ? activeHeight * GAME_LAYOUT_INACTIVE_SCALE : activeHeight;
+    const playerScale = Math.max(
+      PROFILE_PLAYER_SCALE_FLOOR,
+      activeHeight / GAME_LAYOUT_PLAYER_MAX_HEIGHT
+    );
+    const round = (value) => Math.round(value * 100) / 100;
+    const rowHeights = ordered.map((player) =>
+      hasUniqueActive && !player.active ? inactiveHeight : activeHeight
+    );
     ordered.forEach((player, index) => {
+      const isActive = hasUniqueActive ? player.active : true;
+      const cardHeight = rowHeights[index] ?? activeHeight;
       mark(player.item, PART, "player");
       mark(player.item, "--adx-player-row", String(index + 1));
+      mark(player.item, "--ad-game-layout-card-height", `${round(cardHeight)}px`);
+      mark(player.item, "data-adx-player-active", String(isActive));
+      const parts = resolveCompactCardParts(player.cardNode);
+      if (!parts) return;
+      mark(parts.cardNode, "data-adx-player-card", "true");
+      mark(parts.cardNode, "data-adx-player-active", String(isActive));
+      mark(parts.body, "data-adx-player-body", "true");
+      mark(parts.content, "data-adx-player-content", "true");
+      if (parts.nameRegion) mark(parts.nameRegion, "data-adx-player-name-region", "true");
+      if (parts.nameContainer) mark(parts.nameContainer, "data-adx-player-name-container", "true");
+      if (parts.namePlate) mark(parts.namePlate, "data-adx-player-name-plate", "true");
+      mark(parts.scoreRegion, "data-adx-player-score-region", "true");
+      mark(parts.scoreNode, "data-adx-player-score", "true");
+      if (parts.legsNode) mark(parts.legsNode, "data-adx-player-legs", "true");
+      if (parts.checkoutRail) mark(parts.checkoutRail, "data-adx-player-checkout-rail", "true");
+      parts.statRegions.forEach((node, statIndex) =>
+        mark(node, "data-adx-player-stat", String(statIndex))
+      );
     });
     const names = players.map((player) => player.cardNode.querySelector(".font-display,.ad-ext-player-name")?.textContent || "");
     const starter = x01 && raw.showLegStarter ? resolveLegStarterSeat(snapshot, players.length, names) : null;
     players.forEach((player, index) => mark(player.cardNode, "data-adx-leg-starter", String(index === starter)));
     mark(root, "--adx-player-rows", String(Math.max(1, players.length)));
+    mark(root, "--adx-player-rows-template", [...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
+    mark(root, "--ad-game-layout-player-height", `${round(activeHeight)}px`);
+    mark(root, "--ad-game-layout-player-scale", String(round(playerScale)));
     if (before) transition.animate({ root, players, before, effect: raw.playerTransitionEffect });
     lastActive = active;
     for (const player of surface.x01Surface?.players || []) {

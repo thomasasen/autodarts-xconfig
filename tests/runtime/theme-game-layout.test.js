@@ -6,7 +6,7 @@ import { createDomGuards } from "../../src/core/dom-guards.js";
 import { createListenerRegistry } from "../../src/core/listener-registry.js";
 import { createObserverRegistry } from "../../src/core/observer-registry.js";
 import { mountThemeGameLayout } from "../../src/features/themes/game-layout/index.js";
-import { createScreenProfileController, resolveScreenSurface } from "../../src/features/themes/game-layout/screen-profiles.js";
+import { buildScreenProfileStyle, createScreenProfileController, resolveScreenSurface } from "../../src/features/themes/game-layout/screen-profiles.js";
 import {
   GAME_LAYOUT_RAIL_MAX_WIDTH,
   calculateBoardFocusLayout,
@@ -265,6 +265,52 @@ test("new X01 screen profiles preserve active-first ordering and leg-starter ide
   assert.equal(f.players[2].item.style.getPropertyValue("--adx-player-row"), "1");
   profiles.clear();
   assert.equal(f.players[1].item.style.getPropertyValue("--adx-player-row"), "");
+});
+
+test("screen profiles compact player cards into explicit rows, shrink dense fields and restore them", () => {
+  const f = createLayoutFixture({ playerCount: 3, activeIndex: 0 });
+  const profiles = createScreenProfileController(mountContext(createRuntimeConfig({}), f,
+    createGameStateHarness({ variant: "X01" })));
+  profiles.update({ screenProfile: "desktop", playerOrder: "fixed" });
+  const styleText = buildScreenProfileStyle();
+  assert.match(styleText, /max-block-size:none!important/);
+  assert.match(styleText, /grid-template-rows:var\(--adx-player-rows-template,minmax\(0,1fr\)\)!important/);
+  assert.match(styleText, /\[data-adx-player-card\]\[data-adx-player-active="false"\] \[data-adx-player-content\]/);
+  assert.equal(f.root.style.getPropertyValue("--ad-game-layout-player-height"), "160px");
+  assert.equal(f.root.style.getPropertyValue("--ad-game-layout-player-scale"), "1");
+  assert.equal(f.root.style.getPropertyValue("--adx-player-rows-template"),
+    "160px 96px 96px minmax(0,1fr)");
+  assert.deepEqual(f.players.map((player) => player.item.style.getPropertyValue("--ad-game-layout-card-height")),
+    ["160px", "96px", "96px"]);
+  assert.deepEqual(f.players.map((player) => player.item.getAttribute("data-adx-player-active")),
+    ["true", "false", "false"]);
+  const first = f.players[0];
+  assert.equal(first.card.getAttribute("data-adx-player-card"), "true");
+  assert.equal(first.card.getAttribute("data-adx-player-active"), "true");
+  assert.equal(first.body.getAttribute("data-adx-player-body"), "true");
+  assert.equal(first.content.getAttribute("data-adx-player-content"), "true");
+  assert.equal(first.nameRegion.getAttribute("data-adx-player-name-region"), "true");
+  assert.equal(first.nameContainer.getAttribute("data-adx-player-name-container"), "true");
+  assert.equal(first.namePlate.getAttribute("data-adx-player-name-plate"), "true");
+  assert.equal(first.scoreRegion.getAttribute("data-adx-player-score-region"), "true");
+  assert.equal(first.score.getAttribute("data-adx-player-score"), "true");
+  assert.equal(first.legs.getAttribute("data-adx-player-legs"), "true");
+  assert.equal(first.route.getAttribute("data-adx-player-checkout-rail"), "true");
+  assert.equal(f.players[1].content.querySelector(".average").getAttribute("data-adx-player-stat"), "0");
+  assert.equal(f.players[1].content.querySelector(".last-score").getAttribute("data-adx-player-stat"), "1");
+  profiles.clear();
+  assert.equal(f.root.style.getPropertyValue("--adx-player-rows-template"), "");
+  assert.equal(first.card.getAttribute("data-adx-player-card"), null);
+  assert.equal(first.route.getAttribute("data-adx-player-checkout-rail"), null);
+
+  const dense = createLayoutFixture({ playerCount: 6, activeIndex: 0, height: 650 });
+  const denseProfiles = createScreenProfileController(mountContext(createRuntimeConfig({}), dense));
+  denseProfiles.update({ screenProfile: "desktop" });
+  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-height"), "147.5px");
+  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-scale"), "0.92");
+  assert.equal(dense.root.style.getPropertyValue("--adx-player-rows-template"),
+    "147.5px 88.5px 88.5px 88.5px 88.5px 88.5px minmax(0,1fr)");
+  denseProfiles.clear();
 });
 
 function mountContext(config, fixture, gameState = createGameStateHarness()) {

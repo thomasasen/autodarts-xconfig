@@ -338,7 +338,11 @@ test("real CSS grid keeps desktop and portrait players disjoint from the board",
       const geometry = await page.evaluate(rects);
       const scores = await page.locator(".score-region>strong").evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height, text: node.textContent, fontSize: parseFloat(getComputedStyle(node).fontSize) }; }));
       assert.ok(scores.every((score) => score.width > 0 && score.height > 0 && score.fontSize > 0 && /^\d+$/.test(score.text)), JSON.stringify(scores));
+      const cards = await page.locator(".overflow-clip").evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height, body: node.querySelector(".body")?.getBoundingClientRect().height || 0 }; }));
+      assert.ok(cards.every((card) => card.width > 100 && card.height >= 90 && card.body > 0), JSON.stringify(cards));
       assert.ok(geometry.players.every((p) => p.width > 100 && p.height > 0));
+      const stackedPlayers = [...geometry.players].sort((a, b) => a.y - b.y);
+      assert.ok(stackedPlayers.every((player, index) => index === 0 || player.y >= stackedPlayers[index - 1].bottom - 1), JSON.stringify(geometry));
       if (profile === "portrait") assert.ok(geometry.board.y >= Math.max(...geometry.players.map((p) => p.bottom)), JSON.stringify(geometry));
       else assert.ok(geometry.players.every((p) => p.right <= geometry.board.x + 1), JSON.stringify(geometry));
       await page.screenshot({ path: path.join(artifacts, `${profile}.png`), fullPage: true });
