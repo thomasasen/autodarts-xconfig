@@ -530,7 +530,7 @@ test("retired game themes no longer expose config specs", () => {
 test("game layout defaults and player transition settings normalize safely", () => {
   assert.deepEqual(getDefaultFeatureConfig("themes.gameLayout"), {
     enabled: false,
-    screenProfile: "auto",
+    screenProfile: "legacy",
     boardShare: 55,
     textScale: 100,
     showAverages: true,
@@ -553,7 +553,7 @@ test("game layout defaults and player transition settings normalize safely", () 
     {
       enabled: true,
       playerOrder: "active-first",
-      screenProfile: "auto",
+      screenProfile: "legacy",
       boardShare: 55,
       textScale: 100,
       showAverages: true,
@@ -578,7 +578,7 @@ test("game layout defaults and player transition settings normalize safely", () 
     {
       enabled: false,
       playerOrder: "fixed",
-      screenProfile: "auto",
+      screenProfile: "legacy",
       boardShare: 55,
       textScale: 100,
       showAverages: true,
@@ -591,7 +591,7 @@ test("game layout defaults and player transition settings normalize safely", () 
   assert.deepEqual(spec.normalizeConfig({}), {
     enabled: false,
     playerOrder: "fixed",
-    screenProfile: "auto",
+    screenProfile: "legacy",
     boardShare: 55,
     textScale: 100,
     showAverages: true,
