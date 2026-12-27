@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.5
+// @version      3.7.6
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -42145,7 +42145,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.5",
+    version: "3.7.6",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -44173,8 +44173,6 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   var PART = "data-adx-screen-part";
   var PROFILE_PLAYER_MIN_HEIGHT = 56;
   var PROFILE_PLAYER_SCALE_FLOOR = 0.35;
-  var PROFILE_TURN_HEIGHT = 104;
-  var PROFILE_TURN_HEIGHT_TV = 130;
   function branch(parent, node) {
     let current = node;
     while (current?.parentElement && current.parentElement !== parent) current = current.parentElement;
@@ -44255,21 +44253,9 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   align-items:stretch!important;
 }
 [${ROOT}]>[${PART}="board"] {grid-column:2!important;grid-row:1 / -1!important;min-width:0!important;min-height:0!important;max-width:100%!important;height:100%!important;align-self:stretch!important}
-[${ROOT}] [data-adx-screen-stage="true"] {display:contents!important}
-[${ROOT}] [${PART}="turn"] {grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;height:var(--adx-turn-height,104px)!important;max-height:var(--adx-turn-height,104px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important}
-[${ROOT}] [${PART}="turn"]>* {height:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
-[${ROOT}] [data-adx-screen-board-slot="true"] {grid-column:2!important;grid-row:1 / -1!important;container-type:size!important;display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;padding:16px!important;box-sizing:border-box!important;overflow:visible!important}
-[${ROOT}] [data-adx-screen-board-frame] {width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;max-width:100%!important;max-height:100%!important;aspect-ratio:1!important;justify-self:center!important;align-self:center!important}
-[${ROOT}] [${PART}="controls"] {grid-column:2!important;grid-row:1 / -1!important;z-index:40!important;display:flex!important;justify-content:flex-end!important;align-items:flex-end!important;width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;padding:0 12px 12px!important;box-sizing:border-box!important;pointer-events:none!important;overflow:visible!important}
-[${ROOT}] [${PART}="controls"]>* {pointer-events:auto!important;max-width:calc(100% - 12px)!important;box-sizing:border-box!important}
-[${ROOT}="portrait"] {position:relative!important}
-[${ROOT}="portrait"] [${PART}="turn"] {grid-column:1!important;grid-row:auto!important;order:0!important}
-[${ROOT}="portrait"] [data-adx-screen-board-slot="true"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important;aspect-ratio:1!important}
-[${ROOT}="portrait"] [${PART}="controls"] {grid-column:1!important;grid-row:auto!important;order:3!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important}
-[${ROOT}="portrait"]>[${PART}="board"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important}
 [${ROOT}] [data-adx-screen-frame] {width:100%!important;height:auto!important;aspect-ratio:1;box-sizing:border-box;min-height:0!important}
 [${ROOT}]>[${PART}="column"] {display:contents!important}
-[${ROOT}] [${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
+[${ROOT}]>[${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
 [${ROOT}] [${PART}="player"]>[class*="rounded"] {width:100%!important;height:100%!important;border-radius:16px!important;overflow:hidden!important}
 [${ROOT}]>[${PART}="players"] {grid-column:1!important;min-width:0!important;max-height:none!important;overflow:visible!important}
 [${ROOT}="portrait"] {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
@@ -44331,8 +44317,6 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
     const { documentRef, windowRef, domGuards } = context;
     let nodes = [];
     let root = null;
-    let flattenedStage = false;
-    let flattenedSlots = null;
     let resizeObserver = null;
     let lastActive = null;
     const transition = createGameLayoutPlayerTransitionController({ windowRef });
@@ -44360,8 +44344,6 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       expected.clear();
       nodes = [];
       root = null;
-      flattenedStage = false;
-      flattenedSlots = null;
       domGuards.removeNodeById(SCREEN_STYLE_ID);
     }
     function bindSurface(surface) {
@@ -44384,22 +44366,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       mark(root, "--adx-text-scale", String(settings.textScale / 100 * (profile === "tv" ? 1.25 : 1)));
       mark(root, "data-adx-show-averages", String(settings.showAverages));
       mark(root, "data-adx-show-statistics", String(settings.showStatistics));
-      const resolvedSlots = surface.x01Surface?.turnSlot && surface.x01Surface?.boardSlot && surface.x01Surface?.controlsSlot ? { turnSlot: surface.x01Surface.turnSlot, boardSlot: surface.x01Surface.boardSlot, controlsSlot: surface.x01Surface.controlsSlot, boardFrame: surface.x01Surface.boardFrame || null } : null;
-      const cachedSlots = flattenedSlots && flattenedSlots.turnSlot.isConnected && flattenedSlots.boardSlot.isConnected && flattenedSlots.controlsSlot.isConnected && flattenedSlots.turnSlot.parentElement === surface.boardPart && flattenedSlots.boardSlot.parentElement === surface.boardPart && flattenedSlots.controlsSlot.parentElement === surface.boardPart ? flattenedSlots : null;
-      const slots = resolvedSlots || cachedSlots;
-      flattenedStage = Boolean(slots);
-      if (flattenedStage) {
-        flattenedSlots = slots;
-        mark(surface.boardPart, "data-adx-screen-stage", "true");
-        mark(slots.turnSlot, PART, "turn");
-        mark(slots.boardSlot, "data-adx-screen-board-slot", "true");
-        if (slots.boardFrame) mark(slots.boardFrame, "data-adx-screen-board-frame", "true");
-        mark(slots.controlsSlot, PART, "controls");
-        mark(root, "--adx-turn-height", `${profile === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT}px`);
-      } else {
-        flattenedSlots = null;
-        mark(surface.boardPart, PART, "board");
-      }
+      mark(surface.boardPart, PART, "board");
       if (surface.board.frame) mark(surface.board.frame, "data-adx-screen-frame", "true");
       const variantNode = documentRef.querySelector?.("main .flex-wrap, main .flex-nowrap");
       if (variantNode) mark(variantNode, "data-adx-variant", "true");
@@ -44428,8 +44395,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       const rootRect = root.getBoundingClientRect?.() || {};
       const rootStyle = windowRef?.getComputedStyle?.(root) || {};
       const rootHeight = Number(rootRect.height) || Number(windowRef?.innerHeight) || 0;
-      const turnHeight = flattenedStage ? root.getAttribute(ROOT) === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT : 0;
-      const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom) - turnHeight - (turnHeight ? GAME_LAYOUT_PLAYER_GAP : 0));
+      const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom));
       const displayScale = root.getAttribute(ROOT) === "tv" ? 1.25 : 1;
       const maxPlayerHeight = GAME_LAYOUT_PLAYER_MAX_HEIGHT * displayScale;
       const hasUniqueActive = players.filter((player) => player.active).length === 1;
@@ -44450,7 +44416,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
         const isActive = hasUniqueActive ? player.active : true;
         const cardHeight = rowHeights[index] ?? activeHeight;
         mark(player.item, PART, "player");
-        mark(player.item, "--adx-player-row", String(index + 1 + (turnHeight ? 1 : 0)));
+        mark(player.item, "--adx-player-row", String(index + 1));
         mark(player.item, "--ad-game-layout-card-height", `${round(cardHeight)}px`);
         mark(player.item, "data-adx-player-active", String(isActive));
         const parts = resolveCompactCardParts(player.cardNode);
@@ -44474,7 +44440,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       const starter = x01 && raw.showLegStarter ? resolveLegStarterSeat(snapshot, players.length, names) : null;
       players.forEach((player, index) => mark(player.cardNode, "data-adx-leg-starter", String(index === starter)));
       mark(root, "--adx-player-rows", String(Math.max(1, players.length)));
-      mark(root, "--adx-player-rows-template", [...turnHeight ? [`${turnHeight}px`] : [], ...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
+      mark(root, "--adx-player-rows-template", [...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
       mark(root, "--ad-game-layout-player-height", `${round(activeHeight)}px`);
       mark(root, "--ad-game-layout-player-scale", String(round(playerScale)));
       if (before) transition.animate({ root, players, before, effect: raw.playerTransitionEffect });
@@ -45879,6 +45845,12 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 @keyframes xc-cc-damage-float{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 @keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
 @keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
+.${ROOT_CLASS2}.xc-cc-hidden{display:none!important}
+.xc-cc-demo-tile{position:relative;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:16/9;background:#0f172a;cursor:pointer;font:inherit;text-align:left}
+.xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
+.xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
+.xc-cc-demo-tile__label{position:absolute;left:14px;bottom:12px;color:#fff;font-weight:900;font-size:clamp(16px,2.4vw,28px);letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.8);pointer-events:none}
+.xc-cc-demo-tile__badge{position:absolute;top:10px;right:10px;background:#f59e0b;color:#451a03;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.08em;pointer-events:none}
 @media (prefers-reduced-motion: reduce){
   .${ROOT_CLASS2} *{animation:none!important;transition:none!important}
 }
@@ -46541,6 +46513,142 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     }
   }
 
+  // src/features/cannon-clash/tile-replacer.js
+  var DEMO_TILE_ATTRIBUTE = "data-xc-cc-demo-tile";
+  var ORIGINAL_HIDDEN_ATTRIBUTE = "data-xc-cc-original-hidden";
+  function svgEl2(documentRef, tagName, attrs = {}) {
+    const node = documentRef.createElementNS("http://www.w3.org/2000/svg", tagName);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    return node;
+  }
+  function setDisplay2(node, display) {
+    if (!node?.style) {
+      return;
+    }
+    if (typeof node.style.setProperty === "function") {
+      node.style.setProperty("display", display);
+    } else {
+      node.style.display = display;
+    }
+  }
+  function hideOriginal(original) {
+    original.setAttribute(ORIGINAL_HIDDEN_ATTRIBUTE, "true");
+    setDisplay2(original, "none");
+  }
+  function showOriginal(original) {
+    original.removeAttribute?.(ORIGINAL_HIDDEN_ATTRIBUTE);
+    setDisplay2(original, "");
+  }
+  function findCannonClashTileButton(documentRef) {
+    const images = documentRef.querySelectorAll?.("img") || [];
+    for (const img of images) {
+      if (img.getAttribute?.("alt") !== "Cannon Clash") {
+        continue;
+      }
+      const src = img.getAttribute?.("src") || "";
+      if (!src.includes("/cannon-clash/")) {
+        continue;
+      }
+      const button = img.closest?.("button");
+      if (button) {
+        return button;
+      }
+    }
+    return null;
+  }
+  function buildDemoTile(documentRef, onOpen) {
+    const button = documentRef.createElement("button");
+    button.type = "button";
+    button.className = "xc-cc-demo-tile";
+    button.setAttribute(DEMO_TILE_ATTRIBUTE, "true");
+    button.setAttribute("aria-label", "Cannon Clash (Demo) öffnen");
+    const art = svgEl2(documentRef, "svg", {
+      class: "xc-cc-demo-tile-art",
+      viewBox: "0 0 1600 900",
+      preserveAspectRatio: "xMidYMid slice",
+      width: "100%",
+      height: "100%",
+      "aria-hidden": "true"
+    });
+    mountFragment(documentRef, art, "arena-background");
+    button.appendChild(art);
+    const label = documentRef.createElement("span");
+    label.className = "xc-cc-demo-tile__label";
+    label.textContent = "CANNON CLASH";
+    button.appendChild(label);
+    const badge = documentRef.createElement("span");
+    badge.className = "xc-cc-demo-tile__badge";
+    badge.textContent = "DEMO";
+    button.appendChild(badge);
+    button.addEventListener("click", (event) => {
+      event.preventDefault?.();
+      event.stopPropagation?.();
+      onOpen();
+    });
+    return button;
+  }
+  function createCannonClashTileReplacer({ documentRef, windowRef = null, onOpen = () => {
+  } } = {}) {
+    const entries = [];
+    let observer = null;
+    let applying = false;
+    function demoTileAlreadyPresent() {
+      const existing = documentRef.querySelectorAll?.(`[${DEMO_TILE_ATTRIBUTE}="true"]`) || [];
+      return existing.length > 0;
+    }
+    function apply() {
+      if (applying || !documentRef?.body) {
+        return;
+      }
+      applying = true;
+      try {
+        if (demoTileAlreadyPresent()) {
+          return;
+        }
+        const original = findCannonClashTileButton(documentRef);
+        if (!original || !original.parentNode) {
+          return;
+        }
+        const demoTile = buildDemoTile(documentRef, onOpen);
+        const originalClass = original.getAttribute?.("class") || "";
+        if (originalClass) {
+          demoTile.setAttribute("class", `${originalClass} xc-cc-demo-tile`);
+        }
+        original.parentNode.insertBefore(demoTile, original);
+        hideOriginal(original);
+        entries.push({ original, demoTile });
+      } finally {
+        applying = false;
+      }
+    }
+    function restore() {
+      entries.splice(0).forEach(({ original, demoTile }) => {
+        demoTile?.remove?.();
+        if (original?.parentNode) {
+          showOriginal(original);
+        }
+      });
+      (documentRef.querySelectorAll?.(`[${DEMO_TILE_ATTRIBUTE}="true"]`) || []).forEach((tile) => {
+        tile.remove?.();
+      });
+    }
+    function start() {
+      apply();
+      const Observer = windowRef?.MutationObserver || globalThis.MutationObserver;
+      if (typeof Observer === "function" && documentRef.body) {
+        observer?.disconnect();
+        observer = new Observer(() => apply());
+        observer.observe(documentRef.body, { childList: true, subtree: true });
+      }
+    }
+    function disconnect() {
+      observer?.disconnect();
+      observer = null;
+      restore();
+    }
+    return { apply, restore, start, disconnect };
+  }
+
   // src/features/cannon-clash/index.js
   var CONFIG_KEY6 = "cannonClash";
   var QUICK_SCORES = [0, 20, 25, 40, 50, 60];
@@ -46602,7 +46710,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     const signal = abortController?.signal;
     domGuards.ensureStyle(STYLE_ID20, buildStyleText16());
     const overlay = buildCannonClashOverlay(documentRef);
+    overlay.root.classList.add("xc-cc-hidden");
     documentRef.body.appendChild(overlay.root);
+    const showDemo = () => overlay.root.classList.remove("xc-cc-hidden");
+    const hideDemo = () => overlay.root.classList.add("xc-cc-hidden");
     const panel = documentRef.createElement("div");
     panel.className = "xc-cc-panel";
     const note = documentRef.createElement("p");
@@ -46665,6 +46776,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       controller.endVisit();
       updatePanel();
     }, "", signal);
+    const closeButton = createButton(documentRef, "Schließen", hideDemo, "", signal);
     panel.appendChild(newGameButton);
     panel.appendChild(startVisitButton);
     panel.appendChild(scoreInput);
@@ -46672,7 +46784,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     quickButtons.forEach((button) => panel.appendChild(button));
     panel.appendChild(correctionButton);
     panel.appendChild(takeOutButton);
+    panel.appendChild(closeButton);
     overlay.root.appendChild(panel);
+    const tileReplacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: showDemo });
+    tileReplacer.start();
     function updatePanel() {
       const state = controller.getState();
       const inVisit = Boolean(state?.currentVisit);
@@ -46689,6 +46804,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     controller.startDemo();
     updatePanel();
     return () => {
+      tileReplacer.disconnect();
       abortController?.abort();
       controller.cancelAll();
       overlay.root.remove?.();
@@ -48043,7 +48159,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.5";
+  var API_VERSION = "3.7.6";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
