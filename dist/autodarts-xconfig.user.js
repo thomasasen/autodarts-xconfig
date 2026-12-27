@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.3
+// @version      3.7.4
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -41716,7 +41716,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.3",
+    version: "3.7.4",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -43836,6 +43836,7 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
 main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-name="true"] {font-size:calc(var(--ad-cricket-name-size) * var(--adx-text-scale))!important}
 main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true"] {font-size:calc(var(--ad-cricket-score-size) * var(--adx-text-scale))!important}
 [${ROOT}] [data-adx-leg-starter="true"]::before {content:"START";font-size:10px;position:absolute;inset:2px auto auto 2px;z-index:2}
+[data-adx-variant="true"] {display:none!important}
 [${ROOT}] :is(.font-display,.ad-ext-player-name) {font-size:calc(1.25rem * var(--adx-text-scale))!important;overflow-wrap:anywhere}
 [${ROOT}] :is(.font-number.overflow-hidden,.ad-ext-player-score) {font-size:calc(var(--ad-ext-theme-remaining-score-font-size,3.5rem) * var(--adx-text-scale))!important;max-width:100%;overflow-wrap:anywhere}
 [${ROOT}][data-adx-show-averages="false"] [data-adx-stat="average"],
@@ -43938,6 +43939,8 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       mark(root, "data-adx-show-statistics", String(settings.showStatistics));
       mark(surface.boardPart, PART, "board");
       if (surface.board.frame) mark(surface.board.frame, "data-adx-screen-frame", "true");
+      const variantNode = documentRef.querySelector?.("main .flex-wrap, main .flex-nowrap");
+      if (variantNode) mark(variantNode, "data-adx-variant", "true");
       surface.panels.filter((node) => surface.cricket || !surface.playerItems.includes(node)).forEach((node) => mark(node, PART, surface.cricket ? "players" : "column"));
       for (const header of surface.cricketGrid?.headers || []) {
         for (const mpr of readCricketPlayerStatistics(header).mprNodes) mark(mpr, "data-adx-stat", "average");
@@ -46274,7 +46277,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.3";
+  var API_VERSION = "3.7.4";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
