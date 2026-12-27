@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.0
+// @version      3.7.1
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -22907,7 +22907,9 @@ ${HIT_SURFACE_SELECTOR} .${HIT_SEGMENT_CLASS} {
 ${MODERN_HIT_TEXT_SELECTOR} > .${HIT_SEGMENT_CLASS} {
   color: var(--ad-ext-hit-text-main) !important;
   font-family: inherit !important;
-  font-size: clamp(1.2rem, 20cqw, 1.4rem) !important;
+  /* Match the shared turn-value size used by non-highlight rows so that
+     triple/double/bull hits keep the same font size as singles. */
+  font-size: var(--ad-ext-checkout-turn-value-font-size, var(--ad-game-layout-turn-value-font-size, clamp(2.625rem, 3.35vw, 3rem))) !important;
   font-weight: 900 !important;
   line-height: 1 !important;
   letter-spacing: 0.04em !important;
@@ -41714,7 +41716,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.0",
+    version: "3.7.1",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -46133,7 +46135,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.0";
+  var API_VERSION = "3.7.1";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
