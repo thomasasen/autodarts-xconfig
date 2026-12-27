@@ -298,6 +298,9 @@ test("screen profiles compact player cards into explicit rows, shrink dense fiel
   assert.equal(first.route.getAttribute("data-adx-player-checkout-rail"), "true");
   assert.equal(f.players[1].content.querySelector(".average").getAttribute("data-adx-player-stat"), "0");
   assert.equal(f.players[1].content.querySelector(".last-score").getAttribute("data-adx-player-stat"), "1");
+  assert.equal(f.header.getAttribute("data-adx-variant"), "true");
+  profiles.clear();
+  assert.equal(f.header.getAttribute("data-adx-variant"), null);
   profiles.clear();
   assert.equal(f.root.style.getPropertyValue("--adx-player-rows-template"), "");
   assert.equal(first.card.getAttribute("data-adx-player-card"), null);

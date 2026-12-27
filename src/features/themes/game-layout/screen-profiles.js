@@ -120,6 +120,7 @@ export function buildScreenProfileStyle() {
 main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-name="true"] {font-size:calc(var(--ad-cricket-name-size) * var(--adx-text-scale))!important}
 main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true"] {font-size:calc(var(--ad-cricket-score-size) * var(--adx-text-scale))!important}
 [${ROOT}] [data-adx-leg-starter="true"]::before {content:"START";font-size:10px;position:absolute;inset:2px auto auto 2px;z-index:2}
+[data-adx-variant="true"] {display:none!important}
 [${ROOT}] :is(.font-display,.ad-ext-player-name) {font-size:calc(1.25rem * var(--adx-text-scale))!important;overflow-wrap:anywhere}
 [${ROOT}] :is(.font-number.overflow-hidden,.ad-ext-player-score) {font-size:calc(var(--ad-ext-theme-remaining-score-font-size,3.5rem) * var(--adx-text-scale))!important;max-width:100%;overflow-wrap:anywhere}
 [${ROOT}][data-adx-show-averages="false"] [data-adx-stat="average"],
@@ -222,6 +223,8 @@ export function createScreenProfileController(context) {
     mark(root, "data-adx-show-statistics", String(settings.showStatistics));
     mark(surface.boardPart, PART, "board");
     if (surface.board.frame) mark(surface.board.frame, "data-adx-screen-frame", "true");
+    const variantNode = documentRef.querySelector?.("main .flex-wrap, main .flex-nowrap");
+    if (variantNode) mark(variantNode, "data-adx-variant", "true");
     surface.panels.filter((node) => surface.cricket || !surface.playerItems.includes(node))
       .forEach((node) => mark(node, PART, surface.cricket ? "players" : "column"));
     for (const header of surface.cricketGrid?.headers || []) {
