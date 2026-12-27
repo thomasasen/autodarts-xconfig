@@ -166,7 +166,13 @@ test("modern highlight layers preserve the enhanced scoring display pseudo eleme
     css.includes(`.${HIT_MODERN_CLASS}.${HIT_BASE_CLASS} > .${HIT_EFFECT_LAYER_CLASS}`),
     true
   );
-  assert.equal(css.includes("font-size: clamp(1.2rem, 20cqw, 1.4rem) !important"), true);
+  assert.equal(
+    css.includes(
+      "font-size: var(--ad-ext-checkout-turn-value-font-size, var(--ad-game-layout-turn-value-font-size, clamp(2.625rem, 3.35vw, 3rem))) !important"
+    ),
+    true
+  );
+  assert.equal(css.includes("font-size: clamp(1.2rem, 20cqw, 1.4rem) !important"), false);
   assert.equal(css.includes("opacity: 1 !important"), true);
 });
 
