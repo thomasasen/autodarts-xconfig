@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.6
+// @version      3.7.7
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -5080,7 +5080,7 @@
   }
   function normalizePresentationLayout(raw = {}) {
     return {
-      screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "auto",
+      screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "legacy",
       boardShare: boundedNumber(raw.boardShare, 55, 30, 75),
       textScale: boundedNumber(raw.textScale, 100, 80, 150),
       showAverages: raw.showAverages !== false,
@@ -42145,7 +42145,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.6",
+    version: "3.7.7",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -48159,7 +48159,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.6";
+  var API_VERSION = "3.7.7";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
