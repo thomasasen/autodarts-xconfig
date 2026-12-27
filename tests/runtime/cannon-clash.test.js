@@ -12,6 +12,11 @@ import {
   shakeClassForScore,
 } from "../../src/features/cannon-clash/logic.js";
 import { buildCannonClashOverlay, renderOverlay } from "../../src/features/cannon-clash/overlay.js";
+import {
+  DEMO_TILE_ATTRIBUTE,
+  createCannonClashTileReplacer,
+  findCannonClashTileButton,
+} from "../../src/features/cannon-clash/tile-replacer.js";
 import { buildStyleText } from "../../src/features/cannon-clash/style.js";
 import { FakeDocument, createFakeWindow } from "./fake-dom.js";
 
@@ -100,6 +105,51 @@ test("cannon-clash mounts a demo overlay with full XP bars", () => {
   assert.match(labels, /Demo – kein Live-Spiel/);
   cleanup();
   assert.equal(findByTestId(documentRef.body, "cannon-clash-overlay"), null);
+});
+
+function buildHostTile(documentRef, { alt = "Cannon Clash", src = "https://experiences.autodarts.com/public/cannon-clash/abc123/media/cover.jpg" } = {}) {
+  const button = documentRef.createElement("button");
+  button.setAttribute("class", "host-tile");
+  const img = documentRef.createElement("img");
+  img.setAttribute("alt", alt);
+  img.setAttribute("src", src);
+  button.appendChild(img);
+  documentRef.body.appendChild(button);
+  return button;
+}
+
+test("tile replacer swaps the native Cannon Clash tile for the demo tile", () => {
+  const documentRef = new FakeDocument();
+  const windowRef = createFakeWindow({ documentRef });
+  const original = buildHostTile(documentRef);
+  let opened = 0;
+  const replacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: () => { opened += 1; } });
+  replacer.apply();
+  const demoTiles = documentRef.querySelectorAll(`[${DEMO_TILE_ATTRIBUTE}="true"]`);
+  assert.equal(demoTiles.length, 1);
+  assert.equal(demoTiles[0].parentNode, documentRef.body);
+  assert.equal(demoTiles[0].nextElementSibling, original);
+  assert.equal(original.style.getPropertyValue("display"), "none");
+  assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
+  assert.match(collectText(demoTiles[0]), /DEMO/);
+  demoTiles[0].click();
+  assert.equal(opened, 1);
+  // Idempotent: a second pass does not duplicate the demo tile.
+  replacer.apply();
+  assert.equal(documentRef.querySelectorAll(`[${DEMO_TILE_ATTRIBUTE}="true"]`).length, 1);
+  replacer.restore();
+  assert.equal(documentRef.querySelectorAll(`[${DEMO_TILE_ATTRIBUTE}="true"]`).length, 0);
+  assert.equal(original.style.getPropertyValue("display"), "");
+});
+
+test("tile replacer ignores tiles without the cannon-clash cover slug", () => {
+  const documentRef = new FakeDocument();
+  const windowRef = createFakeWindow({ documentRef });
+  buildHostTile(documentRef, { alt: "Cannon Clash", src: "https://example.com/other/cover.jpg" });
+  assert.equal(findCannonClashTileButton(documentRef), null);
+  const replacer = createCannonClashTileReplacer({ documentRef, windowRef });
+  replacer.apply();
+  assert.equal(documentRef.querySelectorAll(`[${DEMO_TILE_ATTRIBUTE}="true"]`).length, 0);
 });
 
 test("cannon-clash demo fires three darts and drains the opposing XP", () => {

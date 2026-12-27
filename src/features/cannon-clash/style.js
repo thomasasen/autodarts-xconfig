@@ -163,6 +163,12 @@ export function buildStyleText() {
 @keyframes xc-cc-damage-float{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
 @keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
 @keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
+.${ROOT_CLASS}.xc-cc-hidden{display:none!important}
+.xc-cc-demo-tile{position:relative;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:16/9;background:#0f172a;cursor:pointer;font:inherit;text-align:left}
+.xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
+.xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
+.xc-cc-demo-tile__label{position:absolute;left:14px;bottom:12px;color:#fff;font-weight:900;font-size:clamp(16px,2.4vw,28px);letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.8);pointer-events:none}
+.xc-cc-demo-tile__badge{position:absolute;top:10px;right:10px;background:#f59e0b;color:#451a03;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.08em;pointer-events:none}
 @media (prefers-reduced-motion: reduce){
   .${ROOT_CLASS} *{animation:none!important;transition:none!important}
 }

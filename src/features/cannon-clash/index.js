@@ -1,5 +1,6 @@
 import { createCannonClashController } from "./logic.js";
 import { buildCannonClashOverlay, renderOverlay } from "./overlay.js";
+import { createCannonClashTileReplacer } from "./tile-replacer.js";
 import { STYLE_ID, buildStyleText } from "./style.js";
 
 export const FEATURE_KEY = "cannon-clash";
@@ -70,7 +71,11 @@ export function initializeCannonClash(context = {}) {
 
   domGuards.ensureStyle(STYLE_ID, buildStyleText());
   const overlay = buildCannonClashOverlay(documentRef);
+  // Hidden until the demo tile in the game menu is clicked.
+  overlay.root.classList.add("xc-cc-hidden");
   documentRef.body.appendChild(overlay.root);
+  const showDemo = () => overlay.root.classList.remove("xc-cc-hidden");
+  const hideDemo = () => overlay.root.classList.add("xc-cc-hidden");
 
   const panel = documentRef.createElement("div");
   panel.className = "xc-cc-panel";
@@ -132,6 +137,7 @@ export function initializeCannonClash(context = {}) {
     }
   }, "", signal);
   const takeOutButton = createButton(documentRef, "Take-Out", () => { controller.endVisit(); updatePanel(); }, "", signal);
+  const closeButton = createButton(documentRef, "Schließen", hideDemo, "", signal);
 
   panel.appendChild(newGameButton);
   panel.appendChild(startVisitButton);
@@ -140,7 +146,13 @@ export function initializeCannonClash(context = {}) {
   quickButtons.forEach((button) => panel.appendChild(button));
   panel.appendChild(correctionButton);
   panel.appendChild(takeOutButton);
+  panel.appendChild(closeButton);
   overlay.root.appendChild(panel);
+
+  // Replace the native Cannon Clash tile in the game menu with our demo
+  // tile; its click opens this overlay instead of starting the real game.
+  const tileReplacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: showDemo });
+  tileReplacer.start();
 
   function updatePanel() {
     const state = controller.getState();
@@ -158,6 +170,7 @@ export function initializeCannonClash(context = {}) {
   updatePanel();
 
   return () => {
+    tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();
     overlay.root.remove?.();

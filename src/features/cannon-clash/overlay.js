@@ -53,6 +53,9 @@ function mountFragment(documentRef, parent, key, className = "") {
   return holder;
 }
 
+// Re-exported for the demo-tile cover (same inlining rules as the scene).
+export { mountFragment as mountArtFragment };
+
 function clearChildren(node) {
   while (node?.children?.length) {
     node.removeChild?.(node.children[0]);
