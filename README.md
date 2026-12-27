@@ -85,7 +85,15 @@ Bei einer wirklich frischen Installation ohne vorhandene oder ältere xConfig-Ei
 3. Nutze `↺ Zurücksetzen`, wenn du bewusst mit vollständig deaktivierten Modulen und ohne globales Wallpaper oder Dart-Upload beginnen möchtest.
 4. Mit `Empfohlene Standards` kannst du das kuratierte Profil später erneut anwenden; eigenes Wallpaper und Dart-Upload bleiben dabei erhalten.
 
-![Aktuelle AD xConfig Übersicht](docs/screenshots/ad-xconfig-overview-v3.png)
+![Aktuelle AD xConfig Übersicht: Design](docs/screenshots/xconfig-overview-design.webp)
+
+![Aktuelle AD xConfig Übersicht: Alle Modi](docs/screenshots/xconfig-overview-allmodes.webp)
+
+![Aktuelle AD xConfig Übersicht: X01](docs/screenshots/xconfig-overview-x01.webp)
+
+![Aktuelle AD xConfig Übersicht: Cricket / Tactics](docs/screenshots/xconfig-overview-cricket.webp)
+
+![Aktuelle AD xConfig Übersicht: Party-Spiele](docs/screenshots/xconfig-overview-party.webp)
 
 ### Wo öffne ich xConfig?
 
@@ -106,6 +114,7 @@ Klicke rechts oben auf dein Profilbild. Im seitlichen Benutzermenü steht **xCon
 - `Alle Modi`: Anzeigen, Darts, Treffermarkierungen und Komfortfunktionen für alle Spielmodi.
 - `X01`: Checkout, Restscore, BUST und Board-Zoom.
 - `Cricket / Tactics`: Ziel- und Matrixeffekte für beide Spielmodi.
+- `Party-Spiele`: Spezielle Anzeigen für Party-Spiele wie Cannon Clash.
 - `⚙ Einstellungen`: Mit diesem Button öffnest du die Einstellungen einer Kachel.
 - `📖 README`: Mit diesem Button öffnest du die GitHub-README direkt an der passenden Modulstelle in einem neuen Tab.
 - An/Aus-Schalter: Hier schaltest du ein Modul direkt ein oder aus. Die Aktionskachel `Vorlagen` hat bewusst keinen Schalter.
@@ -120,7 +129,7 @@ Klicke rechts oben auf dein Profilbild. Im seitlichen Benutzermenü steht **xCon
 - Versionsstatus: Hier siehst du, ob deine Version aktuell ist, ob ein Update verfügbar ist oder ob die Update-Prüfung fehlgeschlagen ist.
 - `Changelog` / `Was ist neu?`: Öffnet direkt die veröffentlichten Änderungen auf GitHub in einem neuen Tab.
 - `Neu prüfen`: Startet sofort eine neue Update-Prüfung.
-- Die native Autodarts-Kopfzeile bleibt sichtbar; alle vier xConfig-Bereiche sind gleichzeitig geöffnet.
+- Die native Autodarts-Kopfzeile bleibt sichtbar; alle fünf xConfig-Bereiche sind gleichzeitig geöffnet.
 
 ## Einstellungen exportieren und importieren
 
@@ -146,7 +155,7 @@ Alle stabil veröffentlichten Versionen findest du unter [GitHub Releases](https
 
 ## So ist eine Kachel aufgebaut
 
-![Beispiel für eine AD xConfig Kachel](docs/screenshots/ad-xconfig-kachel.png)
+![Beispiel für eine AD xConfig Kachel](docs/screenshots/xconfig-card-wurfanzeige.webp)
 
 - Oben siehst du eine abgegrenzte Vorschau; darunter steht die Überschrift des Moduls.
 - Darunter steht eine kurze Beschreibung, was das Modul macht.
@@ -159,7 +168,7 @@ Alle stabil veröffentlichten Versionen findest du unter [GitHub Releases](https
 
 ## So sieht das Einstellungsfenster aus
 
-![AD xConfig Einstellungsfenster](docs/screenshots/ad-xconfig-einstellungen.png)
+![AD xConfig Einstellungsfenster](docs/screenshots/xconfig-settings-wurfanzeige.webp)
 
 - Oben findest du wieder den Button `📖 README`, der die GitHub-README direkt beim gerade geöffneten Modul öffnet.
 - Die Einstellungen sind in Gruppen aufgeteilt, damit du nicht alles auf einmal suchen musst.
@@ -170,7 +179,7 @@ Alle stabil veröffentlichten Versionen findest du unter [GitHub Releases](https
 
 ## Globales Hintergrundbild
 
-![Theme-Hintergrundbild in AD xConfig](docs/screenshots/ad-xconfig-theme-background.png)
+![Theme-Hintergrundbild in AD xConfig](docs/screenshots/xconfig-settings-background.webp)
 
 In der Kachel `Hintergrund` kannst du ein eigenes Hintergrundbild hochladen und später wieder entfernen. Das Bild gilt für alle Spielansichten unter `/matches`. Empfohlen ist ein Bild bis `1,5 MiB`, damit Upload und Speicherung im Browser stabil bleiben.
 
@@ -244,7 +253,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#theme-global-presets)
 
-![Globale Vorlagen](docs/screenshots/templates-global-presets.webp)
+![Designgalerie aus dem aktuellen xConfig-Renderer (Test-Fixture)](docs/screenshots/xconfig-settings-design-gallery.webp)
 
 <a id="theme-global-background"></a>
 
@@ -256,7 +265,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#theme-global-background)
 
-![Globaler Hintergrund](docs/screenshots/templates-global-presets.webp)
+![Globales Hintergrundbild: aktuelle Einstellungen (Test-Fixture)](docs/screenshots/xconfig-settings-background.webp)
 
 <a id="template-global-typography"></a>
 
@@ -280,7 +289,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#theme-game-layout)
 
-![X01-Spiel-Layout](docs/screenshots/theme-game-layout.webp)
+![Bildschirmprofile: aktuelle Einstellungen (Test-Fixture)](docs/screenshots/xconfig-settings-screen-profiles.webp)
 
 ## Alle Modi
 
@@ -293,6 +302,8 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 - Wann sinnvoll? Wenn das Livebild auf dem Spielmonitor zu weich wirkt.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#live-board-enhancement)
+
+![Livebild optimieren: aktuelle Einstellungen (Test-Fixture)](docs/screenshots/xconfig-settings-live-picture.webp)
 
 <a id="browser-display"></a>
 
@@ -313,6 +324,8 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 - Wann sinnvoll? Wenn Bot-Partien ein eigenes Board erhalten sollen oder du dasselbe Board-Design in allen unterstützten Matches verwenden möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#bot-board-style)
+
+![Board-Design: aktuelle Einstellungen (Test-Fixture)](docs/screenshots/xconfig-settings-dartboard-design.webp)
 
 <a id="animation-autodarts-animate-avg-trend-arrow"></a>
 <a id="animation-autodarts-animate-average-trend-arrow"></a>
@@ -340,7 +353,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-dartboard-marker-highlight)
 
-![Treffermarkierungen hervorheben](docs/screenshots/animation-dart-marker-emphasis.png)
+![Board-Treffermarkierungen: zwei unabhängige Schalter (Test-Fixture)](docs/screenshots/xconfig-card-board-markers.webp)
 
 <a id="animation-autodarts-animate-take-out-darts-alert"></a>
 <a id="animation-autodarts-animate-remove-darts-notification"></a>
@@ -380,7 +393,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-turn-score-counter)
 
-![Punkte animiert zählen](docs/screenshots/animation-turn-points-count.png)
+![Wurfanzeige: Darts, Treffer und Animation getrennt (Test-Fixture)](docs/screenshots/xconfig-card-wurfanzeige.webp)
 
 ## X01
 
@@ -397,7 +410,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-checkout-score-highlight)
 
-![Finishbaren Restscore hervorheben](docs/screenshots/animation-checkout-score-pulse.png)
+![X01-Restscore: zwei unabhängige Schalter (Test-Fixture)](docs/screenshots/xconfig-card-x01-score.webp)
 
 <a id="animation-autodarts-animate-checkout-target-highlights"></a>
 <a id="animation-autodarts-animate-checkout-board-targets"></a>
@@ -463,7 +476,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cricket-tactics-layout)
 
-![Cricket-Layout: schematische Beispielansicht](docs/screenshots/cricket-layout-example.png)
+![Cricket-/Tactics-Tabelle: Layout, Zustände und Feedback (Test-Fixture)](docs/screenshots/xconfig-card-cricket-table.webp)
 
 <a id="animation-autodarts-animate-cricket-target-highlighter"></a>
 <a id="animation-autodarts-animate-cricket-highlighter"></a>
