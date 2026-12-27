@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.4
+// @version      3.7.5
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -878,9 +878,9 @@
             canvas.height = document.documentElement.clientHeight;
           }
           function setCanvasRectSize(canvas) {
-            var rect = canvas.getBoundingClientRect();
-            canvas.width = rect.width;
-            canvas.height = rect.height;
+            var rect2 = canvas.getBoundingClientRect();
+            canvas.width = rect2.width;
+            canvas.height = rect2.height;
           }
           function getCanvas(zIndex) {
             var canvas = document.createElement("canvas");
@@ -1499,7 +1499,8 @@
     catalogEntry("theme-game-layout", "themes.gameLayout", "Spiel-Layout", ["all"], "", "", immediate),
     catalogEntry("theme-global-presets", "themes.globalPresets", "Designvorlagen", ["all"], "", "", immediate),
     catalogEntry("bot-board-style", "botBoardStyle", "Dartboard-Design", ["all"]),
-    catalogEntry("turn-dart-display", "turnDartDisplay", "Darts in der Wurfanzeige", ["all"], "", "", immediate)
+    catalogEntry("turn-dart-display", "turnDartDisplay", "Darts in der Wurfanzeige", ["all"], "", "", immediate),
+    catalogEntry("cannon-clash", "cannonClash", "Cannon Clash (Demo)", ["all"])
   ];
   var FEATURE_KEY_ALIASES = Object.freeze({
     "checkout-score-highlight": ["checkout-score-pulse"],
@@ -5593,7 +5594,8 @@
       debug: false
     },
     "themes.globalPresets": { enabled: false, includeSurround: false, includeGlow: false },
-    turnDartDisplay: DEFAULT_TURN_DART_DISPLAY_CONFIG
+    turnDartDisplay: DEFAULT_TURN_DART_DISPLAY_CONFIG,
+    cannonClash: { enabled: false, debug: false }
   });
   var RECOMMENDED_FEATURE_CONFIGS = Object.freeze({
     checkoutScoreHighlight: { effect: "fade-blink", colorTheme: "56, 189, 248", intensity: "standard", triggerSource: "suggestion-first" },
@@ -5993,6 +5995,9 @@
         ),
         debug: normalizeBoolean(rawConfig.debug, false)
       };
+    },
+    cannonClash(rawConfig = {}) {
+      return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
     }
   });
   var featureConfigSpecs = Object.freeze(
@@ -9543,11 +9548,435 @@
     return transitionMap;
   }
 
+  // src/domain/cannon-clash-rules.js
+  var cannon_clash_rules_exports = {};
+  __export(cannon_clash_rules_exports, {
+    CANNON_CLASH_DARTS_PER_VISIT: () => CANNON_CLASH_DARTS_PER_VISIT,
+    CANNON_CLASH_MAX_PLAYERS: () => CANNON_CLASH_MAX_PLAYERS,
+    CANNON_CLASH_MIN_PLAYERS: () => CANNON_CLASH_MIN_PLAYERS,
+    CANNON_CLASH_TEAMS: () => CANNON_CLASH_TEAMS,
+    CANNON_CLASH_XP_PER_PLAYER: () => CANNON_CLASH_XP_PER_PLAYER,
+    applyDart: () => applyDart,
+    classifyAmmoClass: () => classifyAmmoClass,
+    createInitialState: () => createInitialState,
+    endVisit: () => endVisit,
+    getOpponentTeam: () => getOpponentTeam,
+    isAttainableDartScore: () => isAttainableDartScore,
+    normalizeCannonClashConfig: () => normalizeCannonClashConfig,
+    replaceLastDart: () => replaceLastDart,
+    resetGame: () => resetGame,
+    startVisit: () => startVisit
+  });
+  var CANNON_CLASH_MIN_PLAYERS = 2;
+  var CANNON_CLASH_MAX_PLAYERS = 8;
+  var CANNON_CLASH_DARTS_PER_VISIT = 3;
+  var CANNON_CLASH_XP_PER_PLAYER = 180;
+  var CANNON_CLASH_TEAMS = Object.freeze(["blue", "red"]);
+  var ATTAINABLE_DART_SCORES = /* @__PURE__ */ new Set([
+    0,
+    ...Array.from({ length: 20 }, (_, index) => index + 1),
+    25,
+    ...Array.from({ length: 20 }, (_, index) => (index + 1) * 2),
+    50,
+    ...Array.from({ length: 20 }, (_, index) => (index + 1) * 3)
+  ]);
+  function isAttainableDartScore(score) {
+    return Number.isInteger(score) && ATTAINABLE_DART_SCORES.has(score);
+  }
+  function fail(message) {
+    throw new RangeError(message);
+  }
+  function cloneJson(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+  function getOpponentTeam(team) {
+    return team === "blue" ? "red" : "blue";
+  }
+  function normalizeCannonClashConfig(config = {}) {
+    if (config === null || typeof config !== "object" || Array.isArray(config)) {
+      fail("cannon-clash config must be an object");
+    }
+    const dartsPerVisit = Object.hasOwn(config, "dartsPerVisit") ? config.dartsPerVisit : CANNON_CLASH_DARTS_PER_VISIT;
+    const xpPerPlayer = Object.hasOwn(config, "xpPerPlayer") ? config.xpPerPlayer : CANNON_CLASH_XP_PER_PLAYER;
+    if (!Number.isInteger(dartsPerVisit) || dartsPerVisit < 1 || dartsPerVisit > 10) {
+      fail("cannon-clash dartsPerVisit must be an integer between 1 and 10");
+    }
+    if (!Number.isInteger(xpPerPlayer) || xpPerPlayer < 1) {
+      fail("cannon-clash xpPerPlayer must be a positive integer");
+    }
+    const ammoClasses = Object.hasOwn(config, "ammoClasses") ? config.ammoClasses : [];
+    if (!Array.isArray(ammoClasses)) {
+      fail("cannon-clash ammoClasses must be an array");
+    }
+    const normalizedAmmoClasses = ammoClasses.map((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        fail("cannon-clash ammoClasses entries must be objects");
+      }
+      if (typeof entry.id !== "string" || !entry.id.trim()) {
+        fail("cannon-clash ammoClasses entries need a non-empty id");
+      }
+      if (!Number.isInteger(entry.min) || !Number.isInteger(entry.max)) {
+        fail("cannon-clash ammoClasses entries need integer min and max");
+      }
+      if (entry.min < 1 || entry.max < entry.min || entry.max > 60) {
+        fail("cannon-clash ammoClasses entries need 1 <= min <= max <= 60");
+      }
+      return { id: entry.id.trim(), min: entry.min, max: entry.max };
+    });
+    for (let index = 1; index < normalizedAmmoClasses.length; index += 1) {
+      if (normalizedAmmoClasses[index].min <= normalizedAmmoClasses[index - 1].max) {
+        fail("cannon-clash ammoClasses must be sorted and non-overlapping");
+      }
+    }
+    return { dartsPerVisit, xpPerPlayer, ammoClasses: normalizedAmmoClasses };
+  }
+  function classifyAmmoClass(score, ammoClasses = []) {
+    if (!Number.isInteger(score) || score <= 0) {
+      return null;
+    }
+    const match = (Array.isArray(ammoClasses) ? ammoClasses : []).find(
+      (entry) => Number.isInteger(entry?.min) && Number.isInteger(entry?.max) && score >= entry.min && score <= entry.max
+    );
+    return match ? { id: match.id, min: match.min, max: match.max } : null;
+  }
+  function noOp(state) {
+    return { state, events: [] };
+  }
+  function nextSequence(state) {
+    return state.eventSequence + 1;
+  }
+  function withSequence(nextState, event) {
+    const sequence = nextSequence(nextState);
+    nextState.eventSequence = sequence;
+    return { ...event, sequence };
+  }
+  function validatePlayerList(players) {
+    if (!Array.isArray(players) || players.length < CANNON_CLASH_MIN_PLAYERS || players.length > CANNON_CLASH_MAX_PLAYERS) {
+      fail(`cannon-clash needs ${CANNON_CLASH_MIN_PLAYERS}-${CANNON_CLASH_MAX_PLAYERS} players`);
+    }
+    const seen = /* @__PURE__ */ new Set();
+    return players.map((player, lobbyIndex) => {
+      if (!player || typeof player !== "object" || Array.isArray(player)) {
+        fail("cannon-clash players must be objects with id and name");
+      }
+      if (typeof player.id !== "string" || !player.id.trim()) {
+        fail("cannon-clash players need a non-empty id");
+      }
+      if (typeof player.name !== "string" || !player.name.trim()) {
+        fail("cannon-clash players need a non-empty name");
+      }
+      if (seen.has(player.id)) {
+        fail(`cannon-clash duplicate player id: ${player.id}`);
+      }
+      seen.add(player.id);
+      return { id: player.id, name: player.name, lobbyIndex };
+    });
+  }
+  function validateTeams(teams, normalizedPlayers) {
+    if (!teams || typeof teams !== "object" || Array.isArray(teams)) {
+      fail("cannon-clash teams must be an object with blue and red id arrays");
+    }
+    const byId = new Map(normalizedPlayers.map((player) => [player.id, player]));
+    const teamIds = {};
+    const seen = /* @__PURE__ */ new Set();
+    for (const team of CANNON_CLASH_TEAMS) {
+      if (!Array.isArray(teams[team]) || teams[team].length === 0) {
+        fail(`cannon-clash team ${team} must be a non-empty id array`);
+      }
+      teamIds[team] = teams[team].map((id) => {
+        if (typeof id !== "string" || !byId.has(id)) {
+          fail(`cannon-clash team ${team} contains unknown player id: ${String(id)}`);
+        }
+        if (seen.has(id)) {
+          fail(`cannon-clash player assigned to multiple teams: ${id}`);
+        }
+        seen.add(id);
+        return id;
+      });
+    }
+    if (seen.size !== normalizedPlayers.length) {
+      fail("cannon-clash teams must partition all players exactly once");
+    }
+    if (Math.abs(teamIds.blue.length - teamIds.red.length) > 1) {
+      fail("cannon-clash team sizes must differ by at most one");
+    }
+    return teamIds;
+  }
+  function createInitialState(input = {}) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      fail("cannon-clash createInitialState needs an input object");
+    }
+    const config = normalizeCannonClashConfig(input.config ?? {});
+    const players = validatePlayerList(input.players);
+    const teamIds = validateTeams(input.teams, players);
+    const generation = Number.isInteger(input.generation) && input.generation >= 1 ? input.generation : 1;
+    const maxXp = players.length * config.xpPerPlayer;
+    const state = {
+      gameId: typeof input.gameId === "string" && input.gameId.trim() ? input.gameId : `game-${generation}`,
+      generation,
+      phase: "lobby",
+      playerCount: players.length,
+      dartsPerVisit: config.dartsPerVisit,
+      xpPerPlayer: config.xpPerPlayer,
+      ammoClasses: cloneJson(config.ammoClasses),
+      players: players.map((player) => ({
+        ...player,
+        team: teamIds.blue.includes(player.id) ? "blue" : "red"
+      })),
+      teams: {
+        blue: { playerIds: teamIds.blue.slice(), xp: maxXp, maxXp, nextPlayerIndex: 0 },
+        red: { playerIds: teamIds.red.slice(), xp: maxXp, maxXp, nextPlayerIndex: 0 }
+      },
+      activeTeam: "blue",
+      visitSequence: 0,
+      dartSequence: 0,
+      eventSequence: 0,
+      currentVisit: null,
+      winner: null
+    };
+    const events = [withSequence(state, {
+      type: "gameCreated",
+      playerCount: state.playerCount,
+      teams: { blue: teamIds.blue.slice(), red: teamIds.red.slice() },
+      maxXp,
+      startingTeam: "blue"
+    })];
+    return { state, events };
+  }
+  function startVisit(state) {
+    if (!state || state.phase !== "lobby" && state.phase !== "awaitingVisit" || state.currentVisit !== null) {
+      return noOp(state);
+    }
+    const nextState = cloneJson(state);
+    const team = nextState.activeTeam;
+    const teamState = nextState.teams[team];
+    const playerId = teamState.playerIds[teamState.nextPlayerIndex];
+    teamState.nextPlayerIndex = (teamState.nextPlayerIndex + 1) % teamState.playerIds.length;
+    nextState.activeTeam = getOpponentTeam(team);
+    nextState.visitSequence += 1;
+    nextState.currentVisit = {
+      visitId: `visit-${nextState.visitSequence}`,
+      team,
+      playerId,
+      darts: [],
+      visitTotal: 0,
+      endedReason: null
+    };
+    nextState.phase = "visit";
+    const player = nextState.players.find((entry) => entry.id === playerId);
+    const events = [withSequence(nextState, {
+      type: "visitStarted",
+      visitId: nextState.currentVisit.visitId,
+      team,
+      playerId,
+      playerName: player?.name ?? "",
+      dartsRemaining: nextState.dartsPerVisit
+    })];
+    return { state: nextState, events };
+  }
+  function closeVisit(nextState, events, reason, extra = {}) {
+    const visit = nextState.currentVisit;
+    nextState.phase = reason === "win" ? "finished" : "awaitingVisit";
+    nextState.currentVisit = null;
+    events.push(withSequence(nextState, {
+      type: "visitEnded",
+      visitId: visit.visitId,
+      team: visit.team,
+      playerId: visit.playerId,
+      dartsThrown: visit.darts.length,
+      dartsSkipped: Math.max(0, nextState.dartsPerVisit - visit.darts.length),
+      reason,
+      visitTotal: visit.visitTotal,
+      ...extra
+    }));
+  }
+  function validateScore(score) {
+    if (!isAttainableDartScore(score)) {
+      fail(`cannon-clash dart score is not attainable: ${String(score)}`);
+    }
+  }
+  function applyDart(state, score) {
+    validateScore(score);
+    if (!state || state.phase !== "visit" || !state.currentVisit || state.currentVisit.darts.length >= state.dartsPerVisit) {
+      return noOp(state);
+    }
+    const nextState = cloneJson(state);
+    const visit = nextState.currentVisit;
+    const dartIndex = visit.darts.length + 1;
+    nextState.dartSequence += 1;
+    visit.darts.push(score);
+    visit.visitTotal += score;
+    const events = [withSequence(nextState, {
+      type: "dartFired",
+      visitId: visit.visitId,
+      dartIndex,
+      team: visit.team,
+      playerId: visit.playerId,
+      score,
+      visitTotalSoFar: visit.visitTotal,
+      dartsRemainingAfter: Math.max(0, nextState.dartsPerVisit - visit.darts.length)
+    })];
+    if (score > 0) {
+      const ammoClass = classifyAmmoClass(score, nextState.ammoClasses);
+      if (ammoClass) {
+        events.push(withSequence(nextState, {
+          type: "ammoClass",
+          visitId: visit.visitId,
+          dartIndex,
+          team: visit.team,
+          playerId: visit.playerId,
+          score,
+          ...ammoClass
+        }));
+      }
+      const targetTeam = getOpponentTeam(visit.team);
+      const target = nextState.teams[targetTeam];
+      const xpBefore = target.xp;
+      const xpAfter = Math.max(0, xpBefore - score);
+      target.xp = xpAfter;
+      const appliedDamage = xpBefore - xpAfter;
+      events.push(withSequence(nextState, {
+        type: "castleDamaged",
+        visitId: visit.visitId,
+        dartIndex,
+        team: visit.team,
+        playerId: visit.playerId,
+        targetTeam,
+        score,
+        damage: score,
+        appliedDamage,
+        xpBefore,
+        xpAfter,
+        overkill: score - appliedDamage,
+        destroyed: xpAfter === 0
+      }));
+      if (xpAfter === 0) {
+        nextState.winner = visit.team;
+        events.push(withSequence(nextState, {
+          type: "gameWon",
+          visitId: visit.visitId,
+          dartIndex,
+          winnerTeam: visit.team,
+          loserTeam: targetTeam,
+          winningDartScore: score,
+          finalXp: xpAfter
+        }));
+        visit.endedReason = "win";
+        closeVisit(nextState, events, "win");
+        return { state: nextState, events };
+      }
+    } else {
+      events.push(withSequence(nextState, {
+        type: "dartNoDamage",
+        visitId: visit.visitId,
+        dartIndex,
+        team: visit.team,
+        playerId: visit.playerId
+      }));
+    }
+    if (visit.darts.length >= nextState.dartsPerVisit) {
+      visit.endedReason = "completed";
+      closeVisit(nextState, events, "completed");
+    }
+    return { state: nextState, events };
+  }
+  function endVisit(state, reason = "earlyTakeout") {
+    if (reason !== "earlyTakeout") {
+      fail(`cannon-clash endVisit only supports earlyTakeout, got: ${String(reason)}`);
+    }
+    if (!state || state.phase !== "visit" || !state.currentVisit || state.currentVisit.darts.length >= state.dartsPerVisit) {
+      return noOp(state);
+    }
+    const nextState = cloneJson(state);
+    nextState.currentVisit.endedReason = "earlyTakeout";
+    const events = [];
+    closeVisit(nextState, events, "earlyTakeout");
+    return { state: nextState, events };
+  }
+  function replaceLastDart(state, score) {
+    validateScore(score);
+    if (!state || state.phase !== "visit" || !state.currentVisit || state.currentVisit.darts.length === 0) {
+      return noOp(state);
+    }
+    const nextState = cloneJson(state);
+    const visit = nextState.currentVisit;
+    const dartIndex = visit.darts.length;
+    const previousScore = visit.darts[dartIndex - 1];
+    if (previousScore === score) {
+      return noOp(state);
+    }
+    const targetTeam = getOpponentTeam(visit.team);
+    const target = nextState.teams[targetTeam];
+    const xpBeforeVisit = target.xp + visit.visitTotal;
+    visit.darts[dartIndex - 1] = score;
+    visit.visitTotal = visit.visitTotal - previousScore + score;
+    const xpAfter = Math.max(0, xpBeforeVisit - visit.visitTotal);
+    const appliedDamage = Math.max(0, xpBeforeVisit - xpAfter);
+    const events = [withSequence(nextState, {
+      type: "dartCorrected",
+      visitId: visit.visitId,
+      dartIndex,
+      team: visit.team,
+      playerId: visit.playerId,
+      previousScore,
+      score,
+      visitTotal: visit.visitTotal,
+      targetTeam,
+      xpBefore: xpBeforeVisit,
+      xpAfter,
+      appliedDamage,
+      overkill: Math.max(0, visit.visitTotal - xpBeforeVisit)
+    })];
+    if (xpAfter === 0) {
+      target.xp = xpAfter;
+      nextState.winner = visit.team;
+      events.push(withSequence(nextState, {
+        type: "gameWon",
+        visitId: visit.visitId,
+        dartIndex,
+        winnerTeam: visit.team,
+        loserTeam: targetTeam,
+        winningDartScore: score,
+        finalXp: xpAfter
+      }));
+      visit.endedReason = "win";
+      closeVisit(nextState, events, "win");
+      return { state: nextState, events };
+    }
+    target.xp = xpAfter;
+    return { state: nextState, events };
+  }
+  function resetGame(state) {
+    if (!state || !Array.isArray(state.players) || !state.teams) {
+      fail("cannon-clash resetGame needs a state created by createInitialState");
+    }
+    const generation = (Number.isInteger(state.generation) ? state.generation : 1) + 1;
+    const { state: nextState } = createInitialState({
+      players: state.players.map((player) => ({ id: player.id, name: player.name })),
+      teams: {
+        blue: state.teams.blue.playerIds.slice(),
+        red: state.teams.red.playerIds.slice()
+      },
+      config: {
+        dartsPerVisit: state.dartsPerVisit,
+        xpPerPlayer: state.xpPerPlayer,
+        ammoClasses: cloneJson(state.ammoClasses ?? [])
+      },
+      generation,
+      gameId: `game-${generation}`
+    });
+    nextState.phase = "lobby";
+    nextState.eventSequence = 0;
+    const events = [withSequence(nextState, { type: "gameReset", generation })];
+    return { state: nextState, events };
+  }
+
   // src/domain/dart-rules.js
   var dartRules = {
     variantRules: variant_rules_exports,
     x01Rules: x01_rules_exports,
-    cricketRules: cricket_rules_exports
+    cricketRules: cricket_rules_exports,
+    cannonClashRules: cannon_clash_rules_exports
   };
 
   // src/shared/raf-scheduler.js
@@ -9802,8 +10231,8 @@
   }
   function isMatchNodeVisible(node, windowRef) {
     if (!node || node.isConnected === false) return false;
-    const rect = node.getBoundingClientRect?.();
-    if (!(rect?.width > 0 && rect?.height > 0)) return false;
+    const rect2 = node.getBoundingClientRect?.();
+    if (!(rect2?.width > 0 && rect2?.height > 0)) return false;
     for (let current = node; current; current = current.parentElement) {
       const style = windowRef?.getComputedStyle?.(current);
       if (current.hidden || current.getAttribute?.("aria-hidden") === "true" || style?.display === "none" || style?.visibility === "hidden" || style?.opacity === "0") {
@@ -9940,8 +10369,8 @@
       return true;
     }
   }
-  function isElementVisibleFromRectAndStyle(rect, styleVisible) {
-    if (!(rect?.width > 0 && rect?.height > 0)) {
+  function isElementVisibleFromRectAndStyle(rect2, styleVisible) {
+    if (!(rect2?.width > 0 && rect2?.height > 0)) {
       return false;
     }
     return styleVisible;
@@ -10030,14 +10459,14 @@
     return Number(left?.domIndex || 0) - Number(right?.domIndex || 0);
   }
   function toRouteEntry(analysis) {
-    const { node, text: text2, segments, rect, domIndex, isCheckoutMarked } = analysis || {};
+    const { node, text: text2, segments, rect: rect2, domIndex, isCheckoutMarked } = analysis || {};
     if (!segments.length) {
       return null;
     }
     return {
       node,
       text: text2,
-      rect,
+      rect: rect2,
       domIndex,
       segments,
       isCheckoutMarked
@@ -10050,15 +10479,15 @@
       ...getSuggestionLeafTextValues(node)
     ];
     const { text: text2, segments } = resolveSuggestionRouteTextFromCandidates(candidateValues, x01Rules);
-    const rect = node?.getBoundingClientRect?.() || null;
+    const rect2 = node?.getBoundingClientRect?.() || null;
     const styleVisible = isElementStyleVisible(node, windowRef);
     return {
       node,
       text: text2,
       segments,
-      rect,
+      rect: rect2,
       domIndex: getStableNodeIndex(node, allNodes),
-      visible: isElementVisibleFromRectAndStyle(rect, styleVisible),
+      visible: isElementVisibleFromRectAndStyle(rect2, styleVisible),
       styleVisible,
       isCheckoutMarked: isCheckoutMarkedSuggestionCandidateValues(candidateValues)
     };
@@ -11322,9 +11751,9 @@
       };
     }
     try {
-      const rect = node.getBoundingClientRect();
-      const width = Number.isFinite(rect?.width) ? rect.width : 0;
-      const height = Number.isFinite(rect?.height) ? rect.height : 0;
+      const rect2 = node.getBoundingClientRect();
+      const width = Number.isFinite(rect2?.width) ? rect2.width : 0;
+      const height = Number.isFinite(rect2?.height) ? rect2.height : 0;
       return {
         visible: width > 0 && height > 0 && styleVisible,
         styleVisible,
@@ -13916,9 +14345,9 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
       return 0;
     }
     try {
-      const rect = node.getBoundingClientRect();
-      const width = Number.parseFloat(rect?.width);
-      const height = Number.parseFloat(rect?.height);
+      const rect2 = node.getBoundingClientRect();
+      const width = Number.parseFloat(rect2?.width);
+      const height = Number.parseFloat(rect2?.height);
       if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
         return 0;
       }
@@ -14826,11 +15255,11 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
       return null;
     }
     try {
-      const rect = node.getBoundingClientRect();
-      if (Number(rect?.width) <= 0 || Number(rect?.height) <= 0) {
+      const rect2 = node.getBoundingClientRect();
+      if (Number(rect2?.width) <= 0 || Number(rect2?.height) <= 0) {
         return null;
       }
-      return rect;
+      return rect2;
     } catch (_) {
       return null;
     }
@@ -15883,16 +16312,16 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
     logger(buildDebugSummary(payload), payload);
   }
   function mapRouteEntryForDebug(entry) {
-    const rect = entry?.rect || null;
+    const rect2 = entry?.rect || null;
     return {
       text: String(entry?.text || "").trim(),
       segments: Array.isArray(entry?.segments) ? entry.segments.slice() : [],
       domIndex: Number.isFinite(entry?.domIndex) ? entry.domIndex : -1,
-      rect: rect ? {
-        left: Number.isFinite(rect.left) ? rect.left : null,
-        top: Number.isFinite(rect.top) ? rect.top : null,
-        width: Number.isFinite(rect.width) ? rect.width : null,
-        height: Number.isFinite(rect.height) ? rect.height : null
+      rect: rect2 ? {
+        left: Number.isFinite(rect2.left) ? rect2.left : null,
+        top: Number.isFinite(rect2.top) ? rect2.top : null,
+        width: Number.isFinite(rect2.width) ? rect2.width : null,
+        height: Number.isFinite(rect2.height) ? rect2.height : null
       } : null
     };
   }
@@ -15906,8 +16335,8 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
     if (!node || typeof node.getBoundingClientRect !== "function") {
       return false;
     }
-    const rect = node.getBoundingClientRect();
-    if (!(rect?.width > 0) || !(rect?.height > 0)) {
+    const rect2 = node.getBoundingClientRect();
+    if (!(rect2?.width > 0) || !(rect2?.height > 0)) {
       return false;
     }
     try {
@@ -17259,21 +17688,21 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
     clearTimeout(state.releaseTimeoutId);
     state.releaseTimeoutId = 0;
   }
-  function normalizeRect(rect) {
-    if (!(rect?.width > 0 && rect?.height > 0)) {
+  function normalizeRect(rect2) {
+    if (!(rect2?.width > 0 && rect2?.height > 0)) {
       return null;
     }
     return {
-      left: Number(rect.left),
-      top: Number(rect.top),
-      width: Number(rect.width),
-      height: Number(rect.height),
-      right: Number(rect.right),
-      bottom: Number(rect.bottom)
+      left: Number(rect2.left),
+      top: Number(rect2.top),
+      width: Number(rect2.width),
+      height: Number(rect2.height),
+      right: Number(rect2.right),
+      bottom: Number(rect2.bottom)
     };
   }
-  function normalizeRectForActiveZoom(rect, zoomTransform) {
-    const normalizedRect = normalizeRect(rect);
+  function normalizeRectForActiveZoom(rect2, zoomTransform) {
+    const normalizedRect = normalizeRect(rect2);
     const scale = Number(zoomTransform?.scale);
     const tx = Number(zoomTransform?.tx);
     const ty = Number(zoomTransform?.ty);
@@ -17305,8 +17734,8 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
       height: Number(node.offsetHeight || node.clientHeight || 0)
     };
   }
-  function shouldNormalizeRectForActiveZoom(rect, zoomTransform, expectedNode = null) {
-    const normalizedRect = normalizeRect(rect);
+  function shouldNormalizeRectForActiveZoom(rect2, zoomTransform, expectedNode = null) {
+    const normalizedRect = normalizeRect(rect2);
     const scale = Number(zoomTransform?.scale);
     const layoutSize = getNodeLayoutSize(expectedNode);
     const storedBaseWidth = Number(zoomTransform?.baseWidth);
@@ -17402,15 +17831,15 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
       ...parsedTransform
     };
   }
-  function getScreenPointFromRect(point, viewBox, rect) {
-    if (!(rect?.width > 0 && rect?.height > 0)) {
+  function getScreenPointFromRect(point, viewBox, rect2) {
+    if (!(rect2?.width > 0 && rect2?.height > 0)) {
       return null;
     }
     const normalizedX = (point.x - viewBox.x) / viewBox.width;
     const normalizedY = (point.y - viewBox.y) / viewBox.height;
     return {
-      x: rect.left + normalizedX * rect.width,
-      y: rect.top + normalizedY * rect.height
+      x: rect2.left + normalizedX * rect2.width,
+      y: rect2.top + normalizedY * rect2.height
     };
   }
   function buildZoomTransform(options = {}) {
@@ -18254,8 +18683,8 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
     if (!zoomData) return null;
     const prepared = layers.map((node) => {
       const layerState = states.get(node) || {};
-      const rect = measureLayer(node, layerState);
-      if (!rect) {
+      const rect2 = measureLayer(node, layerState);
+      if (!rect2) {
         resetZoom(speedConfig, layerState, true);
         states.delete(node);
         return null;
@@ -18263,16 +18692,16 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
       states.set(node, layerState);
       cacheTargetStyle(layerState, node);
       adoptExternalTargetStyleChanges(layerState, node);
-      layerState.layoutGeometry = { rect, anchor: anchorRect };
-      const tx = zoomData.tx + (zoomLevel - 1) * (rect.left - zoomData.targetRect.left);
-      const ty = zoomData.ty + (zoomLevel - 1) * (rect.top - zoomData.targetRect.top);
+      layerState.layoutGeometry = { rect: rect2, anchor: anchorRect };
+      const tx = zoomData.tx + (zoomLevel - 1) * (rect2.left - zoomData.targetRect.left);
+      const ty = zoomData.ty + (zoomLevel - 1) * (rect2.top - zoomData.targetRect.top);
       const baseTransform = String(layerState.targetStyleSnapshot.transform.original.value || "");
       return { node, layerState, data: {
         ...zoomData,
         tx,
         ty,
         baseTransform,
-        targetRect: rect,
+        targetRect: rect2,
         transform: `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${zoomLevel.toFixed(4)})`,
         signature: `${zoomData.signature}|${baseTransform}|${tx.toFixed(2)}|${ty.toFixed(2)}`
       } };
@@ -18766,17 +19195,17 @@ ${scopedClassSelector(selectorPrefix, EFFECT_CLASSES["fade-blink"])} {
     }
     return String(node.getAttribute("class") || "").trim();
   }
-  function mapRect(rect) {
-    if (!rect) {
+  function mapRect(rect2) {
+    if (!rect2) {
       return null;
     }
     return {
-      left: Number.isFinite(rect.left) ? Number(rect.left) : null,
-      top: Number.isFinite(rect.top) ? Number(rect.top) : null,
-      width: Number.isFinite(rect.width) ? Number(rect.width) : null,
-      height: Number.isFinite(rect.height) ? Number(rect.height) : null,
-      right: Number.isFinite(rect.right) ? Number(rect.right) : null,
-      bottom: Number.isFinite(rect.bottom) ? Number(rect.bottom) : null
+      left: Number.isFinite(rect2.left) ? Number(rect2.left) : null,
+      top: Number.isFinite(rect2.top) ? Number(rect2.top) : null,
+      width: Number.isFinite(rect2.width) ? Number(rect2.width) : null,
+      height: Number.isFinite(rect2.height) ? Number(rect2.height) : null,
+      right: Number.isFinite(rect2.right) ? Number(rect2.right) : null,
+      bottom: Number.isFinite(rect2.bottom) ? Number(rect2.bottom) : null
     };
   }
   function isReusableBoardSurface(surface) {
@@ -21014,15 +21443,15 @@ html[${TOOLS_ANIMATION_ACTIVE_ATTRIBUTE}="true"] .${BUST_SURFACE_CLASS}:not(.${B
     return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
   }
   function readNodeRect(node) {
-    const rect = node?.getBoundingClientRect?.();
-    if (!(Number(rect?.width) > 0) || !(Number(rect?.height) > 0)) {
+    const rect2 = node?.getBoundingClientRect?.();
+    if (!(Number(rect2?.width) > 0) || !(Number(rect2?.height) > 0)) {
       return null;
     }
     return {
-      left: Number(rect.left) || 0,
-      top: Number(rect.top) || 0,
-      width: Number(rect.width),
-      height: Number(rect.height)
+      left: Number(rect2.left) || 0,
+      top: Number(rect2.top) || 0,
+      width: Number(rect2.width),
+      height: Number(rect2.height)
     };
   }
   function resolveRenderedMarkerImpactOrigin(documentRef, boardSurface, targetRect) {
@@ -26170,11 +26599,11 @@ ${HIT_SURFACE_SELECTOR}.${HIT_ANIMATION_CLASS["electric-jolt"]}.${HIT_ANIMATION_
     if (!node || typeof node.getBoundingClientRect !== "function") {
       return null;
     }
-    const rect = node.getBoundingClientRect();
-    const left = Number(rect?.x ?? rect?.left);
-    const top = Number(rect?.y ?? rect?.top);
-    const width = Number(rect?.width);
-    const height = Number(rect?.height);
+    const rect2 = node.getBoundingClientRect();
+    const left = Number(rect2?.x ?? rect2?.left);
+    const top = Number(rect2?.y ?? rect2?.top);
+    const width = Number(rect2?.width);
+    const height = Number(rect2?.height);
     if (!Number.isFinite(left) || !Number.isFinite(top) || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
       return null;
     }
@@ -26350,11 +26779,11 @@ ${HIT_SURFACE_SELECTOR}.${HIT_ANIMATION_CLASS["electric-jolt"]}.${HIT_ANIMATION_
       };
     }
     const rowBandCount = countCoordinateBands(
-      rects.map((rect) => rect.top),
+      rects.map((rect2) => rect2.top),
       GRID_ROW_BAND_TOLERANCE_PX
     );
     const columnBandCount = countCoordinateBands(
-      rects.map((rect) => rect.left),
+      rects.map((rect2) => rect2.left),
       GRID_COLUMN_BAND_TOLERANCE_PX
     );
     const usable = rowBandCount > 1 || columnBandCount > 1;
@@ -29238,11 +29667,11 @@ main .grid[data-ad-cricket-layout="true"][data-ad-cricket-indicator="tint"]>[dat
         lastStructure = structure;
       }
       const settings = resolveCricketLayoutSettings(raw, grid.labels.length === 12);
-      const rect = grid.root.getBoundingClientRect();
+      const rect2 = grid.root.getBoundingClientRect();
       const panelRect = panels?.root.getBoundingClientRect();
       const share = calculateCricketLayout({ playerCount: grid.headers.length, targetCount: grid.labels.length, settings }).tableShare;
-      const width = panelRect?.width > 0 ? panelRect.width * share : rect.width;
-      const height = rect.height > 0 ? rect.height : Math.max(120, (windowRef?.innerHeight || 600) - Math.max(0, rect.top));
+      const width = panelRect?.width > 0 ? panelRect.width * share : rect2.width;
+      const height = rect2.height > 0 ? rect2.height : Math.max(120, (windowRef?.innerHeight || 600) - Math.max(0, rect2.top));
       const geometry = calculateCricketLayout({ width, height, playerCount: grid.headers.length, targetCount: grid.labels.length, settings });
       context.domGuards.ensureStyle(STYLE_ID9, buildCricketLayoutStyleText());
       const set = decorations.set;
@@ -29962,18 +30391,18 @@ main .grid[data-ad-cricket-layout="true"][data-ad-cricket-indicator="tint"]>[dat
       if (rectCache?.has(node)) {
         return rectCache.get(node);
       }
-      let rect;
+      let rect2;
       try {
-        rect = node.getBoundingClientRect();
+        rect2 = node.getBoundingClientRect();
       } catch (_) {
-        rect = null;
+        rect2 = null;
       }
-      rectCache?.set(node, rect);
-      return rect;
+      rectCache?.set(node, rect2);
+      return rect2;
     }
     function getDimension(node, dimensionName) {
-      const rect = getRect(node);
-      const dimension = Number.parseFloat(rect?.[dimensionName]);
+      const rect2 = getRect(node);
+      const dimension = Number.parseFloat(rect2?.[dimensionName]);
       return Number.isFinite(dimension) && dimension > 0 ? dimension : 0;
     }
     function getWidth(node) {
@@ -32977,22 +33406,22 @@ html[${TOOLS_ANIMATION_ACTIVE_ATTRIBUTE}="true"] #${OVERLAY_ID3} * {
     }
     return String(windowRef.location.href || "").trim();
   }
-  function buildRectPayload(rect) {
+  function buildRectPayload(rect2) {
     return {
-      left: toFiniteNumber(rect?.left, 0),
-      top: toFiniteNumber(rect?.top, 0),
-      width: toFiniteNumber(rect?.width, 0),
-      height: toFiniteNumber(rect?.height, 0)
+      left: toFiniteNumber(rect2?.left, 0),
+      top: toFiniteNumber(rect2?.top, 0),
+      width: toFiniteNumber(rect2?.width, 0),
+      height: toFiniteNumber(rect2?.height, 0)
     };
   }
-  function normalizeRect2(rect) {
-    if (!rect) {
+  function normalizeRect2(rect2) {
+    if (!rect2) {
       return null;
     }
-    const left = Number(rect.left);
-    const top = Number(rect.top);
-    const width = Number(rect.width);
-    const height = Number(rect.height);
+    const left = Number(rect2.left);
+    const top = Number(rect2.top);
+    const width = Number(rect2.width);
+    const height = Number(rect2.height);
     if (!Number.isFinite(left) || !Number.isFinite(top) || !Number.isFinite(width) || !Number.isFinite(height)) {
       return null;
     }
@@ -33011,15 +33440,15 @@ html[${TOOLS_ANIMATION_ACTIVE_ATTRIBUTE}="true"] #${OVERLAY_ID3} * {
     }
     return normalizeRect2(node.getBoundingClientRect());
   }
-  function buildRectSignature(rect) {
-    if (!rect) {
+  function buildRectSignature(rect2) {
+    if (!rect2) {
       return "none";
     }
     return [
-      toFiniteNumber(rect.left).toFixed(2),
-      toFiniteNumber(rect.top).toFixed(2),
-      toFiniteNumber(rect.width).toFixed(2),
-      toFiniteNumber(rect.height).toFixed(2)
+      toFiniteNumber(rect2.left).toFixed(2),
+      toFiniteNumber(rect2.top).toFixed(2),
+      toFiniteNumber(rect2.width).toFixed(2),
+      toFiniteNumber(rect2.height).toFixed(2)
     ].join("|");
   }
   function isConnectedNode2(node) {
@@ -33499,11 +33928,11 @@ html[${TOOLS_ANIMATION_ACTIVE_ATTRIBUTE}="true"] #${OVERLAY_ID3} * {
       return null;
     }
     if (typeof marker.getBoundingClientRect === "function") {
-      const rect = normalizeRect2(marker.getBoundingClientRect());
-      if (rect && rect.width > 0 && rect.height > 0 && rect.width <= MAX_MARKER_RECT_SIZE && rect.height <= MAX_MARKER_RECT_SIZE) {
+      const rect2 = normalizeRect2(marker.getBoundingClientRect());
+      if (rect2 && rect2.width > 0 && rect2.height > 0 && rect2.width <= MAX_MARKER_RECT_SIZE && rect2.height <= MAX_MARKER_RECT_SIZE) {
         return {
-          x: rect.left + rect.width / 2,
-          y: rect.top + rect.height / 2,
+          x: rect2.left + rect2.width / 2,
+          y: rect2.top + rect2.height / 2,
           source: "rect"
         };
       }
@@ -38772,13 +39201,13 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
     if (!node || typeof node.getBoundingClientRect !== "function") {
       return null;
     }
-    const rect = node.getBoundingClientRect();
-    if (!rect || !Number.isFinite(Number(rect.width)) || !Number.isFinite(Number(rect.height))) {
+    const rect2 = node.getBoundingClientRect();
+    if (!rect2 || !Number.isFinite(Number(rect2.width)) || !Number.isFinite(Number(rect2.height))) {
       return null;
     }
     return {
-      width: Number(rect.width),
-      height: Number(rect.height)
+      width: Number(rect2.width),
+      height: Number(rect2.height)
     };
   }
   function readComputedDisplay(windowRef, node) {
@@ -39787,8 +40216,8 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
         return display === "none";
       }).length;
       debugPayload.zeroHeightHostCount = hostsAfter.filter((hostNode) => {
-        const rect = readRect(hostNode);
-        return rect ? rect.height <= 0 : false;
+        const rect2 = readRect(hostNode);
+        return rect2 ? rect2.height <= 0 : false;
       }).length;
     }
     return withDebug({
@@ -41716,7 +42145,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.4",
+    version: "3.7.5",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -41944,8 +42373,8 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
     const featureKey = String(options.featureKey || "");
     const configKey = String(options.configKey || "");
     const styleId = String(options.styleId || "");
-    const buildStyleText16 = options.buildStyleText;
-    if (!documentRef || !domGuards || !featureKey || !configKey || !styleId || typeof buildStyleText16 !== "function") {
+    const buildStyleText17 = options.buildStyleText;
+    if (!documentRef || !domGuards || !featureKey || !configKey || !styleId || typeof buildStyleText17 !== "function") {
       return () => {
       };
     }
@@ -41975,7 +42404,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
           }
           return;
         }
-        const cssText = buildStyleText16({ ...featureConfig, backgroundContext });
+        const cssText = buildStyleText17({ ...featureConfig, backgroundContext });
         if (!cssText) {
           removeStyle();
           return;
@@ -43744,6 +44173,8 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   var PART = "data-adx-screen-part";
   var PROFILE_PLAYER_MIN_HEIGHT = 56;
   var PROFILE_PLAYER_SCALE_FLOOR = 0.35;
+  var PROFILE_TURN_HEIGHT = 104;
+  var PROFILE_TURN_HEIGHT_TV = 130;
   function branch(parent, node) {
     let current = node;
     while (current?.parentElement && current.parentElement !== parent) current = current.parentElement;
@@ -43824,9 +44255,21 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   align-items:stretch!important;
 }
 [${ROOT}]>[${PART}="board"] {grid-column:2!important;grid-row:1 / -1!important;min-width:0!important;min-height:0!important;max-width:100%!important;height:100%!important;align-self:stretch!important}
+[${ROOT}] [data-adx-screen-stage="true"] {display:contents!important}
+[${ROOT}] [${PART}="turn"] {grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;height:var(--adx-turn-height,104px)!important;max-height:var(--adx-turn-height,104px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important}
+[${ROOT}] [${PART}="turn"]>* {height:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+[${ROOT}] [data-adx-screen-board-slot="true"] {grid-column:2!important;grid-row:1 / -1!important;container-type:size!important;display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;padding:16px!important;box-sizing:border-box!important;overflow:visible!important}
+[${ROOT}] [data-adx-screen-board-frame] {width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;max-width:100%!important;max-height:100%!important;aspect-ratio:1!important;justify-self:center!important;align-self:center!important}
+[${ROOT}] [${PART}="controls"] {grid-column:2!important;grid-row:1 / -1!important;z-index:40!important;display:flex!important;justify-content:flex-end!important;align-items:flex-end!important;width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;padding:0 12px 12px!important;box-sizing:border-box!important;pointer-events:none!important;overflow:visible!important}
+[${ROOT}] [${PART}="controls"]>* {pointer-events:auto!important;max-width:calc(100% - 12px)!important;box-sizing:border-box!important}
+[${ROOT}="portrait"] {position:relative!important}
+[${ROOT}="portrait"] [${PART}="turn"] {grid-column:1!important;grid-row:auto!important;order:0!important}
+[${ROOT}="portrait"] [data-adx-screen-board-slot="true"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important;aspect-ratio:1!important}
+[${ROOT}="portrait"] [${PART}="controls"] {grid-column:1!important;grid-row:auto!important;order:3!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important}
+[${ROOT}="portrait"]>[${PART}="board"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important}
 [${ROOT}] [data-adx-screen-frame] {width:100%!important;height:auto!important;aspect-ratio:1;box-sizing:border-box;min-height:0!important}
 [${ROOT}]>[${PART}="column"] {display:contents!important}
-[${ROOT}]>[${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
+[${ROOT}] [${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
 [${ROOT}] [${PART}="player"]>[class*="rounded"] {width:100%!important;height:100%!important;border-radius:16px!important;overflow:hidden!important}
 [${ROOT}]>[${PART}="players"] {grid-column:1!important;min-width:0!important;max-height:none!important;overflow:visible!important}
 [${ROOT}="portrait"] {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
@@ -43888,6 +44331,8 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
     const { documentRef, windowRef, domGuards } = context;
     let nodes = [];
     let root = null;
+    let flattenedStage = false;
+    let flattenedSlots = null;
     let resizeObserver = null;
     let lastActive = null;
     const transition = createGameLayoutPlayerTransitionController({ windowRef });
@@ -43915,6 +44360,8 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       expected.clear();
       nodes = [];
       root = null;
+      flattenedStage = false;
+      flattenedSlots = null;
       domGuards.removeNodeById(SCREEN_STYLE_ID);
     }
     function bindSurface(surface) {
@@ -43929,15 +44376,30 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       }
     }
     function markScreenSurface(surface, settings) {
-      const rect = root.getBoundingClientRect();
-      const profile = resolveScreenProfile(settings.screenProfile, rect.width || windowRef.innerWidth, windowRef.innerHeight);
+      const rect2 = root.getBoundingClientRect();
+      const profile = resolveScreenProfile(settings.screenProfile, rect2.width || windowRef.innerWidth, windowRef.innerHeight);
       mark(root, ROOT, profile);
       mark(root, "--adx-board-share", `${settings.boardShare}%`);
       mark(root, "--adx-board-share-ratio", String(settings.boardShare / 100));
       mark(root, "--adx-text-scale", String(settings.textScale / 100 * (profile === "tv" ? 1.25 : 1)));
       mark(root, "data-adx-show-averages", String(settings.showAverages));
       mark(root, "data-adx-show-statistics", String(settings.showStatistics));
-      mark(surface.boardPart, PART, "board");
+      const resolvedSlots = surface.x01Surface?.turnSlot && surface.x01Surface?.boardSlot && surface.x01Surface?.controlsSlot ? { turnSlot: surface.x01Surface.turnSlot, boardSlot: surface.x01Surface.boardSlot, controlsSlot: surface.x01Surface.controlsSlot, boardFrame: surface.x01Surface.boardFrame || null } : null;
+      const cachedSlots = flattenedSlots && flattenedSlots.turnSlot.isConnected && flattenedSlots.boardSlot.isConnected && flattenedSlots.controlsSlot.isConnected && flattenedSlots.turnSlot.parentElement === surface.boardPart && flattenedSlots.boardSlot.parentElement === surface.boardPart && flattenedSlots.controlsSlot.parentElement === surface.boardPart ? flattenedSlots : null;
+      const slots = resolvedSlots || cachedSlots;
+      flattenedStage = Boolean(slots);
+      if (flattenedStage) {
+        flattenedSlots = slots;
+        mark(surface.boardPart, "data-adx-screen-stage", "true");
+        mark(slots.turnSlot, PART, "turn");
+        mark(slots.boardSlot, "data-adx-screen-board-slot", "true");
+        if (slots.boardFrame) mark(slots.boardFrame, "data-adx-screen-board-frame", "true");
+        mark(slots.controlsSlot, PART, "controls");
+        mark(root, "--adx-turn-height", `${profile === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT}px`);
+      } else {
+        flattenedSlots = null;
+        mark(surface.boardPart, PART, "board");
+      }
       if (surface.board.frame) mark(surface.board.frame, "data-adx-screen-frame", "true");
       const variantNode = documentRef.querySelector?.("main .flex-wrap, main .flex-nowrap");
       if (variantNode) mark(variantNode, "data-adx-variant", "true");
@@ -43966,7 +44428,8 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       const rootRect = root.getBoundingClientRect?.() || {};
       const rootStyle = windowRef?.getComputedStyle?.(root) || {};
       const rootHeight = Number(rootRect.height) || Number(windowRef?.innerHeight) || 0;
-      const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom));
+      const turnHeight = flattenedStage ? root.getAttribute(ROOT) === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT : 0;
+      const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom) - turnHeight - (turnHeight ? GAME_LAYOUT_PLAYER_GAP : 0));
       const displayScale = root.getAttribute(ROOT) === "tv" ? 1.25 : 1;
       const maxPlayerHeight = GAME_LAYOUT_PLAYER_MAX_HEIGHT * displayScale;
       const hasUniqueActive = players.filter((player) => player.active).length === 1;
@@ -43987,7 +44450,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
         const isActive = hasUniqueActive ? player.active : true;
         const cardHeight = rowHeights[index] ?? activeHeight;
         mark(player.item, PART, "player");
-        mark(player.item, "--adx-player-row", String(index + 1));
+        mark(player.item, "--adx-player-row", String(index + 1 + (turnHeight ? 1 : 0)));
         mark(player.item, "--ad-game-layout-card-height", `${round(cardHeight)}px`);
         mark(player.item, "data-adx-player-active", String(isActive));
         const parts = resolveCompactCardParts(player.cardNode);
@@ -44011,7 +44474,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
       const starter = x01 && raw.showLegStarter ? resolveLegStarterSeat(snapshot, players.length, names) : null;
       players.forEach((player, index) => mark(player.cardNode, "data-adx-leg-starter", String(index === starter)));
       mark(root, "--adx-player-rows", String(Math.max(1, players.length)));
-      mark(root, "--adx-player-rows-template", [...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
+      mark(root, "--adx-player-rows-template", [...turnHeight ? [`${turnHeight}px`] : [], ...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
       mark(root, "--ad-game-layout-player-height", `${round(activeHeight)}px`);
       mark(root, "--ad-game-layout-player-scale", String(round(playerScale)));
       if (before) transition.animate({ root, players, before, effect: raw.playerTransitionEffect });
@@ -44167,7 +44630,7 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
     const variantNode = surface.variantNode;
     const variantRect = variantNode?.getBoundingClientRect?.();
     if (!variantNode || !variantRect?.width || !variantRect?.height) return;
-    const obstacles = Array.from(documentRef?.querySelectorAll?.("button") || []).filter((node) => !variantNode.contains?.(node)).map((node) => node.getBoundingClientRect?.()).filter((rect) => rect?.width > 0 && rect?.height > 0);
+    const obstacles = Array.from(documentRef?.querySelectorAll?.("button") || []).filter((node) => !variantNode.contains?.(node)).map((node) => node.getBoundingClientRect?.()).filter((rect2) => rect2?.width > 0 && rect2?.height > 0);
     const range = calculateClearRailRange({
       railLeft: variantRect.left,
       railWidth: metrics.railWidth,
@@ -44536,9 +44999,9 @@ main [${ROOT}] .grid[data-ad-cricket-layout="true"] [data-ad-cricket-score="true
         appliedState.root = surface.root;
         appliedState.wheelHandler = (event) => {
           if (!lastMetrics?.overflow || !Number(event?.deltaY)) return;
-          const rect = surface.root.getBoundingClientRect?.();
-          const localX = Number(event?.clientX) - Number(rect?.left || 0);
-          const localY = Number(event?.clientY) - Number(rect?.top || 0);
+          const rect2 = surface.root.getBoundingClientRect?.();
+          const localX = Number(event?.clientX) - Number(rect2?.left || 0);
+          const localY = Number(event?.clientY) - Number(rect2?.top || 0);
           const isInsidePlayerRail = localX >= GAME_LAYOUT_PADDING && localX <= GAME_LAYOUT_PADDING + lastMetrics.railWidth && localY >= GAME_LAYOUT_PADDING + lastMetrics.turnHeight + GAME_LAYOUT_TURN_PLAYER_GAP && localY <= GAME_LAYOUT_PADDING + lastMetrics.turnHeight + GAME_LAYOUT_TURN_PLAYER_GAP + lastMetrics.playerViewportHeight;
           if (!isInsidePlayerRail) return;
           const nextIndex = moveBoardFocusWindow(
@@ -44933,6 +45396,1308 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     return mountFeatureSurfaceGroup(context, "turn-display", 0, mountRenderer8);
   }
 
+  // src/features/cannon-clash/logic.js
+  var DEMO_PLAYERS = Object.freeze([
+    Object.freeze({ id: "p1", name: "Alice" }),
+    Object.freeze({ id: "p2", name: "Ben" }),
+    Object.freeze({ id: "p3", name: "Cara" }),
+    Object.freeze({ id: "p4", name: "Dan" })
+  ]);
+  function createAlternatingDemoTeams(players) {
+    const blue = [];
+    const red = [];
+    players.forEach((player, index) => {
+      (index % 2 === 0 ? blue : red).push(player.id);
+    });
+    return { blue, red };
+  }
+  var CANNON_POSITIONS = Object.freeze({
+    blue: Object.freeze({ x: 293, y: 376 }),
+    red: Object.freeze({ x: 667, y: 376 })
+  });
+  var CASTLE_TARGETS = Object.freeze({
+    blue: Object.freeze({ x: 205, y: 370 }),
+    red: Object.freeze({ x: 755, y: 370 })
+  });
+  function ballPositionAt(from, to, progress, lift = 120) {
+    const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+    return {
+      x: from.x + (to.x - from.x) * clamped,
+      y: from.y + (to.y - from.y) * clamped - Math.sin(Math.PI * clamped) * lift
+    };
+  }
+  function flightForEvent(event) {
+    if (!event || event.type !== "dartFired" || !(event.score > 0)) {
+      return null;
+    }
+    const from = CANNON_POSITIONS[event.team] || CANNON_POSITIONS.blue;
+    const to = CASTLE_TARGETS[event.team === "blue" ? "red" : "blue"] || CASTLE_TARGETS.red;
+    return {
+      visitId: event.visitId,
+      dartIndex: event.dartIndex,
+      team: event.team,
+      playerId: event.playerId,
+      score: event.score,
+      from: { ...from },
+      to: { ...to },
+      durationMs: 500 + event.score * 5,
+      lift: 110 + event.score * 0.8
+    };
+  }
+  function explosionRadiusForScore(score) {
+    const value = Number(score);
+    if (!Number.isFinite(value) || value <= 0) {
+      return 14;
+    }
+    return Math.round(14 + Math.min(60, value) * 0.35);
+  }
+  function shakeClassForScore(score) {
+    const value = Number(score);
+    if (!Number.isFinite(value) || value <= 0) {
+      return "";
+    }
+    if (value >= 40) {
+      return "xc-cc-scene--shake-strong";
+    }
+    if (value >= 20) {
+      return "xc-cc-scene--shake";
+    }
+    return "xc-cc-scene--shake-light";
+  }
+  var CONFETTI_COLORS = Object.freeze(["#fbbf24", "#38bdf8", "#fb923c", "#a3e635", "#f472b6", "#f8fafc"]);
+  function createConfettiPieces(count = 28) {
+    const total = Math.max(0, Math.min(64, Math.floor(Number(count)) || 0));
+    return Array.from({ length: total }, (_, index) => ({
+      leftPercent: index * 37 % 100,
+      delayMs: index * 53 % 600,
+      durationMs: 1400 + index * 97 % 1200,
+      color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+      rotationDeg: index * 47 % 360,
+      widthPx: 8 + index * 3 % 6,
+      heightPx: 14 + index * 5 % 8
+    }));
+  }
+  function createAnimationQueue({
+    requestFrame: requestFrame2,
+    cancelFrame,
+    onFlightStart,
+    onFlightComplete,
+    reducedMotion = false
+  } = {}) {
+    const queue = [];
+    let active = null;
+    let frameHandle = null;
+    let scheduled = false;
+    let generation = 0;
+    const isReduced = () => typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion);
+    function now() {
+      return typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
+    }
+    function schedule() {
+      if (scheduled || typeof requestFrame2 !== "function") {
+        return;
+      }
+      scheduled = true;
+      const scheduledGeneration = generation;
+      frameHandle = requestFrame2((timestamp) => {
+        if (scheduledGeneration !== generation) {
+          return;
+        }
+        scheduled = false;
+        frameHandle = null;
+        step(Number.isFinite(timestamp) ? timestamp : now());
+      });
+    }
+    function step(timestamp) {
+      if (!Number.isFinite(timestamp)) {
+        timestamp = now();
+      }
+      if (active) {
+        const progress = Math.max(0, Math.min(1, (timestamp - active.startedAt) / active.durationMs));
+        onFlightStart?.(active, progress);
+        if (progress >= 1) {
+          const done = active;
+          active = null;
+          onFlightComplete?.(done);
+          pump(timestamp);
+        } else {
+          schedule();
+        }
+        return;
+      }
+      pump(timestamp);
+    }
+    function pump(timestamp) {
+      if (!Number.isFinite(timestamp)) {
+        timestamp = now();
+      }
+      if (active || queue.length === 0) {
+        return;
+      }
+      const next = queue.shift();
+      if (!(next.durationMs > 0)) {
+        onFlightStart?.(next, 1);
+        onFlightComplete?.(next);
+        pump(timestamp);
+        return;
+      }
+      if (isReduced()) {
+        onFlightStart?.(next, 1);
+        onFlightComplete?.(next);
+        pump(timestamp);
+        return;
+      }
+      active = { ...next, startedAt: timestamp };
+      onFlightStart?.(active, 0);
+      schedule();
+    }
+    function drainReducedMotion() {
+      while (queue.length > 0) {
+        const next = queue.shift();
+        onFlightStart?.(next, 1);
+        onFlightComplete?.(next);
+      }
+    }
+    function enqueue(flight) {
+      if (!flight) {
+        return;
+      }
+      queue.push(flight);
+      if (isReduced()) {
+        drainReducedMotion();
+        return;
+      }
+      if (!active && !scheduled) {
+        schedule();
+      }
+    }
+    function enqueueEvents(events = []) {
+      events.forEach((event) => enqueue(flightForEvent(event)));
+    }
+    function cancelAll() {
+      generation += 1;
+      queue.length = 0;
+      active = null;
+      if (frameHandle !== null && typeof cancelFrame === "function") {
+        cancelFrame(frameHandle);
+      }
+      frameHandle = null;
+      scheduled = false;
+    }
+    return {
+      enqueue,
+      enqueueEvents,
+      cancelAll,
+      step,
+      get pendingCount() {
+        return queue.length + (active ? 1 : 0);
+      },
+      get activeFlight() {
+        return active;
+      }
+    };
+  }
+  function createCannonClashController({
+    requestFrame: requestFrame2,
+    cancelFrame,
+    reducedMotion = false,
+    onRender = () => {
+    },
+    domain = cannon_clash_rules_exports
+  } = {}) {
+    let state = null;
+    const isReduced = () => typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion);
+    const queue = createAnimationQueue({
+      requestFrame: requestFrame2,
+      cancelFrame,
+      reducedMotion: isReduced,
+      onFlightStart: (flight, progress) => {
+        onRender({ state, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+      },
+      onFlightComplete: (flight) => {
+        onRender({ state, flight: null, explosion: flight, reducedMotion: isReduced() });
+      }
+    });
+    function render(extra = {}) {
+      onRender({ state, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
+    }
+    function dispatch(result, extra = {}) {
+      state = result.state;
+      queue.enqueueEvents(result.events);
+      render(extra);
+      return result;
+    }
+    function invalidScore(score) {
+      const message = `Ungültiger Dartwert: ${score}`;
+      render({ notice: message, error: true });
+      return { state, events: [], error: message };
+    }
+    function startDemo() {
+      const result = domain.createInitialState({
+        players: DEMO_PLAYERS.map((player) => ({ id: player.id, name: player.name })),
+        teams: createAlternatingDemoTeams(DEMO_PLAYERS)
+      });
+      queue.cancelAll();
+      state = result.state;
+      queue.enqueueEvents(result.events);
+      render();
+      return result;
+    }
+    function startVisit2() {
+      if (!state) {
+        return startDemo();
+      }
+      return dispatch(domain.startVisit(state));
+    }
+    function applyScore(score) {
+      if (!state) {
+        return { state: null, events: [] };
+      }
+      try {
+        return dispatch(domain.applyDart(state, score));
+      } catch (error) {
+        if (error instanceof RangeError) {
+          return invalidScore(score);
+        }
+        throw error;
+      }
+    }
+    function endVisit2() {
+      if (!state) {
+        return { state: null, events: [] };
+      }
+      if (!state.currentVisit || state.currentVisit.darts.length === 0) {
+        render({ notice: "Take-Out: kein Dart geworfen" });
+        return { state, events: [] };
+      }
+      return dispatch(domain.endVisit(state));
+    }
+    function replaceLastDart2(score) {
+      if (!state) {
+        return { state: null, events: [] };
+      }
+      const previous = state.currentVisit?.darts.at(-1);
+      try {
+        const result = domain.replaceLastDart(state, score);
+        const corrected = result.events.some((event) => event.type === "dartCorrected");
+        return dispatch(result, corrected && typeof previous === "number" ? { notice: `Korrektur: ${previous} → ${score}` } : {});
+      } catch (error) {
+        if (error instanceof RangeError) {
+          return invalidScore(score);
+        }
+        throw error;
+      }
+    }
+    function reset() {
+      if (!state) {
+        return startDemo();
+      }
+      queue.cancelAll();
+      return dispatch(domain.resetGame(state));
+    }
+    return {
+      startDemo,
+      startVisit: startVisit2,
+      applyScore,
+      endVisit: endVisit2,
+      replaceLastDart: replaceLastDart2,
+      reset,
+      cancelAll() {
+        queue.cancelAll();
+      },
+      getState() {
+        return state;
+      },
+      get queue() {
+        return queue;
+      }
+    };
+  }
+
+  // src/features/cannon-clash/style.js
+  var STYLE_ID20 = "ad-xconfig-cannon-clash-style";
+  var ROOT_CLASS2 = "xc-cannon-clash-root";
+  function buildStyleText16() {
+    return `
+.${ROOT_CLASS2}{
+  position:fixed;
+  left:50%;
+  bottom:16px;
+  transform:translateX(-50%);
+  width:min(960px,94vw);
+  z-index:9999;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:#0f172a;
+}
+.${ROOT_CLASS2} .xc-cc-scene{
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:20px;
+  box-shadow:0 24px 64px rgba(2,6,23,.55),0 0 0 2px rgba(255,255,255,.45) inset,0 0 0 1px rgba(15,23,42,.25);
+  overflow:hidden;
+  filter:saturate(1.06);
+  max-height:72vh;
+}
+.${ROOT_CLASS2} .xc-cc-scene-wrap{position:relative}
+.${ROOT_CLASS2} .xc-cc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.${ROOT_CLASS2} .xc-cc-panel{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  margin-top:12px;
+  padding:12px 14px;
+  border-radius:16px;
+  background:linear-gradient(160deg,rgba(30,41,59,.96),rgba(15,23,42,.96));
+  border:1px solid rgba(255,255,255,.16);
+  color:#f8fafc;
+  box-shadow:0 16px 40px rgba(2,6,23,.5);
+}
+.${ROOT_CLASS2} .xc-cc-panel button,
+.${ROOT_CLASS2} .xc-cc-panel input{
+  font:inherit;
+  font-weight:600;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.28);
+  background:linear-gradient(180deg,#334155,#1e293b);
+  color:#f8fafc;
+  padding:7px 12px;
+  cursor:pointer;
+  box-shadow:0 3px 0 rgba(2,6,23,.45);
+  transition:transform 120ms ease,filter 120ms ease,box-shadow 120ms ease;
+}
+.${ROOT_CLASS2} .xc-cc-panel button:hover{transform:translateY(-1px);filter:brightness(1.2)}
+.${ROOT_CLASS2} .xc-cc-panel button:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(2,6,23,.45)}
+.${ROOT_CLASS2} .xc-cc-panel button:focus-visible,
+.${ROOT_CLASS2} .xc-cc-panel input:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.${ROOT_CLASS2} .xc-cc-panel button:disabled{opacity:.45;cursor:default;transform:none}
+.${ROOT_CLASS2} .xc-cc-panel .xc-cc-primary{
+  background:linear-gradient(180deg,#fbbf24,#f59e0b);
+  border-color:#92400e;
+  color:#451a03;
+}
+.${ROOT_CLASS2} .xc-cc-panel .xc-cc-quick{
+  min-width:40px;
+  padding:7px 0;
+  background:linear-gradient(180deg,#0ea5e9,#0369a1);
+  border-color:rgba(186,230,253,.6);
+}
+.${ROOT_CLASS2} .xc-cc-panel input{
+  width:76px;
+  cursor:text;
+  background:rgba(2,6,23,.65);
+  box-shadow:inset 0 2px 6px rgba(2,6,23,.6);
+}
+.${ROOT_CLASS2} .xc-cc-demo-note{
+  width:100%;
+  margin:0;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.08em;
+  color:#fbbf24;
+  text-transform:uppercase;
+}
+.${ROOT_CLASS2} .xc-cc-panel-hint{
+  width:100%;
+  margin:0;
+  font-size:12.5px;
+  color:#cbd5e1;
+}
+.${ROOT_CLASS2} .xc-cc-panel-hint strong{color:#fef08a}
+.${ROOT_CLASS2} .xc-cc-team-label{font-size:19px;font-weight:800;letter-spacing:.12em;stroke:rgba(15,23,42,.65);stroke-width:3px;paint-order:stroke}
+.${ROOT_CLASS2} .xc-cc-team-label--blue{fill:#93c5fd}
+.${ROOT_CLASS2} .xc-cc-team-label--red{fill:#fdba74}
+.${ROOT_CLASS2} .xc-cc-xp-text{font-size:12.5px;font-weight:800;fill:#ffffff;stroke:rgba(15,23,42,.65);stroke-width:2.5px;paint-order:stroke}
+.${ROOT_CLASS2} .xc-cc-banner{font-size:36px;font-weight:900;letter-spacing:.05em;fill:#fff7cc;stroke:#451a03;stroke-width:4px;paint-order:stroke;filter:drop-shadow(0 4px 0 rgba(69,26,3,.35));transform-box:fill-box;transform-origin:50% 50%}
+.${ROOT_CLASS2} .xc-cc-banner:not(:empty){animation:xc-cc-banner-in 320ms cubic-bezier(.16,1.4,.36,1) both}
+.${ROOT_CLASS2} .xc-cc-status{font-size:13.5px;font-weight:600;fill:#f8fafc;paint-order:stroke;stroke:rgba(15,23,42,.7);stroke-width:3px}
+.${ROOT_CLASS2} .xc-cc-active{font-size:16px;font-weight:700;fill:#fef08a;paint-order:stroke;stroke:rgba(15,23,42,.7);stroke-width:3px}
+.${ROOT_CLASS2} .xc-cc-pip{stroke:#ffffff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(2,6,23,.4))}
+.${ROOT_CLASS2} .xc-cc-pip--filled{fill:#fbbf24;stroke:#fff7cc}
+.${ROOT_CLASS2} .xc-cc-flag{transform-box:fill-box;transform-origin:0% 0%;animation:xc-cc-flag-wave 2.4s ease-in-out infinite alternate}
+.${ROOT_CLASS2} .xc-cc-cannon--active{filter:drop-shadow(0 0 10px rgba(253,230,138,.85))}
+.${ROOT_CLASS2} .xc-cc-cannon--damaged{filter:saturate(.9) brightness(.97)}
+.${ROOT_CLASS2} .xc-cc-cannon--breached{filter:saturate(.8) brightness(.92)}
+.${ROOT_CLASS2} .xc-cc-cannon--critical{filter:grayscale(.3) brightness(.86)}
+.${ROOT_CLASS2} .xc-cc-cannon--destroyed{filter:grayscale(.7) brightness(.8)}
+.${ROOT_CLASS2} .xc-cc-cloud{animation:xc-cc-cloud-drift 14s ease-in-out infinite alternate}
+.${ROOT_CLASS2} .xc-cc-glint{animation:xc-cc-glint 3.2s ease-in-out infinite alternate}
+.${ROOT_CLASS2} .xc-cc-explosion--active{animation:xc-cc-explosion-pop 420ms ease-out both;transform-box:fill-box;transform-origin:50% 50%}
+.${ROOT_CLASS2} .xc-cc-explosion--active .xc-cc-explosion-ring{animation:xc-cc-ring 420ms ease-out both;transform-box:fill-box}
+.${ROOT_CLASS2} .xc-cc-explosion--active .xc-cc-explosion-core{animation:xc-cc-core 420ms ease-out both;transform-box:fill-box}
+.${ROOT_CLASS2} .xc-cc-ball{filter:drop-shadow(0 5px 8px rgba(2,6,23,.5))}
+.${ROOT_CLASS2} .xc-cc-trail{filter:drop-shadow(0 2px 4px rgba(253,230,138,.55))}
+.${ROOT_CLASS2} .xc-cc-scene--shake{animation:xc-cc-shake 300ms linear}
+.${ROOT_CLASS2} .xc-cc-scene--shake-light{animation:xc-cc-shake-light 220ms linear}
+.${ROOT_CLASS2} .xc-cc-scene--shake-strong{animation:xc-cc-shake-strong 380ms linear}
+.${ROOT_CLASS2} .xc-cc-castle--hit{animation:xc-cc-castle-hit 320ms ease-out;transform-box:fill-box;transform-origin:50% 100%}
+.${ROOT_CLASS2} .xc-cc-banner--hit{animation:xc-cc-banner-hit 380ms cubic-bezier(.16,1.4,.36,1) both}
+.${ROOT_CLASS2} .xc-cc-banner--win{animation:xc-cc-banner-win 650ms cubic-bezier(.16,1.4,.36,1) both}
+.${ROOT_CLASS2} .xc-cc-xp--flash{animation:xc-cc-xp-flash 420ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.${ROOT_CLASS2} .xc-cc-confetti-piece{position:absolute;top:-24px;display:block;border-radius:2px;animation:xc-cc-confetti-fall linear forwards}
+@keyframes xc-cc-banner-in{from{transform:translateY(-8px) scale(.85);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes xc-cc-banner-hit{0%{transform:scale(.7) rotate(-2deg);opacity:0}55%{transform:scale(1.18) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0deg);opacity:1}}
+@keyframes xc-cc-banner-win{0%{transform:scale(.6) translateY(10px);opacity:0}45%{transform:scale(1.22) translateY(-6px);opacity:1}70%{transform:scale(.94)}100%{transform:scale(1);opacity:1}}
+@keyframes xc-cc-explosion-pop{0%{transform:scale(.4);opacity:1}60%{transform:scale(1.25);opacity:.9}100%{transform:scale(1);opacity:0}}
+@keyframes xc-cc-ring{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.9);opacity:0}}
+@keyframes xc-cc-core{0%{transform:scale(.6);opacity:1}60%{transform:scale(1.15);opacity:.95}100%{transform:scale(.9);opacity:0}}
+@keyframes xc-cc-shake{0%,100%{transform:translate(0,0)}20%{transform:translate(3px,-2px)}45%{transform:translate(-3px,2px)}70%{transform:translate(2px,1px)}}
+@keyframes xc-cc-shake-light{0%,100%{transform:translate(0,0)}50%{transform:translate(1.5px,-1px)}}
+@keyframes xc-cc-shake-strong{0%,100%{transform:translate(0,0)}15%{transform:translate(6px,-4px)}35%{transform:translate(-6px,4px)}55%{transform:translate(5px,-3px)}75%{transform:translate(-4px,3px)}}
+@keyframes xc-cc-castle-hit{0%{transform:translateX(0)}20%{transform:translateX(-4px) rotate(-.6deg)}45%{transform:translateX(3px) rotate(.5deg)}70%{transform:translateX(-2px)}100%{transform:translateX(0)}}
+@keyframes xc-cc-xp-flash{0%{filter:brightness(1.9) saturate(1.4)}100%{filter:brightness(1)}}
+@keyframes xc-cc-confetti-fall{0%{transform:translateY(-24px) rotate(0deg);opacity:1}85%{opacity:1}100%{transform:translateY(560px) rotate(720deg);opacity:0}}
+@keyframes xc-cc-flag-wave{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@keyframes xc-cc-cloud-drift{from{transform:translateX(-10px)}to{transform:translateX(14px)}}
+@keyframes xc-cc-glint{from{opacity:.18}to{opacity:.55}}
+.${ROOT_CLASS2} .xc-cc-crest{pointer-events:none}
+.${ROOT_CLASS2} .xc-cc-dart-icon{pointer-events:none}
+.${ROOT_CLASS2} .xc-cc-cloud--slow{animation:xc-cc-cloud-drift-slow 46s ease-in-out infinite alternate}
+.${ROOT_CLASS2} .xc-cc-cloud--fast{animation:xc-cc-cloud-drift-slow 32s ease-in-out infinite alternate-reverse}
+.${ROOT_CLASS2} .xc-cc-cannon--active{filter:drop-shadow(0 0 10px rgba(253,230,138,.85))}
+.${ROOT_CLASS2} .xc-cc-cannon--recoil{animation:xc-cc-cannon-recoil 260ms ease-out}
+.${ROOT_CLASS2} .xc-cc-cannon-smoke{opacity:0}
+.${ROOT_CLASS2} .xc-cc-smoke--puff{animation:xc-cc-smoke-puff 650ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-castle--stage-change{animation:xc-cc-castle-stage-change 600ms ease-out}
+.${ROOT_CLASS2} .xc-cc-castle--hit{animation:xc-cc-castle-hit 320ms ease-out;transform-box:fill-box;transform-origin:50% 100%}
+.${ROOT_CLASS2} .xc-cc-debris-piece{animation:xc-cc-debris-fall 700ms cubic-bezier(.3,.7,.6,1) both;animation-delay:var(--xc-debris-delay,0ms)}
+.${ROOT_CLASS2} .xc-cc-effect{pointer-events:none}
+.${ROOT_CLASS2} .xc-cc-effect--pop{animation:xc-cc-effect-pop 420ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-damage-number{font-weight:900;fill:#fff7cc;stroke:#451a03;stroke-width:4px;paint-order:stroke;pointer-events:none}
+.${ROOT_CLASS2} .xc-cc-damage--small{font-size:22px}
+.${ROOT_CLASS2} .xc-cc-damage--medium{font-size:30px}
+.${ROOT_CLASS2} .xc-cc-damage--large{font-size:38px}
+.${ROOT_CLASS2} .xc-cc-damage--float{animation:xc-cc-damage-float 750ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-xp--critical{animation:xc-cc-xp-critical-pulse 900ms ease-in-out infinite}
+@keyframes xc-cc-cannon-recoil{0%{transform:translate(0,0)}30%{transform:translate(-8px,2px)}100%{transform:translate(0,0)}}
+@keyframes xc-cc-smoke-puff{0%{opacity:0;transform:scale(.6) translate(0,6px)}25%{opacity:.9}100%{opacity:0;transform:scale(1.35) translate(6px,-8px)}}
+@keyframes xc-cc-castle-stage-change{0%{filter:brightness(1.8)}100%{filter:brightness(1)}}
+@keyframes xc-cc-debris-fall{0%{transform:translateY(-4px) rotate(0deg);opacity:1}100%{transform:translateY(38px) rotate(140deg);opacity:.15}}
+@keyframes xc-cc-effect-pop{0%{opacity:0;filter:brightness(2)}25%{opacity:1}100%{opacity:0;filter:brightness(1)}}
+@keyframes xc-cc-damage-float{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+@keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
+@keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
+@media (prefers-reduced-motion: reduce){
+  .${ROOT_CLASS2} *{animation:none!important;transition:none!important}
+}
+`;
+  }
+
+  // src/features/cannon-clash/art.js
+  var ART = Object.freeze({
+    "arena-background": Object.freeze({ "viewBox": "0 0 1600 900", "inner": '<defs><linearGradient id="xc-cc-art-arena-background-sky" x2="0" y2="1"><stop stop-color="#14213c"/><stop offset=".53" stop-color="#575871"/><stop offset="1" stop-color="#c0946c"/></linearGradient><linearGradient id="xc-cc-art-arena-background-lake" x2="0" y2="1"><stop stop-color="#507c90"/><stop offset="1" stop-color="#16394c"/></linearGradient><linearGradient id="xc-cc-art-arena-background-land" x2="0" y2="1"><stop stop-color="#406b65"/><stop offset="1" stop-color="#15363a"/></linearGradient><radialGradient id="xc-cc-art-arena-background-light"><stop stop-color="#ffdaa4" stop-opacity=".55"/><stop offset="1" stop-color="#ffdaa4" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#xc-cc-art-arena-background-sky)"/><ellipse cx="800" cy="455" rx="630" ry="300" fill="url(#xc-cc-art-arena-background-light)"/><path d="M0 495L155 365 260 423 419 275 532 395 684 302 816 413 966 290 1120 396 1278 268 1418 414 1600 318V650H0Z" fill="#526075" opacity=".7"/><path d="M0 545L200 417 300 485 466 383 600 496 745 410 900 506 1033 402 1200 477 1372 364 1600 489V650H0Z" fill="#354d5e" opacity=".8"/><path d="M0 579Q800 516 1600 579V900H0Z" fill="url(#xc-cc-art-arena-background-lake)"/><path d="M0 675Q205 603 453 677L568 750 540 900H0Z M1600 675Q1395 603 1147 677L1032 750 1060 900H1600Z" fill="url(#xc-cc-art-arena-background-land)"/><path d="M0 681Q205 617 453 686L552 752 M1600 681Q1395 617 1147 686L1048 752" stroke="#80a095" stroke-width="3" fill="none" opacity=".5"/><g stroke="#c3c4a9" stroke-linecap="round" fill="none" opacity=".26"><path d="M675 590h100m35 0h42m-255 38h160m56 15h210m-178 55h100m-294 42h70m192 55h168m-410 65h100" stroke-width="2"/></g><path d="M0 900V812Q165 762 364 803L486 900Z M1600 900V812Q1435 762 1236 803L1114 900Z" fill="#122d32" opacity=".64"/>' }),
+    "cannon-barrel": Object.freeze({ "viewBox": "0 0 320 240", "inner": '<defs><linearGradient id="xc-cc-art-cannon-barrel-steel" x2="0" y2="1"><stop stop-color="#d0d6df"/><stop offset=".18" stop-color="#9da9b7"/><stop offset=".45" stop-color="#66758c"/><stop offset=".8" stop-color="#35445a"/><stop offset="1" stop-color="#202938"/></linearGradient><linearGradient id="xc-cc-art-cannon-barrel-band" x2="0" y2="1"><stop stop-color="#b7c8db"/><stop offset=".4" stop-color="#758399"/><stop offset="1" stop-color="#232c3a"/></linearGradient><linearGradient id="xc-cc-art-cannon-barrel-gold" x2="0" y2="1"><stop stop-color="#ffe7ad"/><stop offset=".5" stop-color="#c79b52"/><stop offset="1" stop-color="#735638"/></linearGradient></defs>\r\n <path d="M78 104Q65 125 78 146L109 148L273 139V111L109 102Z" fill="url(#xc-cc-art-cannon-barrel-steel)" stroke="#202b3b" stroke-width="3.5" stroke-linejoin="round"/>\r\n <path d="M90 110L262 117" stroke="#e8eef5" stroke-width="2.4" opacity=".48" stroke-linecap="round"/>\r\n <path d="M91 141L262 135" stroke="#152232" stroke-width="3" opacity=".65" stroke-linecap="round"/>\r\n <path d="M91 101L106 101V149H91Q82 125 91 101Z" fill="url(#xc-cc-art-cannon-barrel-band)" stroke="#263347" stroke-width="2"/>\r\n <path d="M161 104L174 105V145L161 146Z" fill="url(#xc-cc-art-cannon-barrel-band)" stroke="#273448" stroke-width="2"/>\r\n <path d="M251 109H265V141H251Z" fill="url(#xc-cc-art-cannon-barrel-gold)" stroke="#675239" stroke-width="1.4"/>\r\n <path d="M265 106Q283 104 292 112V138Q283 146 265 144Z" fill="url(#xc-cc-art-cannon-barrel-band)" stroke="#263246" stroke-width="3"/>\r\n <ellipse cx="292" cy="125" rx="6" ry="15" fill="#1c2938" stroke="#8c9db1" stroke-width="2"/>\r\n <circle cx="116" cy="125" r="19" fill="url(#xc-cc-art-cannon-barrel-band)" stroke="#303b4b" stroke-width="3"/>' }),
+    "cannon-base-blue": Object.freeze({ "viewBox": "0 0 320 240", "inner": '<defs><linearGradient id="xc-cc-art-cannon-base-blue-wood" x2="0" y2="1"><stop stop-color="#b07f47"/><stop offset=".35" stop-color="#84512e"/><stop offset="1" stop-color="#44312c"/></linearGradient><linearGradient id="xc-cc-art-cannon-base-blue-dark" x2="0" y2="1"><stop stop-color="#657287"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="xc-cc-art-cannon-base-blue-gold" x2="0.5" y2="1"><stop stop-color="#ffe4a0"/><stop offset=".48" stop-color="#c59b4f"/><stop offset="1" stop-color="#765334"/></linearGradient><radialGradient id="xc-cc-art-cannon-base-blue-rim"><stop stop-color="#a67948"/><stop offset=".75" stop-color="#794923"/><stop offset="1" stop-color="#422f28"/></radialGradient></defs><ellipse cx="121" cy="219" rx="113" ry="12" fill="#101825" opacity=".3"/>\r\n <path d="M22 208H212L228 219H14Z" fill="#202c39" stroke="#111a28" stroke-width="2.5"/>\r\n <path d="M32 188L64 148L82 113Q116 92 146 115L187 180L216 204H23Z" fill="url(#xc-cc-art-cannon-base-blue-wood)" stroke="#2b2226" stroke-width="4" stroke-linejoin="round"/>\r\n <path d="M42 188L72 154L91 121Q117 104 138 123L175 182" fill="none" stroke="#d8a465" stroke-width="3" stroke-linejoin="round" opacity=".58"/>\r\n <path d="M34 188L205 188 214 204H25Z" fill="url(#xc-cc-art-cannon-base-blue-dark)" stroke="#202637" stroke-width="2"/>\r\n <path d="M46 190H195" stroke="#936b44" stroke-width="2"/>\r\n <path d="M50 172L62 157L161 157L176 180" fill="none" stroke="#52362a" stroke-width="3" opacity=".7"/>\r\n <path d="M55 190L69 170H160L183 190Z" fill="#124d9d" stroke="#2e8bef" stroke-width="2"/>\r\n <path d="M79 179H152" stroke="#a9dcff" stroke-width="1.5" opacity=".8"/>\r\n <path d="M82 116Q116 97 146 116L140 137H90Z" fill="url(#xc-cc-art-cannon-base-blue-dark)" stroke="#283245" stroke-width="3"/>\r\n <circle cx="116" cy="125" r="15" fill="#252c38" stroke="url(#xc-cc-art-cannon-base-blue-gold)" stroke-width="2"/>\r\n <path d="M30 204H211V213H30Z" fill="url(#xc-cc-art-cannon-base-blue-gold)" stroke="#5d4230" stroke-width="1.5"/>' }),
+    "cannon-base-red": Object.freeze({ "viewBox": "0 0 320 240", "inner": '<defs><linearGradient id="xc-cc-art-cannon-base-red-wood" x2="0" y2="1"><stop stop-color="#b07f47"/><stop offset=".35" stop-color="#84512e"/><stop offset="1" stop-color="#44312c"/></linearGradient><linearGradient id="xc-cc-art-cannon-base-red-dark" x2="0" y2="1"><stop stop-color="#657287"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="xc-cc-art-cannon-base-red-gold" x2="0.5" y2="1"><stop stop-color="#ffe4a0"/><stop offset=".48" stop-color="#c59b4f"/><stop offset="1" stop-color="#765334"/></linearGradient><radialGradient id="xc-cc-art-cannon-base-red-rim"><stop stop-color="#a67948"/><stop offset=".75" stop-color="#794923"/><stop offset="1" stop-color="#422f28"/></radialGradient></defs><ellipse cx="121" cy="219" rx="113" ry="12" fill="#101825" opacity=".3"/>\r\n <path d="M22 208H212L228 219H14Z" fill="#202c39" stroke="#111a28" stroke-width="2.5"/>\r\n <path d="M32 188L64 148L82 113Q116 92 146 115L187 180L216 204H23Z" fill="url(#xc-cc-art-cannon-base-red-wood)" stroke="#2b2226" stroke-width="4" stroke-linejoin="round"/>\r\n <path d="M42 188L72 154L91 121Q117 104 138 123L175 182" fill="none" stroke="#d8a465" stroke-width="3" stroke-linejoin="round" opacity=".58"/>\r\n <path d="M34 188L205 188 214 204H25Z" fill="url(#xc-cc-art-cannon-base-red-dark)" stroke="#202637" stroke-width="2"/>\r\n <path d="M46 190H195" stroke="#936b44" stroke-width="2"/>\r\n <path d="M50 172L62 157L161 157L176 180" fill="none" stroke="#52362a" stroke-width="3" opacity=".7"/>\r\n <path d="M55 190L69 170H160L183 190Z" fill="#9c2637" stroke="#ed494d" stroke-width="2"/>\r\n <path d="M79 179H152" stroke="#ffc0a6" stroke-width="1.5" opacity=".8"/>\r\n <path d="M82 116Q116 97 146 116L140 137H90Z" fill="url(#xc-cc-art-cannon-base-red-dark)" stroke="#283245" stroke-width="3"/>\r\n <circle cx="116" cy="125" r="15" fill="#252c38" stroke="url(#xc-cc-art-cannon-base-red-gold)" stroke-width="2"/>\r\n <path d="M30 204H211V213H30Z" fill="url(#xc-cc-art-cannon-base-red-gold)" stroke="#5d4230" stroke-width="1.5"/>' }),
+    "cannon-foreground": Object.freeze({ "viewBox": "0 0 320 240", "inner": '<defs><linearGradient id="xc-cc-art-cannon-foreground-wood" x2="0" y2="1"><stop stop-color="#b07f47"/><stop offset=".35" stop-color="#84512e"/><stop offset="1" stop-color="#44312c"/></linearGradient><linearGradient id="xc-cc-art-cannon-foreground-dark" x2="0" y2="1"><stop stop-color="#657287"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="xc-cc-art-cannon-foreground-gold" x2="0.5" y2="1"><stop stop-color="#ffe4a0"/><stop offset=".48" stop-color="#c59b4f"/><stop offset="1" stop-color="#765334"/></linearGradient><radialGradient id="xc-cc-art-cannon-foreground-rim"><stop stop-color="#a67948"/><stop offset=".75" stop-color="#794923"/><stop offset="1" stop-color="#422f28"/></radialGradient></defs><path d="M72 196Q73 163 89 146L106 134H126L146 147Q160 164 161 196Z" fill="url(#xc-cc-art-cannon-foreground-wood)" stroke="#352a2a" stroke-width="2.5"/>\r\n <circle cx="110" cy="191" r="31" fill="url(#xc-cc-art-cannon-foreground-rim)" stroke="#2e2627" stroke-width="3"/>\r\n <circle cx="110" cy="191" r="26" fill="none" stroke="url(#xc-cc-art-cannon-foreground-gold)" stroke-width="6"/>\r\n <g stroke="#cda466" stroke-width="4" stroke-linecap="round"><path d="M110 169V213M88 191H132M95 176L125 206M95 206L125 176"/></g><circle cx="110" cy="191" r="10" fill="url(#xc-cc-art-cannon-foreground-gold)" stroke="#78512b" stroke-width="2"/>\r\n <circle cx="116" cy="125" r="15" fill="url(#xc-cc-art-cannon-foreground-gold)" stroke="#513d32" stroke-width="2.4"/><circle cx="116" cy="125" r="8" fill="#d3a75c" stroke="#9e753c" stroke-width="2"/><circle cx="113" cy="122" r="3" fill="#fbe1a6" opacity=".75"/>' }),
+    "castle-blue-critical": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-blue-critical-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-critical-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-critical-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#124d9d"/><stop offset=".48" stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-critical-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-critical-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-blue-critical-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-blue-critical-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-blue-critical-damage"><path d="M0 137H45L62 137 72 119 83 134 99 104 117 129 135 120 149 161 173 177 195 155 213 169 232 147 250 165 268 149 290 173 310 149 326 166 340 117 356 139 371 113 388 136 404 126 422 146 438 133 480 137V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-blue-critical-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-critical-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-blue-critical-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-blue-critical-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-critical-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-critical-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-blue-critical-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-blue-critical-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-blue-critical-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-blue-critical-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-blue-critical-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#a9dcff"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-critical-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-critical-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-blue-critical-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-blue-critical-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-blue-critical-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-blue-critical-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-blue-critical-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#a9dcff"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-blue-critical-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#a9dcff" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-critical-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-critical-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M15 317l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M20.2 304.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M430 316l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M435.2 303.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M99 317l7.7 -17.0 23.3 -3.6 17.0 7.7 2.4 12.8Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M107.4 300.0l24.0 -2.5 7.4 4.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M331 312l9.3 -20.0 28.1 -4.2 20.6 9.0 2.9 15.0Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M341.1 292.0l29.0 -3.0 9.0 5.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M47 312l9.0 -21.0 27.2 -4.4 19.9 9.5 2.8 15.8Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M56.8 291.0l28.0 -3.1 8.7 5.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M376 309l9.3 -18.0 28.1 -3.8 20.6 8.1 2.9 13.5Z" fill="url(#xc-cc-art-castle-blue-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M386.1 291.0l29.0 -2.7 9.0 4.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-blue-intact": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-blue-intact-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-intact-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-intact-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#124d9d"/><stop offset=".48" stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-intact-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-intact-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-blue-intact-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-blue-intact-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-blue-intact-damage"><path d="M0 0H480V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-blue-intact-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-intact-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-blue-intact-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-blue-intact-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-intact-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-intact-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-blue-intact-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-blue-intact-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-blue-intact-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-blue-intact-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L78 239L50 223Z" fill="url(#xc-cc-art-castle-blue-intact-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#a9dcff"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-intact-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-intact-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-blue-intact-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-blue-intact-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-blue-intact-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-blue-intact-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-blue-intact-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L400 239L372 223Z" fill="url(#xc-cc-art-castle-blue-intact-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#a9dcff"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-blue-intact-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#a9dcff" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-intact-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-intact-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /></g>' }),
+    "castle-blue-light": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-blue-light-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-light-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-light-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#124d9d"/><stop offset=".48" stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-light-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-light-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-blue-light-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-blue-light-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-blue-light-damage"><path d="M0 0H480V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-blue-light-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-light-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-blue-light-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-blue-light-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-light-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-light-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-blue-light-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-blue-light-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-blue-light-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-blue-light-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L78 239L50 223Z" fill="url(#xc-cc-art-castle-blue-light-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#a9dcff"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-light-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-light-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-blue-light-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-blue-light-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-blue-light-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-blue-light-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L400 239L372 223Z" fill="url(#xc-cc-art-castle-blue-light-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#a9dcff"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-blue-light-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#a9dcff" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-light-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-light-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-blue-light-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-blue-medium": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-blue-medium-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-medium-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-medium-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#124d9d"/><stop offset=".48" stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-medium-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-medium-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-blue-medium-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-blue-medium-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-blue-medium-damage"><path d="M0 0H290V90L309 90 323 73 337 84 350 68 366 87 382 79 401 95 422 83 442 103 480 103V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-blue-medium-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-medium-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-blue-medium-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-blue-medium-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-medium-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-medium-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-blue-medium-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-blue-medium-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-blue-medium-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-blue-medium-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-blue-medium-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#a9dcff"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-medium-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-medium-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-blue-medium-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-blue-medium-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-blue-medium-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-blue-medium-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-blue-medium-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#a9dcff"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-blue-medium-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#a9dcff" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-medium-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-blue-medium-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-blue-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-blue-ruin": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-blue-ruin-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-ruin-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-ruin-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#124d9d"/><stop offset=".48" stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-ruin-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-blue-ruin-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-blue-ruin-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-blue-ruin-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-blue-ruin-damage"><path d="M0 250L16 236 30 242 44 214 61 227 77 193 92 214 111 197 125 230 150 220 166 251 180 230 199 243 214 216 232 228 246 217 267 240 284 232 299 251 316 230 339 221 357 191 374 214 390 199 407 227 423 218 441 241 459 235 480 251V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-blue-ruin-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-blue-ruin-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-blue-ruin-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-blue-ruin-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-ruin-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-blue-ruin-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-blue-ruin-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-blue-ruin-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-blue-ruin-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-blue-ruin-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-blue-ruin-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#a9dcff"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-ruin-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-blue-ruin-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-blue-ruin-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-blue-ruin-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-blue-ruin-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-blue-ruin-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-blue-ruin-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#a9dcff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#a9dcff"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-blue-ruin-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#a9dcff" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M15 317l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M20.2 304.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M430 316l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M435.2 303.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M99 317l7.7 -17.0 23.3 -3.6 17.0 7.7 2.4 12.8Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M107.4 300.0l24.0 -2.5 7.4 4.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M331 312l9.3 -20.0 28.1 -4.2 20.6 9.0 2.9 15.0Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M341.1 292.0l29.0 -3.0 9.0 5.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M47 312l9.0 -21.0 27.2 -4.4 19.9 9.5 2.8 15.8Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M56.8 291.0l28.0 -3.1 8.7 5.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M376 309l9.3 -18.0 28.1 -3.8 20.6 8.1 2.9 13.5Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M386.1 291.0l29.0 -2.7 9.0 4.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M198 324l6.4 -10.0 19.4 -2.1 14.2 4.5 2.0 7.5Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M205.0 314.0l20.0 -1.5 6.2 2.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M245 321l8.0 -11.0 24.2 -2.3 17.8 5.0 2.5 8.2Z" fill="url(#xc-cc-art-castle-blue-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M253.8 310.0l25.0 -1.6 7.8 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M49 222l7 -55" fill="none" stroke="#7d6851" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M56 167l34 7 -14 14 9 10 -35 -6z" fill="#2e8bef" stroke="#9b7954" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />' }),
+    "castle-red-critical": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-red-critical-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-critical-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-critical-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#9c2637"/><stop offset=".48" stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-critical-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-critical-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-red-critical-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-red-critical-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-red-critical-damage"><path d="M0 137H45L62 137 72 119 83 134 99 104 117 129 135 120 149 161 173 177 195 155 213 169 232 147 250 165 268 149 290 173 310 149 326 166 340 117 356 139 371 113 388 136 404 126 422 146 438 133 480 137V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-red-critical-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-critical-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-red-critical-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-red-critical-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-critical-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-critical-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-red-critical-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-red-critical-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-red-critical-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-red-critical-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-red-critical-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#ffc0a6"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-critical-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-critical-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-red-critical-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-red-critical-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-red-critical-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-red-critical-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-red-critical-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#ffc0a6"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-red-critical-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#ffc0a6" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-red-critical-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-red-critical-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M15 317l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M20.2 304.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M430 316l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M435.2 303.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M99 317l7.7 -17.0 23.3 -3.6 17.0 7.7 2.4 12.8Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M107.4 300.0l24.0 -2.5 7.4 4.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M331 312l9.3 -20.0 28.1 -4.2 20.6 9.0 2.9 15.0Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M341.1 292.0l29.0 -3.0 9.0 5.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M47 312l9.0 -21.0 27.2 -4.4 19.9 9.5 2.8 15.8Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M56.8 291.0l28.0 -3.1 8.7 5.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M376 309l9.3 -18.0 28.1 -3.8 20.6 8.1 2.9 13.5Z" fill="url(#xc-cc-art-castle-red-critical-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M386.1 291.0l29.0 -2.7 9.0 4.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-red-intact": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-red-intact-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-intact-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-intact-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#9c2637"/><stop offset=".48" stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-intact-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-intact-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-red-intact-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-red-intact-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-red-intact-damage"><path d="M0 0H480V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-red-intact-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-intact-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-red-intact-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-red-intact-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-intact-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-intact-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-red-intact-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-red-intact-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-red-intact-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-red-intact-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L78 239L50 223Z" fill="url(#xc-cc-art-castle-red-intact-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#ffc0a6"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-intact-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-intact-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-red-intact-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-red-intact-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-red-intact-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-red-intact-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-red-intact-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L400 239L372 223Z" fill="url(#xc-cc-art-castle-red-intact-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#ffc0a6"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-red-intact-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#ffc0a6" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-red-intact-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-red-intact-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /></g>' }),
+    "castle-red-light": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-red-light-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-light-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-light-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#9c2637"/><stop offset=".48" stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-light-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-light-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-red-light-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-red-light-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-red-light-damage"><path d="M0 0H480V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-red-light-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-light-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-red-light-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-red-light-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-light-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-light-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-red-light-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-red-light-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-red-light-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-red-light-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L78 239L50 223Z" fill="url(#xc-cc-art-castle-red-light-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#ffc0a6"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-light-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-light-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-red-light-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-red-light-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-red-light-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-red-light-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L400 239L372 223Z" fill="url(#xc-cc-art-castle-red-light-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#ffc0a6"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-red-light-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#ffc0a6" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-red-light-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-red-light-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-red-light-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-red-medium": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-red-medium-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-medium-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-medium-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#9c2637"/><stop offset=".48" stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-medium-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-medium-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-red-medium-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-red-medium-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-red-medium-damage"><path d="M0 0H290V90L309 90 323 73 337 84 350 68 366 87 382 79 401 95 422 83 442 103 480 103V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-red-medium-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-medium-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-red-medium-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-red-medium-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-medium-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-medium-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-red-medium-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-red-medium-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-red-medium-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-red-medium-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-red-medium-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#ffc0a6"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-medium-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-medium-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-red-medium-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-red-medium-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-red-medium-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-red-medium-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-red-medium-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#ffc0a6"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-red-medium-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#ffc0a6" /><circle cx="166" cy="246" r="21" fill="url(#xc-cc-art-castle-red-medium-glow)"/><path d="M163 255V243L166 235L169 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><circle cx="314" cy="246" r="21" fill="url(#xc-cc-art-castle-red-medium-glow)"/><path d="M311 255V243L314 235L317 243V255Z" fill="#ffdf94" stroke="#a57230" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-red-medium-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/>' }),
+    "castle-red-ruin": Object.freeze({ "viewBox": "0 0 480 360", "inner": '<defs>\r\n <linearGradient id="xc-cc-art-castle-red-ruin-stone" x1="0" x2="1" y1="0" y2=".2"><stop stop-color="#39475b"/><stop offset=".26" stop-color="#697586"/><stop offset=".55" stop-color="#9c9b9b"/><stop offset=".82" stop-color="#777987"/><stop offset="1" stop-color="#3d485c"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-ruin-front" x1="0" x2=".2" y1="0" y2="1"><stop stop-color="#a8a6a0"/><stop offset=".48" stop-color="#737b87"/><stop offset="1" stop-color="#414c60"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-ruin-roof" x1="0" x2="1" y1="0" y2=".15"><stop stop-color="#9c2637"/><stop offset=".48" stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-ruin-gold" x1="0" x2=".1" y1="0" y2="1"><stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#c59b4f"/><stop offset="1" stop-color="#806038"/></linearGradient>\r\n <linearGradient id="xc-cc-art-castle-red-ruin-door" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#ae7d46"/><stop offset="1" stop-color="#402b25"/></linearGradient>\r\n <radialGradient id="xc-cc-art-castle-red-ruin-glow"><stop stop-color="#fff3ba"/><stop offset=".4" stop-color="#ffbd58" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a46" stop-opacity="0"/></radialGradient>\r\n <pattern id="xc-cc-art-castle-red-ruin-brick" width="46" height="32" patternUnits="userSpaceOnUse"><path d="M0 0H46M0 16H46M0 32H46M23 0V16M0 16V32M46 16V32" stroke="#1b2537" stroke-width="1.5" opacity=".38"/><path d="M0 2H46M0 18H46" stroke="#f9e3bb" stroke-width=".8" opacity=".19"/><rect x="3" y="3" width="17" height="10" rx="1" fill="#e0cda0" opacity=".045"/></pattern>\r\n <clipPath id="xc-cc-art-castle-red-ruin-damage"><path d="M0 250L16 236 30 242 44 214 61 227 77 193 92 214 111 197 125 230 150 220 166 251 180 230 199 243 214 216 232 228 246 217 267 240 284 232 299 251 316 230 339 221 357 191 374 214 390 199 407 227 423 218 441 241 459 235 480 251V360H0Z"/></clipPath></defs><ellipse cx="240" cy="331" rx="219" ry="15" fill="#101825" opacity=".24"/><g clip-path="url(#xc-cc-art-castle-red-ruin-damage)"><rect x="131" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="170" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="209" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="248" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="287" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><rect x="326" y="128" width="26" height="31" rx="2" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2"/><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M118 152H362V323H118Z" fill="url(#xc-cc-art-castle-red-ruin-brick)" /><rect x="116" y="155" width="248" height="9" rx="2" fill="url(#xc-cc-art-castle-red-ruin-gold)" stroke="#40384a" stroke-width="1"/><rect x="119" y="303" width="242" height="19" rx="0" fill="#46546a" stroke="#293347" stroke-width="2"/><path d="M174 322V249Q174 194 240 178Q306 194 306 249V322Z" fill="#263244" stroke="#293347" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M186 322V250Q186 206 240 192Q294 206 294 250V322Z" fill="url(#xc-cc-art-castle-red-ruin-door)" stroke="#c7aa72" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M200 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M214 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M228 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M242 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M256 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M270 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M284 234V322" fill="none" stroke="#372a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 208V322 M188 258H292 M188 294H292" fill="none" stroke="#302a29" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" /><path d="M233 274H247" fill="none" stroke="#d2aa57" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-ruin-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M30 115Q78 102 126 115L135 318Q78 333 21 318Z" fill="url(#xc-cc-art-castle-red-ruin-brick)" /><path d="M21 109H135L126 131Q78 143 30 131Z" fill="url(#xc-cc-art-castle-red-ruin-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M21 110H135V117H21Z" fill="url(#xc-cc-art-castle-red-ruin-gold)" /><path d="M29 111V92H47V104H62V92H80V104H95V92H113V104H128V92H136V112Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M33 89Q57 49 78 20Q99 49 123 89Z" fill="url(#xc-cc-art-castle-red-ruin-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M41.6 77Q78 83 114.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M50.2 65Q78 71 105.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M58.8 53Q78 59 97.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M67.4 41Q78 47 88.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M78 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="4" r="3" fill="#f2d89d"/><path d="M30 292Q78 302 126 292L127 301Q78 310 29 301Z" fill="url(#xc-cc-art-castle-red-ruin-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 195V179Q78 161 90 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M66 288V272Q78 254 90 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M47 140H109" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M50 145H106V223L95 223L84 212L74 235L62 219L50 228Z" fill="url(#xc-cc-art-castle-red-ruin-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M78 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="78" cy="180" r="5" fill="#ffc0a6"/><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-ruin-stone)" stroke="#273248" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M352 115Q400 102 448 115L457 318Q400 333 343 318Z" fill="url(#xc-cc-art-castle-red-ruin-brick)" /><path d="M343 109H457L448 131Q400 143 352 131Z" fill="url(#xc-cc-art-castle-red-ruin-stone)" stroke="#273248" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M343 110H457V117H343Z" fill="url(#xc-cc-art-castle-red-ruin-gold)" /><path d="M351 111V92H369V104H384V92H402V104H417V92H435V104H450V92H458V112Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#273248" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M355 89Q379 49 400 20Q421 49 445 89Z" fill="url(#xc-cc-art-castle-red-ruin-roof)" stroke="#223148" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M363.6 77Q400 83 436.4 77" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M372.2 65Q400 71 427.8 65" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M380.8 53Q400 59 419.2 53" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M389.4 41Q400 47 410.6 41" fill="none" stroke="#132c50" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".48"/><path d="M400 20V4" fill="none" stroke="#cba561" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="4" r="3" fill="#f2d89d"/><path d="M352 292Q400 302 448 292L449 301Q400 310 351 301Z" fill="url(#xc-cc-art-castle-red-ruin-gold)" stroke="#564631" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 195V179Q400 161 412 179V195Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 174V195" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M388 288V272Q400 254 412 272V288Z" fill="#172235" stroke="#cbb786" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 267V288" fill="none" stroke="#9b6b32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M369 140H431" fill="none" stroke="#372d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" /><path d="M372 145H428V223L417 223L406 212L396 235L384 219L372 228Z" fill="url(#xc-cc-art-castle-red-ruin-roof)" stroke="#cfaa60" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M400 162l14 18 -14 18 -14 -18z" fill="none" stroke="#ffc0a6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" /><circle cx="400" cy="180" r="5" fill="#ffc0a6"/><path d="M218 144H262V171Q240 188 218 171Z" fill="url(#xc-cc-art-castle-red-ruin-roof)" stroke="#d5b875" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /><path d="M240 149l9 10 -9 10 -9 -10Z" fill="#ffc0a6" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M375 143L365 169 383 180 367 206 388 224 376 249 396 270" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M100 217L114 233 101 249 118 268 100 299" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M310 168L292 185 307 204 288 228" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M155 276L166 291 153 319" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M155 276L166 291 153 319" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M55 129L71 157 55 177 68 197" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#222c39" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round" /><path d="M425 252L414 270 428 289 413 318" fill="none" stroke="#c9baa1" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 1)" opacity=".55"/></g><path d="M127 320l3.8 -8.0 11.6 -1.7 8.5 3.6 1.2 6.0Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M131.2 312.0l12.0 -1.2 3.7 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M324 318l5.1 -11.0 15.5 -2.3 11.4 5.0 1.6 8.2Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M329.6 307.0l16.0 -1.6 5.0 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M396 318l5.1 -12.0 15.5 -2.5 11.4 5.4 1.6 9.0Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M401.6 306.0l16.0 -1.8 5.0 3.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M46 320l3.5 -8.0 10.7 -1.7 7.8 3.6 1.1 6.0Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M49.9 312.0l11.0 -1.2 3.4 2.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M166 320l4.8 -11.0 14.5 -2.3 10.6 5.0 1.5 8.2Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M171.2 309.0l15.0 -1.6 4.7 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M285 317l5.8 -14.0 17.5 -2.9 12.8 6.3 1.8 10.5Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M291.3 303.0l18.0 -2.1 5.6 3.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M15 317l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M20.2 304.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M430 316l4.8 -13.0 14.5 -2.7 10.6 5.9 1.5 9.8Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M435.2 303.0l15.0 -1.9 4.7 3.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M99 317l7.7 -17.0 23.3 -3.6 17.0 7.7 2.4 12.8Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M107.4 300.0l24.0 -2.5 7.4 4.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M331 312l9.3 -20.0 28.1 -4.2 20.6 9.0 2.9 15.0Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M341.1 292.0l29.0 -3.0 9.0 5.0" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M47 312l9.0 -21.0 27.2 -4.4 19.9 9.5 2.8 15.8Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M56.8 291.0l28.0 -3.1 8.7 5.2" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M376 309l9.3 -18.0 28.1 -3.8 20.6 8.1 2.9 13.5Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M386.1 291.0l29.0 -2.7 9.0 4.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M198 324l6.4 -10.0 19.4 -2.1 14.2 4.5 2.0 7.5Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M205.0 314.0l20.0 -1.5 6.2 2.5" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M245 321l8.0 -11.0 24.2 -2.3 17.8 5.0 2.5 8.2Z" fill="url(#xc-cc-art-castle-red-ruin-front)" stroke="#384253" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /><path d="M253.8 310.0l25.0 -1.6 7.8 2.8" fill="none" stroke="#d8c6a5" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity=".58"/><path d="M49 222l7 -55" fill="none" stroke="#7d6851" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" /><path d="M56 167l34 7 -14 14 9 10 -35 -6z" fill="#ed494d" stroke="#9b7954" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" />' }),
+    "cloud-layer": Object.freeze({ "viewBox": "0 0 480 120", "inner": '<g fill="#dce8f3" opacity=".15"><path d="M14 72Q7 49 37 44Q46 25 78 38Q104 10 126 36Q152 32 163 51Q190 47 199 65Q200 80 178 82H34Q16 83 14 72Z"/><path d="M228 40Q224 28 247 26Q261 10 282 18Q306 0 324 21Q350 17 356 33Q384 27 391 43Q391 54 375 56H246Q227 56 228 40Z"/><path d="M331 91Q337 72 361 76Q374 58 392 69Q418 49 438 74Q466 71 474 88Q477 98 456 100H349Q332 102 331 91Z"/></g>' }),
+    "crest-blue": Object.freeze({ "viewBox": "0 0 96 96", "inner": '<defs><linearGradient id="xc-cc-art-crest-blue-g" x2="0" y2="1"><stop stop-color="#2e8bef"/><stop offset="1" stop-color="#124d9d"/></linearGradient></defs><path d="M48 5L85 18V52Q85 76 48 91Q11 76 11 52V18Z" fill="url(#xc-cc-art-crest-blue-g)" stroke="#e8c981" stroke-width="4" stroke-linejoin="round"/><path d="M48 21L67 45 48 69 29 45Z" fill="none" stroke="#a9dcff" stroke-width="4"/><circle cx="48" cy="45" r="8" fill="#a9dcff"/>' }),
+    "crest-red": Object.freeze({ "viewBox": "0 0 96 96", "inner": '<defs><linearGradient id="xc-cc-art-crest-red-g" x2="0" y2="1"><stop stop-color="#ed494d"/><stop offset="1" stop-color="#9c2637"/></linearGradient></defs><path d="M48 5L85 18V52Q85 76 48 91Q11 76 11 52V18Z" fill="url(#xc-cc-art-crest-red-g)" stroke="#e8c981" stroke-width="4" stroke-linejoin="round"/><path d="M48 21L67 45 48 69 29 45Z" fill="none" stroke="#ffc0a6" stroke-width="4"/><circle cx="48" cy="45" r="8" fill="#ffc0a6"/>' }),
+    "dart-miss": Object.freeze({ "viewBox": "0 0 64 64", "inner": '<circle cx="32" cy="32" r="29" fill="#162435" stroke="#ffb8a5" stroke-width="2" opacity="1"/><g transform="rotate(32 32 32)" opacity="1"><path d="M29 13L35 13L35 41 32 51 29 41Z" fill="#ba4c51" stroke="#ffb8a5" stroke-width="1.5"/><path d="M32 13L19 6V22L32 27L45 22V6Z" fill="#ba4c51" stroke="#ffb8a5" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 11V27" stroke="#334255" stroke-width="1.4"/></g><path d="M13 13L51 51" stroke="#ffabab" stroke-width="4" stroke-linecap="round"/>' }),
+    "dart-ready": Object.freeze({ "viewBox": "0 0 64 64", "inner": '<circle cx="32" cy="32" r="29" fill="#162435" stroke="#90c7ff" stroke-width="2" opacity="1"/><g transform="rotate(32 32 32)" opacity="1"><path d="M29 13L35 13L35 41 32 51 29 41Z" fill="#dcecff" stroke="#90c7ff" stroke-width="1.5"/><path d="M32 13L19 6V22L32 27L45 22V6Z" fill="#dcecff" stroke="#90c7ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 11V27" stroke="#334255" stroke-width="1.4"/></g>' }),
+    "dart-used": Object.freeze({ "viewBox": "0 0 64 64", "inner": '<circle cx="32" cy="32" r="29" fill="#162435" stroke="#53667c" stroke-width="2" opacity=".56"/><g transform="rotate(32 32 32)" opacity=".56"><path d="M29 13L35 13L35 41 32 51 29 41Z" fill="#8195aa" stroke="#53667c" stroke-width="1.5"/><path d="M32 13L19 6V22L32 27L45 22V6Z" fill="#8195aa" stroke="#53667c" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 11V27" stroke="#334255" stroke-width="1.4"/></g>' }),
+    "defeat-emblem": Object.freeze({ "viewBox": "0 0 100 100", "inner": '<path d="M50 6L87 20V52Q87 77 50 94Q13 77 13 52V20Z" fill="#3a485a" stroke="#9dabb8" stroke-width="4" stroke-linejoin="round"/><path d="M51 9L43 31 56 41 43 60 55 74 50 94" fill="none" stroke="#182332" stroke-width="7" stroke-linejoin="round"/><path d="M55 13L47 31 60 41 47 60 59 74" fill="none" stroke="#a9b5c3" opacity=".45" stroke-width="2"/>' }),
+    "hit-effect": Object.freeze({ "viewBox": "0 0 160 160", "inner": '<defs><radialGradient id="xc-cc-art-hit-effect-a"><stop stop-color="#fff4cc"/><stop offset=".38" stop-color="#ffb24d" stop-opacity=".88"/><stop offset="1" stop-color="#ef6a39" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#xc-cc-art-hit-effect-a)"/><circle cx="80" cy="80" r="43" fill="none" stroke="#ffd19a" stroke-width="3" opacity=".9"/><path d="M80 10v24M80 126v24M10 80h24M126 80h24M30 30l17 17m66 66 17 17M130 30l-17 17M47 113l-17 17" stroke="#ffe0a6" stroke-width="5" stroke-linecap="round"/>' }),
+    "score-token": Object.freeze({ "viewBox": "0 0 80 80", "inner": '<defs><radialGradient id="xc-cc-art-score-token-b" cx=".35" cy=".27"><stop stop-color="#c0d0e0"/><stop offset=".39" stop-color="#66778e"/><stop offset=".77" stop-color="#33445b"/><stop offset="1" stop-color="#192536"/></radialGradient></defs><circle cx="40" cy="40" r="31" fill="url(#xc-cc-art-score-token-b)" stroke="#223247" stroke-width="3"/><path d="M21 25Q29 15 41 17" stroke="#e3eefa" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>' }),
+    "smoke-puff": Object.freeze({ "viewBox": "0 0 160 160", "inner": '<defs><radialGradient id="xc-cc-art-smoke-puff-s"><stop stop-color="#e4d7c7" stop-opacity=".85"/><stop offset=".58" stop-color="#9f9eae" stop-opacity=".6"/><stop offset="1" stop-color="#7f879c" stop-opacity="0"/></radialGradient></defs><g fill="url(#xc-cc-art-smoke-puff-s)"><circle cx="55" cy="91" r="39"/><circle cx="87" cy="65" r="53"/><circle cx="111" cy="102" r="40"/><circle cx="45" cy="47" r="22"/></g>' }),
+    "spark-burst": Object.freeze({ "viewBox": "0 0 160 160", "inner": '<defs><radialGradient id="xc-cc-art-spark-burst-s"><stop stop-color="#ffffe1"/><stop offset=".38" stop-color="#ffd07a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9450" stop-opacity="0"/></radialGradient></defs><circle cx="80" cy="80" r="72" fill="url(#xc-cc-art-spark-burst-s)"/><path d="M80 9L86 62 126 26 98 68 151 80 98 90 126 134 86 99 80 151 74 99 34 134 62 90 9 80 62 68 34 26 74 62Z" fill="#ffe4a7" stroke="#fff0bd" stroke-width="1.5" stroke-linejoin="round"/>' }),
+    "victory-crown": Object.freeze({ "viewBox": "0 0 120 100", "inner": '<defs><linearGradient id="xc-cc-art-victory-crown-gold" x2="0" y2="1"><stop stop-color="#fff3b2"/><stop offset=".45" stop-color="#d5aa56"/><stop offset="1" stop-color="#8f6435"/></linearGradient></defs><path d="M13 29L36 51 60 17 84 51 107 29 96 83H24Z" fill="url(#xc-cc-art-victory-crown-gold)" stroke="#694c30" stroke-width="3" stroke-linejoin="round"/><path d="M25 72H95V85H25Z" fill="#d5a34d" stroke="#694c30" stroke-width="2"/><path d="M60 45l11 12 -11 12 -11 -12z" fill="#fff1bc" stroke="#936a3e" stroke-width="1.5"/><g fill="#ffe9a8" stroke="#a57b43" stroke-width="2"><circle cx="13" cy="29" r="5"/><circle cx="60" cy="17" r="5"/><circle cx="107" cy="29" r="5"/></g>' })
+  });
+
+  // src/features/cannon-clash/overlay.js
+  var SVG_NS7 = "http://www.w3.org/2000/svg";
+  var GROUND_Y = 445;
+  var CASTLE_SCALE = 0.625;
+  var CANNON_GROUND_Y = 495;
+  var CANNON_SCALE = 0.55;
+  var BARREL_PIVOT = [116, 125];
+  var BARREL_RAISED = -35;
+  var BARREL_LOWERED = 8;
+  function svgEl(documentRef, tagName, attrs = {}) {
+    const node = documentRef.createElementNS(SVG_NS7, tagName);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
+    return node;
+  }
+  function textEl(documentRef, value, attrs = {}) {
+    const node = svgEl(documentRef, "text", attrs);
+    node.textContent = String(value ?? "");
+    return node;
+  }
+  function rect(documentRef, x, y, width, height, attrs = {}) {
+    return svgEl(documentRef, "rect", { x, y, width, height, ...attrs });
+  }
+  function lineEl(documentRef, x1, y1, x2, y2, attrs = {}) {
+    return svgEl(documentRef, "line", { x1, y1, x2, y2, ...attrs });
+  }
+  function mountFragment(documentRef, parent, key, className = "") {
+    const holder = svgEl(documentRef, "g", { class: `xc-cc-art xc-cc-art--${key}${className ? ` ${className}` : ""}` });
+    const art = ART[key];
+    if (art && typeof DOMParser !== "undefined" && typeof documentRef.importNode === "function") {
+      const parsed = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS7}">${art.inner}</svg>`, "image/svg+xml");
+      if (parsed.querySelector?.("parsererror")) {
+        holder.setAttribute("data-art", key);
+      } else {
+        [...parsed.documentElement.childNodes].forEach((child) => holder.appendChild(documentRef.importNode(child, true)));
+      }
+    } else {
+      holder.setAttribute("data-art", key);
+    }
+    parent.appendChild(holder);
+    return holder;
+  }
+  function clearChildren(node) {
+    while (node?.children?.length) {
+      node.removeChild?.(node.children[0]);
+    }
+  }
+  function nestedSvg(documentRef, x, y, width, height, viewBox, className = "") {
+    const svg = svgEl(documentRef, "svg", { x, y, width, height, viewBox, class: className, "aria-hidden": "true" });
+    return svg;
+  }
+  function castleStage(fraction) {
+    if (fraction <= 0) return "ruin";
+    if (fraction <= 0.25) return "critical";
+    if (fraction <= 0.5) return "medium";
+    if (fraction <= 0.75) return "light";
+    return "intact";
+  }
+  var STAGE_ORDER = ["intact", "light", "medium", "critical", "ruin"];
+  function castleArt(documentRef, team, x) {
+    const group = svgEl(documentRef, "g", {
+      class: `xc-cc-castle xc-cc-castle--${team}`,
+      transform: `translate(${x - 240 * CASTLE_SCALE} ${GROUND_Y - 322 * CASTLE_SCALE}) scale(${CASTLE_SCALE})`
+    });
+    const art = svgEl(documentRef, "g", { class: "xc-cc-castle-art" });
+    group.appendChild(art);
+    mountFragment(documentRef, art, `castle-${team}-intact`);
+    return { group, art };
+  }
+  function cannonArt(documentRef, team, x) {
+    const mirrored = team === "red";
+    const group = svgEl(documentRef, "g", {
+      class: `xc-cc-cannon xc-cc-cannon--${team}`,
+      transform: `translate(${x + (mirrored ? 100 : -100) * CANNON_SCALE} ${CANNON_GROUND_Y - 240 * CANNON_SCALE}) scale(${mirrored ? -CANNON_SCALE : CANNON_SCALE} ${CANNON_SCALE})`
+    });
+    const recoil = svgEl(documentRef, "g", { class: "xc-cc-cannon-recoil" });
+    mountFragment(documentRef, recoil, `cannon-base-${team}`);
+    const barrel = svgEl(documentRef, "g", { class: "xc-cc-barrel", transform: `translate(${BARREL_PIVOT[0]} ${BARREL_PIVOT[1]}) rotate(${BARREL_RAISED}) translate(${-BARREL_PIVOT[0]} ${-BARREL_PIVOT[1]})` });
+    mountFragment(documentRef, barrel, "cannon-barrel");
+    recoil.appendChild(barrel);
+    mountFragment(documentRef, recoil, "cannon-foreground");
+    const smoke = mountFragment(documentRef, recoil, "smoke-puff", "xc-cc-cannon-smoke");
+    setDisplay(smoke, "none");
+    group.appendChild(recoil);
+    return { group, recoil, barrel, smoke };
+  }
+  function xpBar(documentRef, team, x, y) {
+    const group = svgEl(documentRef, "g", { class: `xc-cc-xp xc-cc-xp--${team}` });
+    group.appendChild(rect(documentRef, x, y, 300, 22, { rx: 11, fill: "rgba(15,23,42,0.82)", stroke: "rgba(255,255,255,0.6)", "stroke-width": 1.5 }));
+    group.appendChild(rect(documentRef, x + 5, y + 5, 290, 12, { rx: 6, fill: "rgba(255,255,255,0.14)" }));
+    const fill = rect(documentRef, x + 5, y + 5, 290, 12, { rx: 6, fill: `url(#xc-cc-xp-${team})` });
+    group.appendChild(fill);
+    [x + 77.5, x + 150, x + 222.5].forEach((tickX) => {
+      group.appendChild(lineEl(documentRef, tickX, y + 3, tickX, y + 19, { stroke: "rgba(255,255,255,0.35)", "stroke-width": 1.5 }));
+    });
+    group.appendChild(rect(documentRef, x + 105, y + 3, 90, 16, { rx: 8, fill: "rgba(15,23,42,0.55)" }));
+    const label = textEl(documentRef, "", { x: x + 150, y: y + 15.5, "text-anchor": "middle", class: "xc-cc-xp-text" });
+    group.appendChild(label);
+    return { group, fill, label };
+  }
+  function debrisGroup(documentRef, x) {
+    const group = svgEl(documentRef, "g", { class: "xc-cc-debris", transform: `translate(${x} 300)` });
+    [[-46, 0, 7], [-18, -6, 9], [8, 2, 6], [34, -4, 8], [58, 4, 5]].forEach(([dx, dy, size], index) => {
+      const piece = svgEl(documentRef, "rect", {
+        x: dx,
+        y: dy,
+        width: size,
+        height: size * 0.7,
+        rx: 1.5,
+        fill: index % 2 ? "#78716c" : "#a8a29e",
+        stroke: "#57534e",
+        "stroke-width": 1,
+        class: "xc-cc-debris-piece"
+      });
+      piece.setAttribute("style", `--xc-debris-delay:${index * 45}ms`);
+      group.appendChild(piece);
+    });
+    setDisplay(group, "none");
+    return group;
+  }
+  function buildCannonClashOverlay(documentRef) {
+    const root = documentRef.createElement("div");
+    root.className = ROOT_CLASS2;
+    root.setAttribute("data-testid", "cannon-clash-overlay");
+    const svg = svgEl(documentRef, "svg", {
+      viewBox: "0 0 960 540",
+      class: "xc-cc-scene",
+      "aria-hidden": "true",
+      "pointer-events": "none"
+    });
+    const defs = svgEl(documentRef, "defs");
+    const addGradient = (id, type, attrs, stops) => {
+      const gradient = svgEl(documentRef, type, { id, ...attrs });
+      stops.forEach(([offset, color]) => {
+        gradient.appendChild(svgEl(documentRef, "stop", { offset, "stop-color": color }));
+      });
+      defs.appendChild(gradient);
+    };
+    addGradient("xc-cc-xp-blue", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [["0%", "#67e8f9"], ["50%", "#38bdf8"], ["100%", "#2563eb"]]);
+    addGradient("xc-cc-xp-red", "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 0 }, [["0%", "#fde68a"], ["45%", "#fb923c"], ["100%", "#dc2626"]]);
+    addGradient("xc-cc-ball", "radialGradient", { cx: 0.35, cy: 0.35, r: 0.9 }, [["0%", "#64748b"], ["45%", "#334155"], ["100%", "#0f172a"]]);
+    addGradient("xc-cc-explosion", "radialGradient", {}, [["0%", "#fffbeb"], ["45%", "#fde68a"], ["80%", "#f59e0b"], ["100%", "#ea580c"]]);
+    svg.appendChild(defs);
+    const arena = svgEl(documentRef, "g", { transform: "scale(0.6)" });
+    mountFragment(documentRef, arena, "arena-background");
+    svg.appendChild(arena);
+    [[60, 24, 0.9, "xc-cc-cloud--slow"], [560, 8, 1.1, "xc-cc-cloud--fast"]].forEach(([cx, cy, scale, cls]) => {
+      const cloud = svgEl(documentRef, "g", { class: `xc-cc-cloud-layer ${cls}`, transform: `translate(${cx} ${cy}) scale(${scale})` });
+      mountFragment(documentRef, cloud, "cloud-layer");
+      svg.appendChild(cloud);
+    });
+    const castleBlue = castleArt(documentRef, "blue", 205);
+    const castleRed = castleArt(documentRef, "red", 755);
+    svg.appendChild(castleBlue.group);
+    svg.appendChild(castleRed.group);
+    const cannonBlue = cannonArt(documentRef, "blue", 205);
+    const cannonRed = cannonArt(documentRef, "red", 755);
+    svg.appendChild(cannonBlue.group);
+    svg.appendChild(cannonRed.group);
+    const debrisBlue = debrisGroup(documentRef, 205);
+    const debrisRed = debrisGroup(documentRef, 755);
+    svg.appendChild(debrisBlue);
+    svg.appendChild(debrisRed);
+    const blueXp = xpBar(documentRef, "blue", 30, 24);
+    const redXp = xpBar(documentRef, "red", 630, 24);
+    svg.appendChild(blueXp.group);
+    svg.appendChild(redXp.group);
+    svg.appendChild(rect(documentRef, 90, 54, 180, 30, { rx: 15, fill: "rgba(15,23,42,0.45)", stroke: "rgba(255,255,255,0.35)", "stroke-width": 1 }));
+    svg.appendChild(rect(documentRef, 690, 54, 180, 30, { rx: 15, fill: "rgba(15,23,42,0.45)", stroke: "rgba(255,255,255,0.35)", "stroke-width": 1 }));
+    const crestBlue = nestedSvg(documentRef, 98, 58, 22, 22, "0 0 96 96", "xc-cc-crest");
+    mountFragment(documentRef, crestBlue, "crest-blue");
+    const crestRed = nestedSvg(documentRef, 698, 58, 22, 22, "0 0 96 96", "xc-cc-crest");
+    mountFragment(documentRef, crestRed, "crest-red");
+    svg.appendChild(crestBlue);
+    svg.appendChild(crestRed);
+    svg.appendChild(textEl(documentRef, "TEAM BLAU", { x: 194, y: 76, "text-anchor": "middle", class: "xc-cc-team-label xc-cc-team-label--blue" }));
+    svg.appendChild(textEl(documentRef, "TEAM ROT", { x: 794, y: 76, "text-anchor": "middle", class: "xc-cc-team-label xc-cc-team-label--red" }));
+    const bannerPill = rect(documentRef, 270, 122, 420, 40, { rx: 20, fill: "rgba(15,23,42,0.55)" });
+    setDisplay(bannerPill, "none");
+    svg.appendChild(bannerPill);
+    const banner = textEl(documentRef, "", { x: 480, y: 152, "text-anchor": "middle", class: "xc-cc-banner" });
+    svg.appendChild(banner);
+    svg.appendChild(rect(documentRef, 270, 448, 420, 28, { rx: 14, fill: "rgba(15,23,42,0.55)" }));
+    const activeText = textEl(documentRef, "", { x: 480, y: 468, "text-anchor": "middle", class: "xc-cc-active" });
+    svg.appendChild(activeText);
+    const dartIcons = [];
+    for (let index = 0; index < 3; index += 1) {
+      const icon = nestedSvg(documentRef, 429 + index * 36, 475, 30, 30, "0 0 64 64", "xc-cc-dart-icon");
+      mountFragment(documentRef, icon, "dart-ready");
+      icon.setAttribute("data-art-key", "dart-ready");
+      svg.appendChild(icon);
+      dartIcons.push(icon);
+    }
+    svg.appendChild(rect(documentRef, 300, 506, 360, 24, { rx: 12, fill: "rgba(15,23,42,0.55)" }));
+    const statusText = textEl(documentRef, "Demo – kein Live-Spiel", { x: 480, y: 523, "text-anchor": "middle", class: "xc-cc-status" });
+    svg.appendChild(statusText);
+    const trail = [];
+    for (let index = 0; index < 6; index += 1) {
+      const ghost = svgEl(documentRef, "circle", { r: 5, fill: "#fde68a", class: "xc-cc-trail" });
+      svg.appendChild(ghost);
+      trail.push(ghost);
+    }
+    const ball = svgEl(documentRef, "circle", { r: 8, fill: "url(#xc-cc-ball)", stroke: "#fbbf24", "stroke-width": 2.5, class: "xc-cc-ball" });
+    svg.appendChild(ball);
+    const explosion = svgEl(documentRef, "g", { class: "xc-cc-explosion" });
+    const explosionInner = svgEl(documentRef, "g", { class: "xc-cc-explosion-inner" });
+    explosionInner.appendChild(svgEl(documentRef, "circle", { r: 30, fill: "none", stroke: "#fffbeb", "stroke-width": 3, class: "xc-cc-explosion-ring" }));
+    for (let index = 0; index < 12; index += 1) {
+      const angle = index / 12 * Math.PI * 2;
+      explosionInner.appendChild(svgEl(documentRef, "line", {
+        x1: Math.cos(angle) * 8,
+        y1: Math.sin(angle) * 8,
+        x2: Math.cos(angle) * 26,
+        y2: Math.sin(angle) * 26,
+        stroke: "#fde68a",
+        "stroke-width": 4,
+        "stroke-linecap": "round"
+      }));
+    }
+    const explosionCore = svgEl(documentRef, "circle", { r: 14, fill: "url(#xc-cc-explosion)", opacity: 0.9, class: "xc-cc-explosion-core" });
+    explosionInner.appendChild(explosionCore);
+    explosion.appendChild(explosionInner);
+    svg.appendChild(explosion);
+    const hitEffect = svgEl(documentRef, "g", { class: "xc-cc-effect xc-cc-effect--hit", transform: "translate(-100 -100) scale(0.8)" });
+    mountFragment(documentRef, hitEffect, "hit-effect");
+    setDisplay(hitEffect, "none");
+    svg.appendChild(hitEffect);
+    const sparkEffect = svgEl(documentRef, "g", { class: "xc-cc-effect xc-cc-effect--spark", transform: "translate(-100 -100) scale(1)" });
+    mountFragment(documentRef, sparkEffect, "spark-burst");
+    setDisplay(sparkEffect, "none");
+    svg.appendChild(sparkEffect);
+    const damageNumber = textEl(documentRef, "", { x: -100, y: -100, "text-anchor": "middle", class: "xc-cc-damage-number" });
+    setDisplay(damageNumber, "none");
+    svg.appendChild(damageNumber);
+    const crown = nestedSvg(documentRef, 175, 190, 60, 50, "0 0 120 100", "xc-cc-outcome");
+    mountFragment(documentRef, crown, "victory-crown");
+    setDisplay(crown, "none");
+    svg.appendChild(crown);
+    const defeat = nestedSvg(documentRef, 730, 190, 50, 50, "0 0 100 100", "xc-cc-outcome");
+    mountFragment(documentRef, defeat, "defeat-emblem");
+    setDisplay(defeat, "none");
+    svg.appendChild(defeat);
+    const sceneWrap = documentRef.createElement("div");
+    sceneWrap.className = "xc-cc-scene-wrap";
+    sceneWrap.appendChild(svg);
+    root.appendChild(sceneWrap);
+    const confetti = documentRef.createElement("div");
+    confetti.className = "xc-cc-confetti";
+    confetti.setAttribute("aria-hidden", "true");
+    sceneWrap.appendChild(confetti);
+    return {
+      documentRef,
+      root,
+      elements: {
+        blueXpFill: blueXp.fill,
+        blueXpLabel: blueXp.label,
+        redXpFill: redXp.fill,
+        redXpLabel: redXp.label,
+        banner,
+        bannerPill,
+        statusText,
+        activeText,
+        dartIcons,
+        scene: svg,
+        trail,
+        ball,
+        explosion,
+        explosionInner,
+        explosionCore,
+        hitEffect,
+        sparkEffect,
+        damageNumber,
+        crown,
+        defeat,
+        confetti,
+        castleBlue: castleBlue.group,
+        castleBlueArt: castleBlue.art,
+        castleRed: castleRed.group,
+        castleRedArt: castleRed.art,
+        debrisBlue,
+        debrisRed,
+        cannonBlue: cannonBlue.group,
+        cannonRed: cannonRed.group,
+        recoilBlue: cannonBlue.recoil,
+        recoilRed: cannonRed.recoil,
+        barrelBlue: cannonBlue.barrel,
+        barrelRed: cannonRed.barrel,
+        smokeBlue: cannonBlue.smoke,
+        smokeRed: cannonRed.smoke
+      },
+      lastStages: {}
+    };
+  }
+  function setDisplay(node, display) {
+    if (!node) {
+      return;
+    }
+    if (node.style && typeof node.style.setProperty === "function") {
+      node.style.setProperty("display", display);
+    } else if (node.style && typeof node.style === "object") {
+      node.style.display = display;
+    } else {
+      node.setAttribute("style", `display:${display}`);
+    }
+  }
+  function setText(node, value) {
+    if (node && node.textContent !== String(value)) {
+      node.textContent = String(value);
+    }
+  }
+  var barrelAngles = /* @__PURE__ */ new WeakMap();
+  function barrelTransform(target) {
+    return `translate(${BARREL_PIVOT[0]} ${BARREL_PIVOT[1]}) rotate(${target}) translate(${-BARREL_PIVOT[0]} ${-BARREL_PIVOT[1]})`;
+  }
+  function setBarrelAngle(barrel, target, reducedMotion) {
+    if (!barrel) {
+      return;
+    }
+    const from = barrelAngles.get(barrel) ?? BARREL_RAISED;
+    if (from === target || reducedMotion || typeof requestAnimationFrame !== "function") {
+      barrelAngles.set(barrel, target);
+      barrel.setAttribute("transform", barrelTransform(target));
+      return;
+    }
+    const generation = (barrel.__ccBarrelGeneration || 0) + 1;
+    barrel.__ccBarrelGeneration = generation;
+    const durationMs = 450;
+    const startedAt = typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
+    const tick = (timestamp) => {
+      if (barrel.__ccBarrelGeneration !== generation) {
+        return;
+      }
+      const now = Number.isFinite(timestamp) ? timestamp : typeof performance !== "undefined" ? performance.now() : 0;
+      const progress = Math.max(0, Math.min(1, (now - startedAt) / durationMs));
+      const c1 = 1.4;
+      const c3 = c1 + 1;
+      const eased = 1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2);
+      barrel.setAttribute("transform", barrelTransform(from + (target - from) * eased));
+      if (progress < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        barrelAngles.set(barrel, target);
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+  function restartClass(node, className) {
+    if (!node?.classList) {
+      return;
+    }
+    node.classList.remove(className);
+    void node.getBoundingClientRect?.();
+    node.classList.add(className);
+  }
+  function clearConfetti(container) {
+    if (!container) {
+      return;
+    }
+    [...container.children || []].forEach((child) => child.remove?.());
+  }
+  function renderConfetti(overlay, winner) {
+    const container = overlay.elements?.confetti;
+    if (!winner || container.children?.length > 0) {
+      return;
+    }
+    const documentRef = overlay.documentRef;
+    if (!documentRef) {
+      return;
+    }
+    createConfettiPieces(28).forEach((piece) => {
+      const node = documentRef.createElement("i");
+      node.className = "xc-cc-confetti-piece";
+      node.style.setProperty?.("left", `${piece.leftPercent}%`);
+      node.style.setProperty?.("width", `${piece.widthPx}px`);
+      node.style.setProperty?.("height", `${piece.heightPx}px`);
+      node.style.setProperty?.("background-color", piece.color);
+      node.style.setProperty?.("animation-delay", `${piece.delayMs}ms`);
+      node.style.setProperty?.("animation-duration", `${piece.durationMs}ms`);
+      node.style.setProperty?.("transform", `rotate(${piece.rotationDeg}deg)`);
+      container.appendChild(node);
+    });
+  }
+  function removeShake(elements) {
+    ["xc-cc-scene--shake", "xc-cc-scene--shake-light", "xc-cc-scene--shake-strong"].forEach((cls) => elements.scene?.classList?.remove(cls));
+    [elements.castleBlueArt, elements.castleRedArt].forEach((art) => art?.classList?.remove("xc-cc-castle--hit"));
+  }
+  function setDartIcon(overlay, icon, key) {
+    if (!icon || icon.getAttribute?.("data-art-key") === key) {
+      return;
+    }
+    icon.setAttribute("data-art-key", key);
+    clearChildren(icon);
+    mountFragment(overlay.documentRef, icon, key);
+  }
+  function renderOverlay(overlay, view = {}) {
+    if (!overlay?.elements) {
+      return;
+    }
+    const { elements } = overlay;
+    const state = view.state;
+    if (!state) {
+      setText(elements.banner, "");
+      setDisplay(elements.bannerPill, "none");
+      setText(elements.activeText, "");
+      setText(elements.statusText, "Demo – kein Live-Spiel");
+      elements.dartIcons?.forEach((icon) => setDartIcon(overlay, icon, "dart-ready"));
+      if (elements.ball) setDisplay(elements.ball, "none");
+      if (elements.explosion) setDisplay(elements.explosion, "none");
+      elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
+      elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+      setDisplay(elements.hitEffect, "none");
+      setDisplay(elements.sparkEffect, "none");
+      setDisplay(elements.damageNumber, "none");
+      setDisplay(elements.crown, "none");
+      setDisplay(elements.defeat, "none");
+      setDisplay(elements.debrisBlue, "none");
+      setDisplay(elements.debrisRed, "none");
+      removeShake(elements);
+      elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
+      elements.blueXpFill?.classList?.remove("xc-cc-xp--flash", "xc-cc-xp--critical");
+      elements.redXpFill?.classList?.remove("xc-cc-xp--flash", "xc-cc-xp--critical");
+      overlay.lastRenderedState = null;
+      overlay.lastStages = {};
+      clearConfetti(elements.confetti);
+      return;
+    }
+    const reducedMotion = Boolean(view.reducedMotion);
+    const stateChanged = overlay.lastRenderedState !== state;
+    if (stateChanged) {
+      const updateXp = (team, fill, label) => {
+        const teamState = state.teams?.[team];
+        if (!teamState) return;
+        const fraction = teamState.maxXp > 0 ? Math.max(0, Math.min(1, teamState.xp / teamState.maxXp)) : 0;
+        fill.setAttribute("width", String(290 * fraction));
+        setText(label, `${teamState.xp} / ${teamState.maxXp} XP`);
+        fill.classList?.toggle("xc-cc-xp--critical", castleStage(fraction) === "critical");
+        const castle = team === "blue" ? elements.castleBlue : elements.castleRed;
+        const castleArtHolder = team === "blue" ? elements.castleBlueArt : elements.castleRedArt;
+        const stage = castleStage(fraction);
+        const previous = overlay.lastStages?.[team];
+        if (previous !== stage) {
+          overlay.lastStages = { ...overlay.lastStages || {}, [team]: stage };
+          if (castleArtHolder) {
+            clearChildren(castleArtHolder);
+            mountFragment(overlay.documentRef, castleArtHolder, `castle-${team}-${stage}`);
+          }
+          const worsened = previous !== void 0 && STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(previous);
+          if (worsened && !reducedMotion) {
+            const debris = team === "blue" ? elements.debrisBlue : elements.debrisRed;
+            setDisplay(debris, "inline");
+            restartClass(castle, "xc-cc-castle--stage-change");
+          }
+        }
+      };
+      updateXp("blue", elements.blueXpFill, elements.blueXpLabel);
+      updateXp("red", elements.redXpFill, elements.redXpLabel);
+      const visit = state.currentVisit;
+      elements.dartIcons?.forEach((icon, index) => {
+        const dart = visit?.darts?.[index];
+        const key = dart === void 0 ? "dart-ready" : dart === 0 ? "dart-miss" : "dart-used";
+        setDartIcon(overlay, icon, key);
+      });
+      const activeTeamForCannon = visit?.team || state.activeTeam;
+      elements.cannonBlue?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "blue");
+      elements.cannonRed?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "red");
+      setBarrelAngle(elements.barrelBlue, activeTeamForCannon === "blue" ? BARREL_RAISED : BARREL_LOWERED, reducedMotion);
+      setBarrelAngle(elements.barrelRed, activeTeamForCannon === "red" ? BARREL_RAISED : BARREL_LOWERED, reducedMotion);
+      if (state.phase === "finished" && state.winner) {
+        setText(elements.banner, state.winner === "blue" ? "🏆 TEAM BLAU GEWINNT!" : "🏆 TEAM ROT GEWINNT!");
+        setText(elements.activeText, "");
+        setText(elements.statusText, "Spiel beendet – Reset für eine neue Partie");
+        elements.banner.classList?.remove("xc-cc-banner--hit");
+        elements.banner.classList?.toggle("xc-cc-banner--win", !reducedMotion);
+        setDisplay(elements.crown, state.winner === "blue" ? "inline" : "none");
+        setDisplay(elements.defeat, state.winner === "blue" ? "inline" : "none");
+        if (!reducedMotion) {
+          renderConfetti(overlay, state.winner);
+        } else {
+          clearConfetti(elements.confetti);
+        }
+      } else {
+        setDisplay(elements.crown, "none");
+        setDisplay(elements.defeat, "none");
+        if (visit) {
+          const player = state.players?.find((entry) => entry.id === visit.playerId);
+          setText(elements.activeText, `${player?.name ?? visit.playerId} · Team ${visit.team === "blue" ? "Blau" : "Rot"} · Dart ${visit.darts.length + 1} von ${state.dartsPerVisit}`);
+          const lastDart = visit.darts.at(-1);
+          setText(elements.banner, view.explosion ? `TREFFER · ${view.explosion.score}` : lastDart === 0 ? "0 · Kein Treffer" : "");
+          setText(elements.statusText, "Demo – kein Live-Spiel · Wurf läuft");
+          elements.banner.classList?.remove("xc-cc-banner--win");
+          elements.banner.classList?.toggle("xc-cc-banner--hit", Boolean(view.explosion) && !reducedMotion);
+          clearConfetti(elements.confetti);
+        } else {
+          setText(elements.banner, "");
+          if (state.phase === "lobby") {
+            setText(elements.activeText, "Ziel: Gegner-XP auf 0 · Dartwert = Schaden");
+          } else {
+            const nextTeam = state.activeTeam || "blue";
+            const nextTeamState = state.teams?.[nextTeam];
+            const nextPlayerId = nextTeamState?.playerIds?.[nextTeamState.nextPlayerIndex];
+            const nextPlayer = state.players?.find((entry) => entry.id === nextPlayerId);
+            setText(elements.activeText, `Nächster Wurf: Team ${nextTeam === "blue" ? "Blau" : "Rot"}${nextPlayer ? ` · ${nextPlayer.name}` : ""}`);
+          }
+          const anyCritical = ["blue", "red"].some((team) => overlay.lastStages?.[team] === "critical");
+          setText(elements.statusText, anyCritical ? "⚠ Burg kritisch!" : "Demo – kein Live-Spiel");
+          elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
+          clearConfetti(elements.confetti);
+        }
+      }
+      overlay.lastRenderedState = state;
+    }
+    if (state && state.phase !== "finished" && state.currentVisit) {
+      if (view.explosion) {
+        const bigHit = view.explosion.score >= 50;
+        setText(elements.banner, bigHit ? `★ BIG HIT · ${view.explosion.score}! ★` : `TREFFER · ${view.explosion.score}`);
+      } else if (view.flight) {
+        setText(elements.banner, "");
+      }
+    } else if (state && state.phase !== "finished") {
+      setText(elements.banner, "");
+    }
+    if (view.notice) {
+      setText(elements.statusText, view.notice);
+    }
+    setDisplay(elements.bannerPill, elements.banner?.textContent ? "inline" : "none");
+    if (view.flight?.position) {
+      const flightKey = `${view.flight.visitId}:${view.flight.dartIndex}:${view.flight.team}`;
+      if (flightKey !== overlay.lastFlightKey) {
+        overlay.lastFlightKey = flightKey;
+        if (Number.isFinite(view.flight.progress) && view.flight.progress < 0.1) {
+          const recoil = view.flight.team === "blue" ? elements.recoilBlue : elements.recoilRed;
+          const smoke = view.flight.team === "blue" ? elements.smokeBlue : elements.smokeRed;
+          if (!reducedMotion) {
+            restartClass(recoil, "xc-cc-cannon--recoil");
+            setDisplay(smoke, "inline");
+            restartClass(smoke, "xc-cc-smoke--puff");
+          }
+        }
+      }
+      setDisplay(elements.ball, "inline");
+      elements.ball.setAttribute("cx", String(view.flight.position.x));
+      elements.ball.setAttribute("cy", String(view.flight.position.y));
+      elements.ball.setAttribute("r", String(6 + view.flight.score * 0.14));
+      if (!reducedMotion && Number.isFinite(view.flight.progress) && view.flight.from && view.flight.to) {
+        elements.trail?.forEach((ghost, index) => {
+          const ghostProgress = Math.max(0, view.flight.progress - (index + 1) * 0.045);
+          if (ghostProgress <= 0) {
+            setDisplay(ghost, "none");
+            return;
+          }
+          const ghostPosition = ballPositionAt(view.flight.from, view.flight.to, ghostProgress, view.flight.lift ?? 120);
+          setDisplay(ghost, "inline");
+          ghost.setAttribute("cx", String(ghostPosition.x));
+          ghost.setAttribute("cy", String(ghostPosition.y));
+          ghost.setAttribute("r", String(Math.max(2, 5 - index * 0.55)));
+          ghost.setAttribute("opacity", String(Math.max(0.08, 0.42 - index * 0.07)));
+        });
+      } else {
+        elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+      }
+    } else {
+      setDisplay(elements.ball, "none");
+      elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+    }
+    if (view.explosion) {
+      const position = ballPositionAt(view.explosion.from, view.explosion.to, 1, view.explosion.lift);
+      setDisplay(elements.explosion, "inline");
+      elements.explosion.setAttribute("transform", `translate(${position.x} ${position.y})`);
+      elements.explosion.setAttribute("data-score", String(view.explosion.score ?? ""));
+      if (elements.explosionCore) {
+        elements.explosionCore.setAttribute("r", String(explosionRadiusForScore(view.explosion.score)));
+      }
+      const tier = view.explosion.score >= 40 ? "large" : view.explosion.score >= 20 ? "medium" : "small";
+      const effectScale = tier === "large" ? 1.3 : tier === "medium" ? 1 : 0.75;
+      const placeEffect = (node, key, scale) => {
+        if (!node) return;
+        node.setAttribute("transform", `translate(${position.x - 80 * scale} ${position.y - 80 * scale}) scale(${scale})`);
+        setDisplay(node, "inline");
+        if (!reducedMotion) {
+          restartClass(node, key);
+        }
+      };
+      placeEffect(elements.hitEffect, "xc-cc-effect--pop", effectScale);
+      if (tier !== "small") {
+        placeEffect(elements.sparkEffect, "xc-cc-effect--pop", effectScale);
+      } else {
+        setDisplay(elements.sparkEffect, "none");
+      }
+      setDisplay(elements.damageNumber, "inline");
+      elements.damageNumber.setAttribute("x", String(position.x));
+      elements.damageNumber.setAttribute("y", String(position.y - 28));
+      setText(elements.damageNumber, `-${view.explosion.score}`);
+      elements.damageNumber.classList?.remove("xc-cc-damage--small", "xc-cc-damage--medium", "xc-cc-damage--large", "xc-cc-damage--float");
+      elements.damageNumber.classList?.add(`xc-cc-damage--${tier}`);
+      if (!reducedMotion) {
+        restartClass(elements.damageNumber, "xc-cc-damage--float");
+      }
+      if (!reducedMotion) {
+        restartClass(elements.explosionInner, "xc-cc-explosion--active");
+        const shakeClass = shakeClassForScore(view.explosion.score);
+        removeShake(elements);
+        if (shakeClass) {
+          elements.scene?.classList?.add(shakeClass);
+        }
+        const targetCastleArt = view.explosion.team === "blue" ? elements.castleRedArt : elements.castleBlueArt;
+        restartClass(targetCastleArt, "xc-cc-castle--hit");
+        const targetFill = view.explosion.team === "blue" ? elements.redXpFill : elements.blueXpFill;
+        targetFill?.classList?.add("xc-cc-xp--flash");
+      } else {
+        elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
+        removeShake(elements);
+        elements.blueXpFill?.classList?.remove("xc-cc-xp--flash");
+        elements.redXpFill?.classList?.remove("xc-cc-xp--flash");
+      }
+    } else {
+      elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
+      setDisplay(elements.explosion, "none");
+      setDisplay(elements.hitEffect, "none");
+      setDisplay(elements.sparkEffect, "none");
+      setDisplay(elements.damageNumber, "none");
+      removeShake(elements);
+      elements.blueXpFill?.classList?.remove("xc-cc-xp--flash");
+      elements.redXpFill?.classList?.remove("xc-cc-xp--flash");
+    }
+  }
+
+  // src/features/cannon-clash/index.js
+  var CONFIG_KEY6 = "cannonClash";
+  var QUICK_SCORES = [0, 20, 25, 40, 50, 60];
+  var mountedDocuments = /* @__PURE__ */ new WeakSet();
+  function createButton(documentRef, label, onClick, className = "", signal) {
+    const button = documentRef.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    if (className) {
+      button.className = className;
+    }
+    button.addEventListener("click", onClick, signal ? { signal } : void 0);
+    return button;
+  }
+  function readInputScore(scoreInput) {
+    if (String(scoreInput.value ?? "").trim() === "") {
+      return null;
+    }
+    const score = Number(scoreInput.value);
+    return Number.isInteger(score) ? score : null;
+  }
+  function liveTextFor(view) {
+    const state = view.state;
+    if (!state) {
+      return "";
+    }
+    if (state.phase === "finished" && state.winner) {
+      return `Spiel beendet. Team ${state.winner === "blue" ? "Blau" : "Rot"} gewinnt.`;
+    }
+    if (view.notice) {
+      return view.notice;
+    }
+    if (state.currentVisit) {
+      const player = state.players?.find((entry) => entry.id === state.currentVisit.playerId);
+      return `${player?.name ?? state.currentVisit.playerId}, Team ${state.currentVisit.team === "blue" ? "Blau" : "Rot"}, Dart ${state.currentVisit.darts.length + 1} von ${state.dartsPerVisit}. Blau: ${state.teams.blue.xp} XP, Rot: ${state.teams.red.xp} XP.`;
+    }
+    return `Nächster Wurf: Team ${state.activeTeam === "blue" ? "Blau" : "Rot"}.`;
+  }
+  function initializeCannonClash(context = {}) {
+    const documentRef = context.documentRef || (typeof document !== "undefined" ? document : null);
+    const windowRef = context.windowRef || (globalThis.window !== void 0 ? globalThis.window : null);
+    const domGuards = context.domGuards;
+    const config = context.config;
+    if (!documentRef || !domGuards || !documentRef.body) {
+      return () => {
+      };
+    }
+    const featureConfig = config && typeof config.getFeatureConfig === "function" ? config.getFeatureConfig(CONFIG_KEY6) : null;
+    if (!featureConfig || featureConfig.enabled !== true) {
+      return () => {
+      };
+    }
+    if (mountedDocuments.has(documentRef)) {
+      return () => {
+      };
+    }
+    mountedDocuments.add(documentRef);
+    const abortController = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const signal = abortController?.signal;
+    domGuards.ensureStyle(STYLE_ID20, buildStyleText16());
+    const overlay = buildCannonClashOverlay(documentRef);
+    documentRef.body.appendChild(overlay.root);
+    const panel = documentRef.createElement("div");
+    panel.className = "xc-cc-panel";
+    const note = documentRef.createElement("p");
+    note.className = "xc-cc-demo-note";
+    note.textContent = "Cannon Clash · Demo – kein Live-Spiel";
+    panel.appendChild(note);
+    const hint = documentRef.createElement("p");
+    hint.className = "xc-cc-panel-hint";
+    hint.innerHTML = "<strong>1)</strong> Wurf starten &nbsp;→&nbsp; <strong>2)</strong> Dart werfen &nbsp;·&nbsp; Blau: Alice, Cara · Rot: Ben, Dan (Demo-Zuordnung)";
+    panel.appendChild(hint);
+    const live = documentRef.createElement("p");
+    live.className = "xc-cc-live";
+    live.setAttribute("aria-live", "polite");
+    live.setAttribute("role", "status");
+    panel.appendChild(live);
+    const scoreInput = documentRef.createElement("input");
+    scoreInput.type = "number";
+    scoreInput.min = "0";
+    scoreInput.max = "60";
+    scoreInput.value = "20";
+    scoreInput.setAttribute("aria-label", "Dartwert");
+    const motionQuery = typeof windowRef?.matchMedia === "function" ? windowRef.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    const controller = createCannonClashController({
+      requestFrame: windowRef?.requestAnimationFrame?.bind(windowRef) || globalThis.requestAnimationFrame?.bind(globalThis),
+      cancelFrame: windowRef?.cancelAnimationFrame?.bind(windowRef) || globalThis.cancelAnimationFrame?.bind(globalThis),
+      reducedMotion: () => Boolean(motionQuery?.matches),
+      onRender: (view) => {
+        renderOverlay(overlay, view);
+        live.textContent = liveTextFor(view);
+      }
+    });
+    const newGameButton = createButton(documentRef, "Neues Spiel", () => {
+      controller.startDemo();
+      updatePanel();
+    }, "", signal);
+    const startVisitButton = createButton(documentRef, "Wurf starten", () => {
+      controller.startVisit();
+      updatePanel();
+    }, "xc-cc-primary", signal);
+    const throwButton = createButton(documentRef, "Dart werfen", () => {
+      const score = readInputScore(scoreInput);
+      if (score !== null) {
+        controller.applyScore(score);
+        updatePanel();
+      }
+    }, "xc-cc-primary", signal);
+    const quickButtons = QUICK_SCORES.map((score) => createButton(documentRef, String(score), () => {
+      scoreInput.value = String(score);
+      controller.applyScore(score);
+      updatePanel();
+    }, "xc-cc-quick", signal));
+    const correctionButton = createButton(documentRef, "Korrektur", () => {
+      const score = readInputScore(scoreInput);
+      if (score !== null) {
+        controller.replaceLastDart(score);
+        updatePanel();
+      }
+    }, "", signal);
+    const takeOutButton = createButton(documentRef, "Take-Out", () => {
+      controller.endVisit();
+      updatePanel();
+    }, "", signal);
+    panel.appendChild(newGameButton);
+    panel.appendChild(startVisitButton);
+    panel.appendChild(scoreInput);
+    panel.appendChild(throwButton);
+    quickButtons.forEach((button) => panel.appendChild(button));
+    panel.appendChild(correctionButton);
+    panel.appendChild(takeOutButton);
+    overlay.root.appendChild(panel);
+    function updatePanel() {
+      const state = controller.getState();
+      const inVisit = Boolean(state?.currentVisit);
+      const dartCount = state?.currentVisit?.darts.length ?? 0;
+      startVisitButton.disabled = inVisit;
+      scoreInput.disabled = !inVisit;
+      throwButton.disabled = !inVisit;
+      quickButtons.forEach((button) => {
+        button.disabled = !inVisit;
+      });
+      correctionButton.disabled = dartCount === 0;
+      takeOutButton.disabled = dartCount === 0;
+    }
+    controller.startDemo();
+    updatePanel();
+    return () => {
+      abortController?.abort();
+      controller.cancelAll();
+      overlay.root.remove?.();
+      domGuards.removeNodeById?.(STYLE_ID20);
+      mountedDocuments.delete(documentRef);
+    };
+  }
+  var mountCannonClash = initializeCannonClash;
+
   // src/features/feature-metadata.js
   function normalizeFeatureKey(value) {
     return String(value || "").trim();
@@ -45087,7 +46852,8 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     "theme-global-presets": () => () => {
     },
     "bot-board-style": mountBotBoardStyle,
-    "turn-dart-display": mountTurnDartDisplay
+    "turn-dart-display": mountTurnDartDisplay,
+    "cannon-clash": mountCannonClash
   });
   var featureActions = Object.freeze({
     "x01-bust-active-player-highlight": runX01BustActivePlayerHighlightAction,
@@ -46277,7 +48043,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.4";
+  var API_VERSION = "3.7.5";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
@@ -47118,6 +48884,12 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       "Cricket / Tactics",
       "Tabelle mit Layout und Statuseffekten sowie Board-Zielmarkierungen für Cricket und Tactics.",
       ["cricket-layout", "cricket-target-highlighter", "cricket-grid-status-effects"]
+    ),
+    sectionDefinition(
+      "party-games",
+      "Party-Spiele",
+      "Party-Spiel-Demos mit eigener Spielfläche, etwa Cannon Clash.",
+      ["cannon-clash"]
     )
   ]);
   var sectionFeatureOrder = new Map(
@@ -48174,6 +49946,13 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
         ),
         debug: DEBUG_FIELD
       }
+    }),
+    "cannon-clash": featureCopy({
+      cardDescription: "Spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
+      visibleDescription: "Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.",
+      visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Die Demo ist kein Live-Spiel.",
+      usefulWhen: "Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.",
+      fields: { debug: DEBUG_FIELD }
     })
   });
   var THEME_BACKGROUND_DISPLAY_OPTION_COPY = deepFreeze2({
@@ -50674,6 +52453,12 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
           { value: "permanent", label: "Permanent" }
         ])
       ]
+    }),
+    animationDescriptorEntry({
+      featureKey: "cannon-clash",
+      readmeAnchor: "cannon-clash-demo",
+      description: "Zeigt eine spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
+      fields: []
     })
   ]);
   var xconfigDescriptorOrder = buildFeatureIndex(
@@ -51366,9 +53151,9 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     if (isVisibleElement(node)) {
       score += 20;
     }
-    const rect = node.getBoundingClientRect?.();
-    const width = Number(rect?.width || 0);
-    const height = Number(rect?.height || 0);
+    const rect2 = node.getBoundingClientRect?.();
+    const width = Number(rect2?.width || 0);
+    const height = Number(rect2?.height || 0);
     score += Math.min(width, 2e3) / 10;
     score += Math.min(height, 2e3) / 20;
     return score;
@@ -60037,7 +61822,7 @@ ${buildModernSizeStyle(`#${PANEL_HOST_ID} .ad-xconfig-x01-remaining-score-bar-pr
   var MENU_LABEL2 = "xConfig";
   var MENU_ITEM_ID2 = "ad-xconfig-menu-item";
   var PANEL_HOST_ID2 = "ad-xconfig-panel-host";
-  var STYLE_ID20 = "ad-xconfig-shell-style";
+  var STYLE_ID21 = "ad-xconfig-shell-style";
   var PREVIEW_FONTS_STYLE_ID = "ad-xconfig-preview-fonts-style";
   var SPECIAL_HIT_HIGHLIGHTS_PREVIEW_STYLE_ID = "ad-xconfig-special-hit-highlights-preview-style";
   var ROOT_OBSERVER_KEY = "xconfig-shell:root-observer";
@@ -60394,7 +62179,7 @@ ${buildModernSizeStyle(`#${PANEL_HOST_ID} .ad-xconfig-x01-remaining-score-bar-pr
     }
     function queueSync() {
       queueWindowSync(state, windowRef, () => {
-        domGuards.ensureStyle(STYLE_ID20, styleText);
+        domGuards.ensureStyle(STYLE_ID21, styleText);
         autodartsDartDesignerController?.sync();
         if (isConfigRoute()) {
           const typographyFeature = getFeatures().find(
@@ -60430,7 +62215,7 @@ ${buildModernSizeStyle(`#${PANEL_HOST_ID} .ad-xconfig-x01-remaining-score-bar-pr
       ids: [
         MENU_ITEM_ID2,
         PANEL_HOST_ID2,
-        STYLE_ID20,
+        STYLE_ID21,
         PREVIEW_FONTS_STYLE_ID,
         SPECIAL_HIT_HIGHLIGHTS_PREVIEW_STYLE_ID,
         ELECTRIC_FILTER_DEFS_NODE_ID,
@@ -60684,7 +62469,7 @@ ${buildModernSizeStyle(`#${PANEL_HOST_ID} .ad-xconfig-x01-remaining-score-bar-pr
         SPECIAL_HIT_HIGHLIGHTS_PREVIEW_STYLE_ID,
         AUTODARTS_DART_DESIGNER_PANEL_ID
       ],
-      styleId: STYLE_ID20,
+      styleId: STYLE_ID21,
       styleText,
       windowRef
     });
