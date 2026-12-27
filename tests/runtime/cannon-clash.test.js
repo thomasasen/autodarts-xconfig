@@ -675,19 +675,19 @@ test("mounted demo shows the lobby first and the HUD after starting a battle", (
   assert.ok(live);
   assert.equal(live.getAttribute("aria-live"), "polite");
   assert.equal(findButton(root, "Next").disabled, false);
-  assert.equal(findButton(root, "Take-Out").disabled, true);
-  assert.equal(findButton(root, "Correct dart").disabled, true);
+  assert.equal(findButton(root, "Take-Out"), null);
+  assert.equal(findButton(root, "Correct dart"), null);
+  assert.ok(findButton(root, "Beenden"));
   assert.match(collectText(root), /360 \/ 360 XP/);
   assert.match(collectText(root), /Demo – kein Live-Spiel/);
   findButton(root, "Next").click();
-  assert.equal(findButton(root, "Next").disabled, true);
+  assert.equal(findButton(root, "Next").disabled, false);
   assert.match(live.textContent, /Alice, Dart 1 von 3/);
   const slots = [...root.querySelectorAll?.(".xc-cc-hud-slot") ?? []];
   if (slots.length === 3) {
     assert.equal(slots[0].disabled, false);
     slots[0].click();
-    assert.equal(findButton(root, "Take-Out").disabled, false);
-    assert.equal(findButton(root, "Correct dart").disabled, false);
+    assert.equal(slots[0].disabled, false);
   }
   cleanup();
 });
@@ -700,8 +700,7 @@ test("correct-dart popover picks a value from the attainable grid", () => {
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
-  assert.equal(findButton(root, "Correct dart").disabled, false);
-  findButton(root, "Correct dart").click();
+  slot.click();
   const popover = root.querySelectorAll(".xc-cc-correction")[0];
   assert.ok(popover);
   assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
@@ -725,7 +724,7 @@ test("correct-dart popover shows the board-field neighbours around the current d
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
-  findButton(root, "Correct dart").click();
+  slot.click();
   const popover = root.querySelectorAll(".xc-cc-correction")[0];
   assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
   const cells = [...popover.querySelectorAll(".xc-cc-correction__cell")];
@@ -746,6 +745,27 @@ test("correct-dart popover shows the board-field neighbours around the current d
   cleanup();
 });
 
+test("clicking outside the correction popover closes it", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
+  slot.click();
+  slot.click();
+  const popover = root.querySelectorAll(".xc-cc-correction")[0];
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
+  assert.equal(slot.classList.contains("xc-cc-hud-slot--correcting"), true);
+  // A press inside the popover keeps it open.
+  documentRef.dispatchEvent(new FakeEvent("mousedown", { target: popover }));
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), false);
+  // A press outside the popover (e.g. on the scene) closes it.
+  documentRef.dispatchEvent(new FakeEvent("mousedown", { target: root }));
+  assert.equal(popover.classList.contains("xc-cc-correction--hidden"), true);
+  assert.equal(slot.classList.contains("xc-cc-hud-slot--correcting"), false);
+  cleanup();
+});
+
 test("correct-dart popover accepts a free two-digit value and rejects invalid ones", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
@@ -754,7 +774,7 @@ test("correct-dart popover accepts a free two-digit value and rejects invalid on
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
-  findButton(root, "Correct dart").click();
+  slot.click();
   const popover = root.querySelectorAll(".xc-cc-correction")[0];
   const input = popover.querySelectorAll(".xc-cc-correction__input")[0];
   assert.ok(input);
@@ -805,17 +825,96 @@ test("controller reset restores XP with the same teams and correct-dart steps", 
   assert.deepEqual(controller.getState().teams.red.playerIds, ["p2", "p4"]);
 });
 
-test("mounted Reset restores full XP and Main menu hides the overlay", () => {
+test("controller undo deletes the last dart, including a visit-ending third dart", () => {
+  const controller = createCannonClashController({ reducedMotion: true, onRender: () => {} });
+  controller.startDemo();
+  controller.startVisit();
+  controller.applyScore(20);
+  controller.applyScore(30);
+  assert.equal(controller.getState().teams.red.xp, 670);
+  assert.equal(controller.canUndo(), true);
+  controller.undo();
+  assert.deepEqual(controller.getState().currentVisit.darts, [20]);
+  assert.equal(controller.getState().teams.red.xp, 700);
+  controller.applyScore(30);
+  controller.applyScore(10);
+  assert.equal(controller.getState().currentVisit, null);
+  controller.undo();
+  assert.deepEqual(controller.getState().currentVisit.darts, [20, 30]);
+  assert.equal(controller.getState().teams.red.xp, 670);
+  // startVisit is a no-op while the visit is open; undo stays available.
+  controller.startVisit();
+  assert.equal(controller.canUndo(), true);
+  controller.undo();
+  assert.deepEqual(controller.getState().currentVisit.darts, [20]);
+  controller.undo();
+  assert.deepEqual(controller.getState().currentVisit.darts, []);
+  assert.equal(controller.canUndo(), false);
+  const before = controller.getState();
+  assert.equal(controller.undo().state, before);
+});
+
+test("mounted Rückgängig deletes the last dart and enables/disables correctly", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  assert.equal(findButton(root, "Rückgängig").disabled, true);
+  findButton(root, "Next").click();
+  const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
+  slot.click();
+  assert.equal(findButton(root, "Rückgängig").disabled, false);
+  findButton(root, "Rückgängig").click();
+  assert.equal(slot.textContent, "—");
+  assert.match(collectText(root), /360 \/ 360 XP/);
+  assert.equal(findButton(root, "Rückgängig").disabled, true);
+  cleanup();
+});
+
+test("controller nextTurn ends a set early with a take-out announcement", () => {
+  const renders = [];
+  const controller = createCannonClashController({ reducedMotion: true, onRender: (view) => renders.push(view) });
+  controller.startDemo();
+  controller.nextTurn();
+  assert.equal(controller.getState().currentVisit.playerId, "p1");
+  controller.applyScore(20);
+  controller.nextTurn();
+  assert.equal(controller.getState().currentVisit.playerId, "p2");
+  assert.deepEqual(controller.getState().currentVisit.darts, []);
+  assert.match(renders.at(-1).announcement ?? "", /TAKE-OUT · Nächster: Ben/);
+  assert.equal(controller.getState().teams.red.xp, 700);
+});
+
+test("mounted Next ends the current set and Beenden returns to the lobby", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   findButton(root, "Start battle").click();
   findButton(root, "Next").click();
-  root.querySelectorAll(".xc-cc-hud-slot")[0].click();
-  findButton(root, "Reset").click();
-  assert.match(collectText(root), /360 \/ 360 XP/);
+  const slots = root.querySelectorAll(".xc-cc-hud-slot");
+  slots[0].click();
   assert.equal(findButton(root, "Next").disabled, false);
-  findButton(root, "Main menu").click();
-  assert.equal(root.classList.contains("xc-cc-hidden"), true);
+  findButton(root, "Next").click();
+  assert.match(collectText(root), /TAKE-OUT · Nächster: Ben/);
+  assert.equal(root.querySelectorAll(".xc-cc-hud-slot")[0].textContent, "—");
+  assert.match(collectText(root), /▶ Ben/);
+  findButton(root, "Beenden").click();
+  assert.equal(root.querySelectorAll(".xc-cc-confirm")[0].classList.contains("xc-cc-confirm--hidden"), false);
+  assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), true);
+  findButton(root, "Ja, beenden").click();
+  assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), false);
+  assert.match(collectText(root), /360 \/ 360 XP/);
+  cleanup();
+});
+
+test("Beenden asks for confirmation and Abbrechen keeps the battle", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  assert.equal(findButton(root, "Reset"), null);
+  findButton(root, "Beenden").click();
+  assert.equal(root.querySelectorAll(".xc-cc-confirm")[0].classList.contains("xc-cc-confirm--hidden"), false);
+  findButton(root, "Abbrechen").click();
+  assert.equal(root.querySelectorAll(".xc-cc-confirm")[0].classList.contains("xc-cc-confirm--hidden"), true);
+  assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), true);
   cleanup();
 });
 

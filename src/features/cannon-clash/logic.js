@@ -276,6 +276,10 @@ export function createCannonClashController({
   domain = cannonClashRules,
 } = {}) {
   let state = null;
+  // Previous states before each dart throw / correction, so "Rückgängig"
+  // can delete the last dart (including a 3rd dart that ended the visit).
+  let undoStack = [];
+  const cloneState = (snapshot) => JSON.parse(JSON.stringify(snapshot));
   const isReduced = () => (typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion));
   const queue = createAnimationQueue({
     requestFrame,
@@ -312,6 +316,7 @@ export function createCannonClashController({
       teams: createAlternatingDemoTeams(DEMO_PLAYERS),
     });
     queue.cancelAll();
+    undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
     render();
@@ -321,6 +326,7 @@ export function createCannonClashController({
   function startMatch(players, teams) {
     const result = domain.createInitialState({ players, teams });
     queue.cancelAll();
+    undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
     render();
@@ -331,15 +337,23 @@ export function createCannonClashController({
     if (!state) {
       return startDemo();
     }
-    return dispatch(domain.startVisit(state));
+    const previous = state;
+    const result = dispatch(domain.startVisit(state));
+    if (result.state !== previous) {
+      undoStack = [];
+    }
+    return result;
   }
 
   function applyScore(score) {
     if (!state) {
       return { state: null, events: [] };
     }
+    const previous = state;
     try {
-      return dispatch(domain.applyDart(state, score));
+      const result = dispatch(domain.applyDart(state, score));
+      undoStack.push(cloneState(previous));
+      return result;
     } catch (error) {
       if (error instanceof RangeError) {
         return invalidScore(score);
@@ -356,6 +370,7 @@ export function createCannonClashController({
       render({ notice: "Take-Out: kein Dart geworfen" });
       return { state, events: [] };
     }
+    undoStack = [];
     return dispatch(domain.endVisit(state));
   }
 
@@ -364,10 +379,15 @@ export function createCannonClashController({
       return { state: null, events: [] };
     }
     const previous = state.currentVisit?.darts.at(-1);
+    const previousState = state;
     try {
       const result = domain.replaceLastDart(state, score);
       const corrected = result.events.some((event) => event.type === "dartCorrected");
-      return dispatch(result, corrected && typeof previous === "number" ? { notice: `Korrektur: ${previous} → ${score}` } : {});
+      const dispatched = dispatch(result, corrected && typeof previous === "number" ? { notice: `Korrektur: ${previous} → ${score}` } : {});
+      if (corrected) {
+        undoStack.push(cloneState(previousState));
+      }
+      return dispatched;
     } catch (error) {
       if (error instanceof RangeError) {
         return invalidScore(score);
@@ -376,11 +396,55 @@ export function createCannonClashController({
     }
   }
 
+  // Next: end the current player's set (early = take-out, announced in
+  // the banner) and open the next player's visit in one step.
+  function nextTurn() {
+    if (!state) {
+      return startDemo();
+    }
+    if (state.currentVisit) {
+      const early = state.currentVisit.darts.length < state.dartsPerVisit;
+      undoStack = [];
+      const previous = state;
+      const ended = dispatch(domain.endVisit(previous));
+      if (ended.state === previous) {
+        return ended;
+      }
+      const started = domain.startVisit(ended.state);
+      if (started.state === ended.state) {
+        return ended;
+      }
+      const nextPlayer = started.state.players?.find(
+        (player) => player.id === started.state.currentVisit?.playerId,
+      );
+      return dispatch(
+        started,
+        early ? { announcement: `TAKE-OUT · Nächster: ${nextPlayer?.name ?? "Spieler"}` } : {},
+      );
+    }
+    return dispatch(domain.startVisit(state));
+  }
+
+  function undo() {
+    if (!state || undoStack.length === 0) {
+      return { state, events: [] };
+    }
+    queue.cancelAll();
+    state = undoStack.pop();
+    render({ notice: "Wurf rückgängig gemacht" });
+    return { state, events: [] };
+  }
+
+  function canUndo() {
+    return undoStack.length > 0;
+  }
+
   function reset() {
     if (!state) {
       return startDemo();
     }
     queue.cancelAll();
+    undoStack = [];
     return dispatch(domain.resetGame(state));
   }
 
@@ -388,9 +452,12 @@ export function createCannonClashController({
     startDemo,
     startMatch,
     startVisit,
+    nextTurn,
     applyScore,
     endVisit,
     replaceLastDart,
+    undo,
+    canUndo,
     reset,
     cancelAll() {
       queue.cancelAll();

@@ -69,6 +69,8 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-hud-panel--inactive{opacity:.55;filter:saturate(.35)}
 .${ROOT_CLASS} .xc-cc-hud-panel--turn{border-color:rgba(251,191,36,.6);text-align:center}
 .${ROOT_CLASS} .xc-cc-hud-team-row{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:800}
+.${ROOT_CLASS} .xc-cc-hud-team{font-size:26px;letter-spacing:.02em}
+.${ROOT_CLASS} .xc-cc-hud-xp{font-size:18px}
 .${ROOT_CLASS} .xc-cc-hud-team--blue{color:#93c5fd}
 .${ROOT_CLASS} .xc-cc-hud-team--red{color:#fdba74}
 .${ROOT_CLASS} .xc-cc-hud-team--active{color:#fde68a}
@@ -110,6 +112,13 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-correction__cell--triple{background:linear-gradient(180deg,#fca5a5,#ef4444);border-color:#991b1b;color:#450a0a}
 .${ROOT_CLASS} .xc-cc-correction__cell--miss{background:linear-gradient(180deg,#64748b,#334155);border-color:#94a3b8;color:#f8fafc}
 .${ROOT_CLASS} .xc-cc-correction__cell--current{outline:2px solid #fde68a;outline-offset:1px}
+/* End-battle confirmation dialog. */
+.${ROOT_CLASS} .xc-cc-confirm{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.65)}
+.${ROOT_CLASS} .xc-cc-confirm--hidden{display:none}
+.${ROOT_CLASS} .xc-cc-confirm__card{display:flex;flex-direction:column;gap:10px;padding:20px 24px;border-radius:14px;background:rgba(15,23,42,.97);border:1px solid rgba(251,191,36,.55);box-shadow:0 18px 44px rgba(2,6,23,.65);text-align:center}
+.${ROOT_CLASS} .xc-cc-confirm__title{margin:0;font-size:20px}
+.${ROOT_CLASS} .xc-cc-confirm__text{margin:0;color:#cbd5e1}
+.${ROOT_CLASS} .xc-cc-confirm__actions{display:flex;gap:10px;justify-content:center}
 /* Pre-battle lobby like the real game: two team boards, shuffle, start. */
 .${ROOT_CLASS} .xc-cc-lobby{
   position:absolute;

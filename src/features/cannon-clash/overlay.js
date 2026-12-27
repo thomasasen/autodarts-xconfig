@@ -460,7 +460,13 @@ export function renderOverlay(overlay, view = {}) {
     } else {
       setDisplay(elements.crown, "none");
       setDisplay(elements.defeat, "none");
-      if (visit) {
+      if (view.announcement) {
+        // Take-out / next-player announcement in the hit-banner area.
+        setText(elements.banner, view.announcement);
+        elements.banner.classList?.remove("xc-cc-banner--win");
+        elements.banner.classList?.toggle("xc-cc-banner--hit", !reducedMotion);
+        clearConfetti(elements.confetti);
+      } else if (visit) {
         const lastDart = visit.darts.at(-1);
         setText(elements.banner, view.explosion ? `TREFFER · ${view.explosion.score}` : (lastDart === 0 ? "0 · Kein Treffer" : ""));
         elements.banner.classList?.remove("xc-cc-banner--win");

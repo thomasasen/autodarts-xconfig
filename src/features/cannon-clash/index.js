@@ -138,6 +138,7 @@ export function initializeCannonClash(context = {}) {
       }
       // Board simulation: a click on a free slot fires a random
       // attainable dart value, like an autoscoring board would.
+      closeCorrection();
       controller.applyScore(randomAttainableScore());
       updateHud();
     }, "xc-cc-hud-slot", signal);
@@ -155,25 +156,51 @@ export function initializeCannonClash(context = {}) {
   hud.appendChild(hudPanels);
 
   const actions = createElement(documentRef, "div", "xc-cc-hud-actions");
-  // Action labels follow the real game (screenshots): Next, Reset,
-  // Correct dart, Main menu. Take-Out is the demo's early-visit end.
-  const startVisitButton = createButton(documentRef, "Next", () => { controller.startVisit(); updateHud(); }, "xc-cc-primary", signal);
-  const takeOutButton = createButton(documentRef, "Take-Out", () => { controller.endVisit(); updateHud(); }, "", signal);
-  const correctionButton = createButton(documentRef, "Correct dart", () => {
-    const darts = controller.getState()?.currentVisit?.darts ?? [];
-    if (darts.length > 0) {
-      openCorrection(darts.length - 1);
-    }
-  }, "", signal);
-  const resetButton = createButton(documentRef, "Reset", () => {
-    // Same players, XP and turn reset.
-    controller.reset();
-    hideLobby();
-    updateHud();
-  }, "", signal);
-  const endButton = createButton(documentRef, "Main menu", hideDemo, "", signal);
-  [startVisitButton, takeOutButton, correctionButton, resetButton, endButton].forEach((button) => actions.appendChild(button));
+  // Next ends the current player's set (early take-out is announced in
+  // the banner) and calls up the next player. Beenden ends the battle
+  // and returns to the pre-battle lobby. Dart correction happens by
+  // clicking the last dart slot; there is no Reset button.
+  const startVisitButton = createButton(documentRef, "Next", () => { controller.nextTurn(); updateHud(); }, "xc-cc-primary", signal);
+  const undoButton = createButton(documentRef, "Rückgängig", () => { controller.undo(); updateHud(); }, "", signal);
+  const endBattleButton = createButton(documentRef, "Beenden", showEndConfirm, "", signal);
+  [startVisitButton, undoButton, endBattleButton].forEach((button) => actions.appendChild(button));
   hud.appendChild(actions);
+
+  // Confirmation for "Beenden": ask before throwing away the battle.
+  const endConfirm = createElement(documentRef, "div", "xc-cc-confirm");
+  endConfirm.classList.add("xc-cc-confirm--hidden");
+  const endConfirmCard = createElement(documentRef, "div", "xc-cc-confirm__card");
+  endConfirmCard.appendChild(createElement(documentRef, "h3", "xc-cc-confirm__title", "Partie beenden?"));
+  endConfirmCard.appendChild(createElement(
+    documentRef,
+    "p",
+    "xc-cc-confirm__text",
+    "Die aktuelle Partie wird verworfen und du gehst zurück zur Spieler-Auswahl.",
+  ));
+  const endConfirmActions = createElement(documentRef, "div", "xc-cc-confirm__actions");
+  const endConfirmYes = createButton(documentRef, "Ja, beenden", () => {
+    hideEndConfirm();
+    controller.startMatch(
+      lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
+      lobbyTeams(),
+    );
+    showLobby();
+    updateHud();
+  }, "xc-cc-primary", signal);
+  const endConfirmNo = createButton(documentRef, "Abbrechen", hideEndConfirm, "", signal);
+  endConfirmActions.appendChild(endConfirmYes);
+  endConfirmActions.appendChild(endConfirmNo);
+  endConfirmCard.appendChild(endConfirmActions);
+  endConfirm.appendChild(endConfirmCard);
+  overlay.root.appendChild(endConfirm);
+
+  function showEndConfirm() {
+    endConfirm.classList.remove("xc-cc-confirm--hidden");
+  }
+
+  function hideEndConfirm() {
+    endConfirm.classList.add("xc-cc-confirm--hidden");
+  }
 
   const live = createElement(documentRef, "p", "xc-cc-live");
   live.setAttribute("aria-live", "polite");
@@ -322,11 +349,21 @@ export function initializeCannonClash(context = {}) {
     });
   }
 
+  function onCorrectionOutsidePointerDown(event) {
+    if (!correctionOpen) return;
+    const target = event.target;
+    if (!target || correctionPopover.contains(target)) return;
+    // Slots handle correction themselves (last dart opens, free dart fires).
+    if (target.closest?.(".xc-cc-hud-slot")) return;
+    closeCorrection();
+  }
+
   function closeCorrection() {
     if (!correctionOpen) return;
     correctionOpen = false;
     correctionIndex = -1;
     setCorrectingSlot(-1);
+    documentRef?.removeEventListener?.("mousedown", onCorrectionOutsidePointerDown);
     correctionInput.value = "";
     correctionError.textContent = "";
     correctionError.classList?.remove("xc-cc-correction__error--visible");
@@ -421,6 +458,7 @@ export function initializeCannonClash(context = {}) {
     correctionPopover.classList.remove("xc-cc-correction--hidden");
     correctionOpen = true;
     windowRef?.addEventListener?.("keydown", onCorrectionKeyDown);
+    documentRef?.addEventListener?.("mousedown", onCorrectionOutsidePointerDown);
   }
 
   // ----- Pre-battle lobby (player selection, shuffle, start) -----
@@ -542,7 +580,7 @@ export function initializeCannonClash(context = {}) {
     reducedMotion: () => Boolean(motionQuery?.matches),
     onRender: (view) => {
       renderOverlay(overlay, view);
-      live.textContent = liveTextFor(view);
+      live.textContent = view.announcement || liveTextFor(view);
     },
   });
 
@@ -591,9 +629,8 @@ export function initializeCannonClash(context = {}) {
       }
     });
     visitTotal.textContent = `VISIT TOTAL ${darts.reduce((sum, value) => sum + value, 0)}`;
-    startVisitButton.disabled = Boolean(state.currentVisit) || state.phase === "finished";
-    takeOutButton.disabled = darts.length === 0;
-    correctionButton.disabled = darts.length === 0;
+    startVisitButton.disabled = state.phase === "finished";
+    undoButton.disabled = !controller.canUndo?.();
   }
 
   // Render the scene behind the lobby (default 2-player demo state).
