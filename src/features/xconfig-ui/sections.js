@@ -46,6 +46,12 @@ export const XCONFIG_SECTION_DEFINITIONS = Object.freeze([
     "Tabelle mit Layout und Statuseffekten sowie Board-Zielmarkierungen für Cricket und Tactics.",
     ["cricket-layout", "cricket-target-highlighter", "cricket-grid-status-effects"]
   ),
+  sectionDefinition(
+    "party-games",
+    "Party-Spiele",
+    "Party-Spiel-Demos mit eigener Spielfläche, etwa Cannon Clash.",
+    ["cannon-clash"]
+  ),
 ]);
 
 const sectionFeatureOrder = new Map(

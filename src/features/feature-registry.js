@@ -24,6 +24,7 @@ import { mountThemeGlobalBackground } from "./themes/global-background/index.js"
 import { mountThemeGlobalTypography } from "./themes/global-typography/index.js";
 import { mountThemeGameLayout } from "./themes/game-layout/index.js";
 import { mountTurnDartDisplay } from "./turn-dart-display/index.js";
+import { mountCannonClash } from "./cannon-clash/index.js";
 import { normalizeFeatureIdentity, normalizeFeatureKey } from "./feature-metadata.js";
 import {
   featureCatalog,
@@ -167,6 +168,7 @@ const featureInitializers = Object.freeze({
   "theme-global-presets": () => () => {},
   "bot-board-style": mountBotBoardStyle,
   "turn-dart-display": mountTurnDartDisplay,
+  "cannon-clash": mountCannonClash,
 });
 
 const featureActions = Object.freeze({

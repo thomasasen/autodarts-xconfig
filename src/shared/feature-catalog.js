@@ -51,6 +51,7 @@ const rawFeatureCatalog = [
   catalogEntry("theme-global-presets", "themes.globalPresets", "Designvorlagen", ["all"], "", "", immediate),
   catalogEntry("bot-board-style", "botBoardStyle", "Dartboard-Design", ["all"]),
   catalogEntry("turn-dart-display", "turnDartDisplay", "Darts in der Wurfanzeige", ["all"], "", "", immediate),
+  catalogEntry("cannon-clash", "cannonClash", "Cannon Clash (Demo)", ["all"]),
 ];
 
 const FEATURE_KEY_ALIASES = Object.freeze({

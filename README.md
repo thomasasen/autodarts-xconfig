@@ -61,7 +61,7 @@ Alles wird direkt im Spiel über **xConfig** eingestellt. Du findest den Eintrag
 
 ## Im Überblick
 
-- Insgesamt `19` Module: `15` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `20` Module: `16` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -224,6 +224,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | [Hinweis: Darts entfernen](#animation-autodarts-animate-take-out-darts-alert) | Funktion | `alle Modi` | Macht den Hinweis zum Entfernen der Darts mit einer großen Grafik auffälliger. |
 | [Ton bei Single Bull](#animation-autodarts-animate-single-bull-hit-sound) | Funktion | `alle Modi` | Spielt bei Single Bull einen kurzen Ton zur akustischen Rückmeldung ab. |
 | [Wurfanzeige](#animation-autodarts-animate-turn-score-counter) | Funktion | `alle Modi` | Gestaltet Dart-Symbole, Trefferfeedback und die animierte Wurfsumme in einer gemeinsamen Kachel. |
+| [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken. |
 
 ## Empfohlene Standards
 
@@ -476,6 +477,18 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-cricket-target-highlighter)
 
 ![Cricket-Ziele hervorheben](docs/screenshots/animation-cricket-target-highlighter.png)
+
+## Party-Spiele
+
+<a id="cannon-clash-demo"></a>
+
+### Cannon Clash (Demo)
+
+- Gilt für: `alle Modi`
+- Was macht es sichtbar? Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.
+- Wann sinnvoll? Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.
+
+[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
 <!-- xconfig-generated:end -->
 ## Weitere Dokumentation
 

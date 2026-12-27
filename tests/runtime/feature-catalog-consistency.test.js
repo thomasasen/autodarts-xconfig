@@ -17,6 +17,12 @@ test("feature catalog stays aligned across registry, defaults, and xconfig descr
     assert.equal(featureKeys.has(featureKey), false, `duplicate feature definition for ${featureKey}`);
     featureKeys.add(featureKey);
 
+    if (typeof definition.initialize !== "function") {
+      // Legacy config-only entries (e.g. board-surround) intentionally have
+      // no registry initializer, descriptor or section.
+      return;
+    }
+
     assert.equal(descriptorKeys.has(featureKey), true, `missing descriptor for ${featureKey}`);
     assert.equal(getXConfigDescriptor(featureKey)?.featureKey, featureKey);
     assert.equal(

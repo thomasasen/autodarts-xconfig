@@ -1,0 +1,359 @@
+import * as cannonClashRules from "../../domain/cannon-clash-rules.js";
+
+// Demo-only preset. The alternating team assignment below is NOT a verified
+// Autodarts rule; it only exists so the offline sandbox is playable.
+export const DEMO_PLAYERS = Object.freeze([
+  Object.freeze({ id: "p1", name: "Alice" }),
+  Object.freeze({ id: "p2", name: "Ben" }),
+  Object.freeze({ id: "p3", name: "Cara" }),
+  Object.freeze({ id: "p4", name: "Dan" }),
+]);
+
+export function createAlternatingDemoTeams(players) {
+  const blue = [];
+  const red = [];
+  players.forEach((player, index) => {
+    (index % 2 === 0 ? blue : red).push(player.id);
+  });
+  return { blue, red };
+}
+
+export function createDemoInitialState(players = DEMO_PLAYERS) {
+  return cannonClashRules.createInitialState({
+    players: players.map((player) => ({ id: player.id, name: player.name })),
+    teams: createAlternatingDemoTeams(players),
+  });
+}
+
+// Muzzle tips of the raised pack barrels (pivot 116,125, raised -35°,
+// cannon placed at scale 0.55 with baseline at the lower cannon ground).
+export const CANNON_POSITIONS = Object.freeze({
+  blue: Object.freeze({ x: 293, y: 376 }),
+  red: Object.freeze({ x: 667, y: 376 }),
+});
+
+export const CASTLE_TARGETS = Object.freeze({
+  blue: Object.freeze({ x: 205, y: 370 }),
+  red: Object.freeze({ x: 755, y: 370 }),
+});
+
+export function ballPositionAt(from, to, progress, lift = 120) {
+  const clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+  return {
+    x: from.x + (to.x - from.x) * clamped,
+    y: from.y + (to.y - from.y) * clamped - Math.sin(Math.PI * clamped) * lift,
+  };
+}
+
+export function flightForEvent(event) {
+  if (!event || event.type !== "dartFired" || !(event.score > 0)) {
+    return null;
+  }
+  const from = CANNON_POSITIONS[event.team] || CANNON_POSITIONS.blue;
+  const to = CASTLE_TARGETS[event.team === "blue" ? "red" : "blue"] || CASTLE_TARGETS.red;
+  return {
+    visitId: event.visitId,
+    dartIndex: event.dartIndex,
+    team: event.team,
+    playerId: event.playerId,
+    score: event.score,
+    from: { ...from },
+    to: { ...to },
+    durationMs: 500 + event.score * 5,
+    lift: 110 + event.score * 0.8,
+  };
+}
+
+export function explosionRadiusForScore(score) {
+  const value = Number(score);
+  if (!Number.isFinite(value) || value <= 0) {
+    return 14;
+  }
+  return Math.round(14 + Math.min(60, value) * 0.35);
+}
+
+export function shakeClassForScore(score) {
+  const value = Number(score);
+  if (!Number.isFinite(value) || value <= 0) {
+    return "";
+  }
+  if (value >= 40) {
+    return "xc-cc-scene--shake-strong";
+  }
+  if (value >= 20) {
+    return "xc-cc-scene--shake";
+  }
+  return "xc-cc-scene--shake-light";
+}
+
+export const CONFETTI_COLORS = Object.freeze(["#fbbf24", "#38bdf8", "#fb923c", "#a3e635", "#f472b6", "#f8fafc"]);
+
+export function createConfettiPieces(count = 28) {
+  const total = Math.max(0, Math.min(64, Math.floor(Number(count)) || 0));
+  return Array.from({ length: total }, (_, index) => ({
+    leftPercent: (index * 37) % 100,
+    delayMs: (index * 53) % 600,
+    durationMs: 1400 + ((index * 97) % 1200),
+    color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+    rotationDeg: (index * 47) % 360,
+    widthPx: 8 + ((index * 3) % 6),
+    heightPx: 14 + ((index * 5) % 8),
+  }));
+}
+
+export function createAnimationQueue({
+  requestFrame,
+  cancelFrame,
+  onFlightStart,
+  onFlightComplete,
+  reducedMotion = false,
+} = {}) {
+  const queue = [];
+  let active = null;
+  let frameHandle = null;
+  let scheduled = false;
+  let generation = 0;
+
+  const isReduced = () => (typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion));
+
+  function now() {
+    return typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
+  }
+
+  function schedule() {
+    if (scheduled || typeof requestFrame !== "function") {
+      return;
+    }
+    scheduled = true;
+    const scheduledGeneration = generation;
+    frameHandle = requestFrame((timestamp) => {
+      if (scheduledGeneration !== generation) {
+        return;
+      }
+      scheduled = false;
+      frameHandle = null;
+      step(Number.isFinite(timestamp) ? timestamp : now());
+    });
+  }
+
+  function step(timestamp) {
+    if (!Number.isFinite(timestamp)) {
+      timestamp = now();
+    }
+    if (active) {
+      const progress = Math.max(0, Math.min(1, (timestamp - active.startedAt) / active.durationMs));
+      onFlightStart?.(active, progress);
+      if (progress >= 1) {
+        const done = active;
+        active = null;
+        onFlightComplete?.(done);
+        pump(timestamp);
+      } else {
+        schedule();
+      }
+      return;
+    }
+    pump(timestamp);
+  }
+
+  function pump(timestamp) {
+    if (!Number.isFinite(timestamp)) {
+      timestamp = now();
+    }
+    if (active || queue.length === 0) {
+      return;
+    }
+    const next = queue.shift();
+    if (!(next.durationMs > 0)) {
+      onFlightStart?.(next, 1);
+      onFlightComplete?.(next);
+      pump(timestamp);
+      return;
+    }
+    if (isReduced()) {
+      onFlightStart?.(next, 1);
+      onFlightComplete?.(next);
+      pump(timestamp);
+      return;
+    }
+    active = { ...next, startedAt: timestamp };
+    onFlightStart?.(active, 0);
+    schedule();
+  }
+
+  function drainReducedMotion() {
+    while (queue.length > 0) {
+      const next = queue.shift();
+      onFlightStart?.(next, 1);
+      onFlightComplete?.(next);
+    }
+  }
+
+  function enqueue(flight) {
+    if (!flight) {
+      return;
+    }
+    queue.push(flight);
+    if (isReduced()) {
+      drainReducedMotion();
+      return;
+    }
+    if (!active && !scheduled) {
+      schedule();
+    }
+  }
+
+  function enqueueEvents(events = []) {
+    events.forEach((event) => enqueue(flightForEvent(event)));
+  }
+
+  function cancelAll() {
+    generation += 1;
+    queue.length = 0;
+    active = null;
+    if (frameHandle !== null && typeof cancelFrame === "function") {
+      cancelFrame(frameHandle);
+    }
+    frameHandle = null;
+    scheduled = false;
+  }
+
+  return {
+    enqueue,
+    enqueueEvents,
+    cancelAll,
+    step,
+    get pendingCount() {
+      return queue.length + (active ? 1 : 0);
+    },
+    get activeFlight() {
+      return active;
+    },
+  };
+}
+
+export function createCannonClashController({
+  requestFrame,
+  cancelFrame,
+  reducedMotion = false,
+  onRender = () => {},
+  domain = cannonClashRules,
+} = {}) {
+  let state = null;
+  const isReduced = () => (typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion));
+  const queue = createAnimationQueue({
+    requestFrame,
+    cancelFrame,
+    reducedMotion: isReduced,
+    onFlightStart: (flight, progress) => {
+      onRender({ state, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+    },
+    onFlightComplete: (flight) => {
+      onRender({ state, flight: null, explosion: flight, reducedMotion: isReduced() });
+    },
+  });
+
+  function render(extra = {}) {
+    onRender({ state, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
+  }
+
+  function dispatch(result, extra = {}) {
+    state = result.state;
+    queue.enqueueEvents(result.events);
+    render(extra);
+    return result;
+  }
+
+  function invalidScore(score) {
+    const message = `Ungültiger Dartwert: ${score}`;
+    render({ notice: message, error: true });
+    return { state, events: [], error: message };
+  }
+
+  function startDemo() {
+    const result = domain.createInitialState({
+      players: DEMO_PLAYERS.map((player) => ({ id: player.id, name: player.name })),
+      teams: createAlternatingDemoTeams(DEMO_PLAYERS),
+    });
+    queue.cancelAll();
+    state = result.state;
+    queue.enqueueEvents(result.events);
+    render();
+    return result;
+  }
+
+  function startVisit() {
+    if (!state) {
+      return startDemo();
+    }
+    return dispatch(domain.startVisit(state));
+  }
+
+  function applyScore(score) {
+    if (!state) {
+      return { state: null, events: [] };
+    }
+    try {
+      return dispatch(domain.applyDart(state, score));
+    } catch (error) {
+      if (error instanceof RangeError) {
+        return invalidScore(score);
+      }
+      throw error;
+    }
+  }
+
+  function endVisit() {
+    if (!state) {
+      return { state: null, events: [] };
+    }
+    if (!state.currentVisit || state.currentVisit.darts.length === 0) {
+      render({ notice: "Take-Out: kein Dart geworfen" });
+      return { state, events: [] };
+    }
+    return dispatch(domain.endVisit(state));
+  }
+
+  function replaceLastDart(score) {
+    if (!state) {
+      return { state: null, events: [] };
+    }
+    const previous = state.currentVisit?.darts.at(-1);
+    try {
+      const result = domain.replaceLastDart(state, score);
+      const corrected = result.events.some((event) => event.type === "dartCorrected");
+      return dispatch(result, corrected && typeof previous === "number" ? { notice: `Korrektur: ${previous} → ${score}` } : {});
+    } catch (error) {
+      if (error instanceof RangeError) {
+        return invalidScore(score);
+      }
+      throw error;
+    }
+  }
+
+  function reset() {
+    if (!state) {
+      return startDemo();
+    }
+    queue.cancelAll();
+    return dispatch(domain.resetGame(state));
+  }
+
+  return {
+    startDemo,
+    startVisit,
+    applyScore,
+    endVisit,
+    replaceLastDart,
+    reset,
+    cancelAll() {
+      queue.cancelAll();
+    },
+    getState() {
+      return state;
+    },
+    get queue() {
+      return queue;
+    },
+  };
+}

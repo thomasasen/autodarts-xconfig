@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="rotatable fictional arcade cannon graphic"><defs><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#d0d6df"/><stop offset=".18" stop-color="#9da9b7"/><stop offset=".45" stop-color="#66758c"/><stop offset=".8" stop-color="#35445a"/><stop offset="1" stop-color="#202938"/></linearGradient><linearGradient id="band" x2="0" y2="1"><stop stop-color="#b7c8db"/><stop offset=".4" stop-color="#758399"/><stop offset="1" stop-color="#232c3a"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe7ad"/><stop offset=".5" stop-color="#c79b52"/><stop offset="1" stop-color="#735638"/></linearGradient></defs>
+ <path d="M78 104Q65 125 78 146L109 148L273 139V111L109 102Z" fill="url(#steel)" stroke="#202b3b" stroke-width="3.5" stroke-linejoin="round"/>
+ <path d="M90 110L262 117" stroke="#e8eef5" stroke-width="2.4" opacity=".48" stroke-linecap="round"/>
+ <path d="M91 141L262 135" stroke="#152232" stroke-width="3" opacity=".65" stroke-linecap="round"/>
+ <path d="M91 101L106 101V149H91Q82 125 91 101Z" fill="url(#band)" stroke="#263347" stroke-width="2"/>
+ <path d="M161 104L174 105V145L161 146Z" fill="url(#band)" stroke="#273448" stroke-width="2"/>
+ <path d="M251 109H265V141H251Z" fill="url(#gold)" stroke="#675239" stroke-width="1.4"/>
+ <path d="M265 106Q283 104 292 112V138Q283 146 265 144Z" fill="url(#band)" stroke="#263246" stroke-width="3"/>
+ <ellipse cx="292" cy="125" rx="6" ry="15" fill="#1c2938" stroke="#8c9db1" stroke-width="2"/>
+ <circle cx="116" cy="125" r="19" fill="url(#band)" stroke="#303b4b" stroke-width="3"/></svg>

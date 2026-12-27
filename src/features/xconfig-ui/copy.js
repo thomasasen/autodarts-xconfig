@@ -1158,6 +1158,13 @@ export const xconfigFeatureCopy = deepFreeze({
       debug: DEBUG_FIELD,
     },
   }),
+  "cannon-clash": featureCopy({
+    cardDescription: "Spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
+    visibleDescription: "Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.",
+    visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Die Demo ist kein Live-Spiel.",
+    usefulWhen: "Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.",
+    fields: { debug: DEBUG_FIELD },
+  }),
 });
 
 const THEME_BACKGROUND_DISPLAY_OPTION_COPY = deepFreeze({

@@ -828,6 +828,12 @@ export const xconfigDescriptors = Object.freeze([
       ]),
     ],
   }),
+  animationDescriptorEntry({
+    featureKey: "cannon-clash",
+    readmeAnchor: "cannon-clash-demo",
+    description: "Zeigt eine spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
+    fields: [],
+  }),
 ]);
 
 export const xconfigDescriptorOrder = buildFeatureIndex(

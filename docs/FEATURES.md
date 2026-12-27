@@ -1,9 +1,9 @@
 <!-- xconfig-generated:start -->
 # Feature-Übersicht
 
-`autodarts-xconfig` bündelt `19` Module in einem Userscript:
+`autodarts-xconfig` bündelt `20` Module in einem Userscript:
 
-- `15` Anzeigen und Komfortfunktionen
+- `16` Anzeigen und Komfortfunktionen
 - `4` Designmodule
 
 Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln stehen gemeinsam auf einer Seite in den Bereichen **Design**, **Alle Modi**, **X01** und **Cricket / Tactics**. Die schnelle Benutzer-Einführung findest du in der [README](../README.md).
@@ -12,7 +12,7 @@ Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln 
 
 ## Hinweise zur Konfiguration
 
-- Insgesamt `19` Module: `15` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `20` Module: `16` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -56,7 +56,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 
 **AVG-Trend anzeigen**
 - `Animationsdauer`: Lang
-- `Pfeilgröße`: Standard
+- `Pfeilgröße`: Groß
 
 **Triple, Double & Bull hervorheben**
 - `Farbstil`: Rot/Blau/Grün
@@ -114,7 +114,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Finish-Erkennung`: Vorschlag zuerst
 
 **Restscore-Balken**
-- `Farben`: Traffic Light
+- `Farben`: Gradient Progress
 - `Balkengröße`: Breit
 - `Animation`: Vorherigen Stand anzeigen
 
@@ -1119,6 +1119,18 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
 ![Cricket-Ziele hervorheben](screenshots/animation-cricket-target-highlighter.png)
+
+## Party-Spiele
+
+<a id="cannon-clash-demo"></a>
+
+### Cannon Clash (Demo)
+
+- Gilt für: `alle Modi`
+- Kurz: Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.
+- Grafisch: Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Die Demo ist kein Live-Spiel.
+- Wann sinnvoll? Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.
+- `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 <!-- xconfig-generated:end -->
 ## Weitere Hinweise zur Konfiguration
 

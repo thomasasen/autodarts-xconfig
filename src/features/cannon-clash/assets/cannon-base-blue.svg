@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="blue fantasy game carriage"><defs><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#b07f47"/><stop offset=".35" stop-color="#84512e"/><stop offset="1" stop-color="#44312c"/></linearGradient><linearGradient id="dark" x2="0" y2="1"><stop stop-color="#657287"/><stop offset="1" stop-color="#202b3e"/></linearGradient><linearGradient id="gold" x2="0.5" y2="1"><stop stop-color="#ffe4a0"/><stop offset=".48" stop-color="#c59b4f"/><stop offset="1" stop-color="#765334"/></linearGradient><radialGradient id="rim"><stop stop-color="#a67948"/><stop offset=".75" stop-color="#794923"/><stop offset="1" stop-color="#422f28"/></radialGradient></defs><ellipse cx="121" cy="219" rx="113" ry="12" fill="#101825" opacity=".3"/>
+ <path d="M22 208H212L228 219H14Z" fill="#202c39" stroke="#111a28" stroke-width="2.5"/>
+ <path d="M32 188L64 148L82 113Q116 92 146 115L187 180L216 204H23Z" fill="url(#wood)" stroke="#2b2226" stroke-width="4" stroke-linejoin="round"/>
+ <path d="M42 188L72 154L91 121Q117 104 138 123L175 182" fill="none" stroke="#d8a465" stroke-width="3" stroke-linejoin="round" opacity=".58"/>
+ <path d="M34 188L205 188 214 204H25Z" fill="url(#dark)" stroke="#202637" stroke-width="2"/>
+ <path d="M46 190H195" stroke="#936b44" stroke-width="2"/>
+ <path d="M50 172L62 157L161 157L176 180" fill="none" stroke="#52362a" stroke-width="3" opacity=".7"/>
+ <path d="M55 190L69 170H160L183 190Z" fill="#124d9d" stroke="#2e8bef" stroke-width="2"/>
+ <path d="M79 179H152" stroke="#a9dcff" stroke-width="1.5" opacity=".8"/>
+ <path d="M82 116Q116 97 146 116L140 137H90Z" fill="url(#dark)" stroke="#283245" stroke-width="3"/>
+ <circle cx="116" cy="125" r="15" fill="#252c38" stroke="url(#gold)" stroke-width="2"/>
+ <path d="M30 204H211V213H30Z" fill="url(#gold)" stroke="#5d4230" stroke-width="1.5"/></svg>
