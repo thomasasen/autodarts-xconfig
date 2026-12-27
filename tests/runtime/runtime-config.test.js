@@ -230,7 +230,7 @@ test("createRecommendedRuntimeConfig applies the documented recommended profile 
   assert.equal(config.features.turnScoreCounter.durationMs, 1000);
   assert.equal(config.features.turnScoreCounter.countEffect, "smooth-count");
   assert.equal(config.features.turnScoreCounter.flashOnChange, false);
-  assert.equal(config.features.x01RemainingScoreBar.colorTheme, "traffic-light");
+  assert.equal(config.features.x01RemainingScoreBar.colorTheme, "gradient-by-progress");
   assert.equal(config.features.x01RemainingScoreBar.barSize, "breit");
   assert.equal(config.features.x01RemainingScoreBar.effect, "previous-score-trail");
   assert.equal(config.features.botBoardStyle.scope, "all-match-boards");

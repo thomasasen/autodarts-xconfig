@@ -14,7 +14,7 @@ export function createModernX01Fixture(options = {}) {
     parent.appendChild(element);
     return element;
   }
-  const header = node(documentRef.main, "div", "flex flex-wrap top-(--gameplay-bar-height)");
+  const header = node(documentRef.main, "div", "flex flex-nowrap top-(--gameplay-bar-height)");
   const variant = node(header, "div", "rounded-full", String(options.base || 121));
   node(header, "div", "rounded-full", "First to 1 Leg");
   node(header, "div", "rounded-full", "SI-DO");
@@ -57,7 +57,7 @@ export function createModernX01Fixture(options = {}) {
   board.offsetParent = host;
   const layers = Array.from({ length: 4 }, (_, index) => {
     const svg = documentRef.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", index === 1 || index === 2 ? "0 0 1281.3 1281.3" : "0 0 1000 1000");
+    svg.setAttribute("viewBox", index === 1 || index === 2 ? "0 0 1281.76 1281.76" : "0 0 1000 1000");
     svg.__rect = { ...board.__rect };
     board.appendChild(svg);
     return svg;

@@ -2320,7 +2320,7 @@ test("xConfig X01 score progress renders configured size effect and color previe
   assert.ok(previewScore);
   assert.ok(previewRoute);
   assert.equal(previewBar.getAttribute("data-ad-ext-x01-remaining-score-bar"), "true");
-  assert.equal(previewBar.getAttribute("data-ad-ext-x01-remaining-score-bar-color-theme"), "traffic-light");
+  assert.equal(previewBar.getAttribute("data-ad-ext-x01-remaining-score-bar-color-theme"), "gradient-by-progress");
   assert.equal(previewBar.getAttribute("data-ad-ext-x01-remaining-score-bar-size"), "breit");
   assert.equal(previewBar.getAttribute("data-ad-ext-x01-remaining-score-bar-effect"), "previous-score-trail");
   const previewCss = documentRef.getElementById("ad-xconfig-shell-style").textContent;

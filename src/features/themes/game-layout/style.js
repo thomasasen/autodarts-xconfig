@@ -14,6 +14,7 @@ export function buildThemeGameLayoutStyleText() {
   --ad-game-layout-turn-height:144px;
   --ad-game-layout-turn-scale:1;
   --ad-game-layout-turn-value-font-size:clamp(2.25rem,calc(var(--ad-game-layout-rail-width) * .08),calc(3.5rem * var(--ad-game-layout-turn-scale)));
+  --ad-game-layout-turn-total-font-size:calc(var(--ad-game-layout-turn-value-font-size) * 1.25);
   --ad-game-layout-score-span:calc(var(--ad-game-layout-player-height) * .55);
   position:relative!important;
   display:grid!important;
@@ -103,7 +104,9 @@ export function buildThemeGameLayoutStyleText() {
   font-size:var(--ad-game-layout-turn-value-font-size)!important;
 }
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child,
-[data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child>span,
+[data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child>span{
+  font-size:var(--ad-game-layout-turn-total-font-size)!important;
+}
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:first-child>.font-number>span:not([aria-hidden="true"]),
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:first-child>.font-number>span:not([aria-hidden="true"]) *{
   font-size:var(--ad-game-layout-turn-value-font-size)!important;

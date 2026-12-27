@@ -34,9 +34,9 @@ function context(fixture, configurations) {
   return ctx;
 }
 
-test("old configurations retain legacy layout and new effects remain opt-in", () => {
+test("new configurations default to automatic layout and new effects remain opt-in", () => {
   const config = createRuntimeConfig({});
-  assert.equal(config.getFeatureConfig("themes.gameLayout").screenProfile, "legacy");
+  assert.equal(config.getFeatureConfig("themes.gameLayout").screenProfile, "auto");
   assert.equal(config.getFeatureConfig("liveBoardEnhancement").enabled, false);
   assert.equal(config.getFeatureConfig("boardSurround").enabled, false);
   assert.equal(config.getFeatureConfig("themes.globalTypography").glowMode, "off");

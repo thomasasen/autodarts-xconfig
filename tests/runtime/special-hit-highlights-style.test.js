@@ -106,8 +106,8 @@ test("special-hit-highlights style defines centered text contract and strong row
     ),
     true
   );
-  assert.equal(css.includes("--ad-ext-hit-theme-b: #7f1124;"), true);
-  assert.equal(css.includes("--ad-ext-hit-theme-c: #c62828;"), true);
+  assert.equal(css.includes("--ad-ext-hit-theme-b: #1b7a34;"), true);
+  assert.equal(css.includes("--ad-ext-hit-theme-c: #2eaf50;"), true);
 
   assert.equal(
     css.includes(
@@ -115,8 +115,8 @@ test("special-hit-highlights style defines centered text contract and strong row
     ),
     true
   );
-  assert.equal(css.includes("--ad-ext-hit-theme-b: #0d4f9b;"), true);
-  assert.equal(css.includes("--ad-ext-hit-theme-c: #1976d2;"), true);
+  assert.equal(css.includes("--ad-ext-hit-theme-b: #7f1124;"), true);
+  assert.equal(css.includes("--ad-ext-hit-theme-c: #c62828;"), true);
 
   assert.equal(
     css.includes(

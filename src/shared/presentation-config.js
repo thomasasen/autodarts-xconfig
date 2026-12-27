@@ -20,7 +20,7 @@ export function boundedNumber(value, fallback, min, max) {
 
 export function normalizePresentationLayout(raw = {}) {
   return {
-    screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "legacy",
+    screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "auto",
     boardShare: boundedNumber(raw.boardShare, 55, 30, 75),
     textScale: boundedNumber(raw.textScale, 100, 80, 150),
     showAverages: raw.showAverages !== false,

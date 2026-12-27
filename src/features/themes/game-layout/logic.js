@@ -1,6 +1,6 @@
-export const GAME_LAYOUT_MIN_WIDTH = 1180;
+export const GAME_LAYOUT_MIN_WIDTH = 1024;
 export const GAME_LAYOUT_MIN_HEIGHT = 650;
-export const GAME_LAYOUT_MIN_LANDSCAPE_RATIO = 1.45;
+export const GAME_LAYOUT_MIN_LANDSCAPE_RATIO = 1.3;
 export const GAME_LAYOUT_PADDING = 16;
 export const GAME_LAYOUT_GAP = 16;
 export const GAME_LAYOUT_PLAYER_GAP = 10;
@@ -158,7 +158,7 @@ export function calculateBoardFocusLayout(options = {}) {
   // Grow only when both dimensions have room; ultrawide, short windows stay compact.
   const displayScale = clamp(Math.min(width / 1536, height / 808), 1, 2);
   const turnHeight = GAME_LAYOUT_TURN_HEIGHT * displayScale;
-  const railWidth = clamp(width * 0.42, 480, GAME_LAYOUT_RAIL_MAX_WIDTH * displayScale);
+  const railWidth = clamp(width * 0.42, 420, GAME_LAYOUT_RAIL_MAX_WIDTH * displayScale);
   const playerViewportHeight = Math.max(
     0,
     height - GAME_LAYOUT_PADDING * 2 - turnHeight - GAME_LAYOUT_TURN_PLAYER_GAP

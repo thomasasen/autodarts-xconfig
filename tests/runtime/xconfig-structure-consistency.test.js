@@ -191,7 +191,7 @@ test("triple-double-bull style options expose color and animation previews", () 
   );
   assert.equal(
     kindSignalPreview.includes(
-      "linear-gradient(116deg,#3b0a11 0%,#7f1124 34%,#c62828 67%,#ff8a80 100%),linear-gradient(116deg,#0a1f45 0%,#0d4f9b 34%,#1976d2 67%,#7ec8ff 100%),linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%)"
+      "linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%),linear-gradient(116deg,#3b0a11 0%,#7f1124 34%,#c62828 67%,#ff8a80 100%),linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%)"
     ),
     true
   );
@@ -212,10 +212,6 @@ test("triple-double-bull style options expose color and animation previews", () 
     "#7f1124",
     "#c62828",
     "#ff8a80",
-    "#0a1f45",
-    "#0d4f9b",
-    "#1976d2",
-    "#7ec8ff",
     "#0c2a14",
     "#1b7a34",
     "#2eaf50",

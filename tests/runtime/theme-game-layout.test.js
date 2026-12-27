@@ -382,7 +382,9 @@ test("board-focus geometry maximizes the board and keeps readable player rows", 
   assert.match(buildThemeGameLayoutStyleText(), /bg-surface-surface\{[^}]*left:auto!important[^}]*flex:1 1 100%!important[^}]*width:100%!important[^}]*transform:none!important/);
   assert.match(buildThemeGameLayoutStyleText(), /--ad-game-layout-turn-value-font-size:clamp\(2\.25rem,calc\(var\(--ad-game-layout-rail-width\) \* \.08\),calc\(3\.5rem \* var\(--ad-game-layout-turn-scale\)\)\)/);
   assert.match(buildThemeGameLayoutStyleText(), /bg-surface-surface>:first-child>\*:not\(\.text-checkout-suggestion,\.text-checkout-setup\)::before\{[^}]*font-size:var\(--ad-game-layout-turn-value-font-size\)!important/);
-  assert.match(buildThemeGameLayoutStyleText(), /bg-surface-surface>:last-child>span,[^{}]*bg-surface-surface>:first-child>\.font-number>span:not\(\[aria-hidden="true"\]\) \*\{[^}]*font-size:var\(--ad-game-layout-turn-value-font-size\)!important/);
+  assert.match(buildThemeGameLayoutStyleText(), /--ad-game-layout-turn-total-font-size:calc\(var\(--ad-game-layout-turn-value-font-size\) \* 1\.25\)/);
+  assert.match(buildThemeGameLayoutStyleText(), /bg-surface-surface>:last-child>span\{[^}]*font-size:var\(--ad-game-layout-turn-total-font-size\)!important/);
+  assert.match(buildThemeGameLayoutStyleText(), /bg-surface-surface>:first-child>\.font-number>span:not\(\[aria-hidden="true"\]\) \*\{[^}]*font-size:var\(--ad-game-layout-turn-value-font-size\)!important/);
   assert.match(buildThemeGameLayoutStyleText(), /\*\.text-checkout-suggestion\{[^}]*padding:calc\(10px \* var\(--ad-game-layout-turn-scale\)\) calc\(12px \* var\(--ad-game-layout-turn-scale\)\)!important[^}]*box-sizing:border-box!important/);
   assert.doesNotMatch(buildThemeGameLayoutStyleText(), /font-size:1\.6rem!important/);
   assert.doesNotMatch(buildThemeGameLayoutStyleText(), /nth-child\(3\)/);
@@ -435,6 +437,12 @@ test("board-focus geometry maximizes the board and keeps readable player rows", 
   const minimum = calculateBoardFocusLayout({ width: 1180, height: 650, playerCount: 4 });
   assert.equal(minimum.supported, true);
   assert.ok(minimum.boardSize >= 580);
+
+  const smallWindow = calculateBoardFocusLayout({ width: 1024, height: 768, playerCount: 3 });
+  assert.equal(smallWindow.supported, true);
+  assert.ok(smallWindow.railWidth >= 420);
+  assert.ok(smallWindow.boardSize >= 560);
+  assert.equal(calculateBoardFocusLayout({ width: 1023, height: 768, playerCount: 3 }).supported, false);
 
   [1, 2, 3, 4, 5, 6, 24].forEach((playerCount) => {
     const metrics = calculateBoardFocusLayout({ width: 1536, height: 808, playerCount });
@@ -497,7 +505,7 @@ test("game-layout updates turn height, player offsets and wheel bounds and resto
   fixture.players.forEach((player) => { player.score.textContent = "301"; });
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const height = () => fixture.root.style.getPropertyValue("--ad-game-layout-turn-height");
@@ -536,7 +544,7 @@ test("game-layout updates player content scale on resize and removes it on fallb
   const fixture = createLayoutFixture({ width: 2560, height: 1440, playerCount: 3 });
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const scale = () => fixture.root.style.getPropertyValue("--ad-game-layout-player-scale");
@@ -578,7 +586,7 @@ test("game-layout fits the AVG line to the score column and restores its preferr
     : getComputedStyle(node);
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const size = () => average.style.getPropertyValue("--ad-game-layout-avg-font-size");
@@ -606,7 +614,7 @@ test("game-layout fits the whole name region into a compact card row and restore
     : getComputedStyle(node);
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const nameHeight = () => player.nameRegion.style.getPropertyValue("--ad-game-layout-name-height");
@@ -743,7 +751,7 @@ test("game-layout self-correction fits text and avoids occupied header space", (
   fixture.documentRef.fonts = new FakeEventTarget();
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
 
@@ -843,6 +851,7 @@ test("game-layout rotates the active player to the top and keeps the leg starter
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: true,
@@ -910,6 +919,7 @@ test("game-layout active-first overflow keeps the active player visible while in
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: false,
@@ -948,7 +958,7 @@ test("game-layout keeps its own hidden overflow players in discovery across resi
   };
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true, playerOrder: "active-first" } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy", playerOrder: "active-first" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const assertAllOwned = () => fixture.players.forEach((player) => {
@@ -974,7 +984,7 @@ test("game-layout follows the visual viewport when the native height chain is st
   fixture.windowRef.visualViewport.height = 953;
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
 
@@ -1020,7 +1030,7 @@ test("game-layout compacts inactive players, scrolls whole rows and restores nat
   fixture.players[7].legs.__rect = { left: 0, top: 68, width: 32, height: 32 };
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true, debug: false } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy", debug: false } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
 
@@ -1082,7 +1092,7 @@ test("game-layout keeps every player readable when the host exposes no active pl
   const fixture = createLayoutFixture({ playerCount: 3, activeIndex: -1 });
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
 
@@ -1099,7 +1109,7 @@ test("game-layout reveals idle controls for five seconds after the last mouse mo
   timers.installOnWindow(fixture.windowRef);
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   const visible = () => fixture.controlBar.getAttribute("data-ad-ext-game-layout-controls-visible");
@@ -1150,7 +1160,7 @@ test("game-layout preserves Undo and next-leg actions in the current wrapped con
   const fixture = createLayoutFixture({ wrappedControls: true });
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
 
@@ -1171,10 +1181,10 @@ test("game-layout preserves Undo and next-leg actions in the current wrapped con
 });
 
 test("game-layout falls back completely for small and ambiguous surfaces", () => {
-  const fixture = createLayoutFixture({ width: 1179, height: 650 });
+  const fixture = createLayoutFixture({ width: 1023, height: 650 });
   const config = createRuntimeConfig({
     featureToggles: { "themes.gameLayout": true },
-    features: { themes: { gameLayout: { enabled: true } } },
+    features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
   });
   const cleanup = mountThemeGameLayout(mountContext(config, fixture));
   assert.equal(fixture.documentRef.getElementById(STYLE_ID), null);
@@ -1215,7 +1225,7 @@ test("Cricket and Tactics reuse floating X01 controls without rearranging the gr
     timers.installOnWindow(fixture.windowRef);
     const config = createRuntimeConfig({
       featureToggles: { "themes.gameLayout": true },
-      features: { themes: { gameLayout: { enabled: true } } },
+      features: { themes: { gameLayout: { enabled: true, screenProfile: "legacy" } } },
     });
     const originalStageChildren = [...fixture.stage.children];
     const cleanup = mountThemeGameLayout(mountContext(config, fixture));
@@ -1317,6 +1327,7 @@ test("leg starter rejects a stale match snapshot that does not match visible pla
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: true,
@@ -1347,6 +1358,7 @@ test("ambiguous active markers use neutral geometry without overflowing the play
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: false,
@@ -1386,6 +1398,7 @@ test("active-first player changes use one FLIP motion for position and resize wi
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: false,
@@ -1434,6 +1447,7 @@ test("a fast A to B to C change cancels the old FLIP and retargets without stack
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "active-first",
           showLegStarter: false,
@@ -1472,6 +1486,7 @@ test("fixed mode and ambiguous active state do not run player FLIP animations", 
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           enabled: true,
           playerOrder: "fixed",
           playerTransitionEffect: "lane-flip",
@@ -1495,6 +1510,7 @@ test("fixed mode and ambiguous active state do not run player FLIP animations", 
       themes: {
         gameLayout: {
           enabled: true,
+          screenProfile: "legacy",
           playerOrder: "active-first",
           playerTransitionEffect: "lane-flip",
         },
@@ -1529,6 +1545,7 @@ test("all configured player transition effects run when reduced motion is prefer
       features: {
         themes: {
           gameLayout: {
+            screenProfile: "legacy",
             enabled: true,
             playerOrder: "active-first",
             playerTransitionEffect: effect,
@@ -1560,7 +1577,7 @@ test("switching away from active-first or disabling the feature cancels an in-fl
     featureToggles: { "themes.gameLayout": true },
     features: {
       themes: {
-        gameLayout: { enabled: true, playerOrder: "active-first" },
+        gameLayout: { enabled: true, screenProfile: "legacy", playerOrder: "active-first" },
       },
     },
   });
@@ -1601,7 +1618,7 @@ test("replaced player cards and overflow visibility changes fall back to a direc
     featureToggles: { "themes.gameLayout": true },
     features: {
       themes: {
-        gameLayout: { enabled: true, playerOrder: "active-first" },
+        gameLayout: { enabled: true, screenProfile: "legacy", playerOrder: "active-first" },
       },
     },
   });
@@ -1637,7 +1654,7 @@ test("a WAAPI failure falls back to the correct final player layout without leak
     featureToggles: { "themes.gameLayout": true },
     features: {
       themes: {
-        gameLayout: { enabled: true, playerOrder: "active-first" },
+        gameLayout: { enabled: true, screenProfile: "legacy", playerOrder: "active-first" },
       },
     },
   });
@@ -1705,6 +1722,7 @@ test("configured smooth FLIP uses its own duration and easing", () => {
       themes: {
         gameLayout: {
           enabled: true,
+          screenProfile: "legacy",
           playerOrder: "active-first",
           playerTransitionEffect: "smooth-flip",
         },
@@ -1737,6 +1755,7 @@ test("changing transition effect during a running game cancels stale motion and 
       themes: {
         gameLayout: {
           enabled: true,
+          screenProfile: "legacy",
           playerOrder: "active-first",
           playerTransitionEffect: "smooth-flip",
         },
@@ -1754,6 +1773,7 @@ test("changing transition effect during a running game cancels stale motion and 
     features: {
       themes: {
         gameLayout: {
+          screenProfile: "legacy",
           playerTransitionEffect: "lane-flip",
         },
       },
@@ -1800,6 +1820,7 @@ test("resize and React card replacement abort in-flight transitions without stal
       themes: {
         gameLayout: {
           enabled: true,
+          screenProfile: "legacy",
           playerOrder: "active-first",
           playerTransitionEffect: "lane-flip",
         },
