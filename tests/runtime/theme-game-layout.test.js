@@ -193,7 +193,7 @@ test("screen profile outer arrangement supports score-based game families withou
     assert.deepEqual(f.players.map((player) => player.score.textContent), scores, variant);
     assert.equal(f.undoButton.isConnected, true);
     assert.deepEqual(f.players.map((player) => player.item.style.getPropertyValue("--adx-player-row")),
-      variant === "X01" ? ["3", "4", "1", "2"] : ["1", "2", "3", "4"], variant);
+      variant === "X01" ? ["4", "5", "2", "3"] : ["2", "3", "4", "5"], variant);
     profiles.clear();
   }
 });
@@ -258,11 +258,11 @@ test("new X01 screen profiles preserve active-first ordering and leg-starter ide
   ] } });
   const profiles = createScreenProfileController(mountContext(createRuntimeConfig({}), f, gameState));
   profiles.update({ screenProfile: "desktop", playerOrder: "active-first", showLegStarter: true });
-  assert.equal(f.players[1].item.style.getPropertyValue("--adx-player-row"), "1");
+  assert.equal(f.players[1].item.style.getPropertyValue("--adx-player-row"), "2");
   assert.equal(f.players[2].card.getAttribute("data-adx-leg-starter"), "true");
   setActivePlayer(f, 2);
   profiles.update({ screenProfile: "portrait", playerOrder: "active-first", showLegStarter: true });
-  assert.equal(f.players[2].item.style.getPropertyValue("--adx-player-row"), "1");
+  assert.equal(f.players[2].item.style.getPropertyValue("--adx-player-row"), "2");
   profiles.clear();
   assert.equal(f.players[1].item.style.getPropertyValue("--adx-player-row"), "");
 });
@@ -276,10 +276,19 @@ test("screen profiles compact player cards into explicit rows, shrink dense fiel
   assert.match(styleText, /max-block-size:none!important/);
   assert.match(styleText, /grid-template-rows:var\(--adx-player-rows-template,minmax\(0,1fr\)\)!important/);
   assert.match(styleText, /\[data-adx-player-card\]\[data-adx-player-active="false"\] \[data-adx-player-content\]/);
+  assert.match(styleText, /\[data-adx-screen-stage="true"\] \{display:contents!important\}/);
+  assert.match(styleText, /\[data-adx-screen-board-frame\] \{width:min\(100cqw,100cqh\)!important/);
+  assert.match(styleText, /\[data-adx-screen-part="controls"\] \{grid-column:2!important;grid-row:1 \/ -1!important/);
   assert.equal(f.root.style.getPropertyValue("--ad-game-layout-player-height"), "160px");
   assert.equal(f.root.style.getPropertyValue("--ad-game-layout-player-scale"), "1");
+  assert.equal(f.root.style.getPropertyValue("--adx-turn-height"), "104px");
   assert.equal(f.root.style.getPropertyValue("--adx-player-rows-template"),
-    "160px 96px 96px minmax(0,1fr)");
+    "104px 160px 96px 96px minmax(0,1fr)");
+  assert.equal(f.stage.getAttribute("data-adx-screen-stage"), "true");
+  assert.equal(f.turnSlot.getAttribute("data-adx-screen-part"), "turn");
+  assert.equal(f.boardSlot.getAttribute("data-adx-screen-board-slot"), "true");
+  assert.equal(f.controlsSlot.getAttribute("data-adx-screen-part"), "controls");
+  assert.equal(f.players[0].item.style.getPropertyValue("--adx-player-row"), "2");
   assert.deepEqual(f.players.map((player) => player.item.style.getPropertyValue("--ad-game-layout-card-height")),
     ["160px", "96px", "96px"]);
   assert.deepEqual(f.players.map((player) => player.item.getAttribute("data-adx-player-active")),
@@ -301,6 +310,10 @@ test("screen profiles compact player cards into explicit rows, shrink dense fiel
   assert.equal(f.header.getAttribute("data-adx-variant"), "true");
   profiles.clear();
   assert.equal(f.header.getAttribute("data-adx-variant"), null);
+  assert.equal(f.stage.getAttribute("data-adx-screen-stage"), null);
+  assert.equal(f.turnSlot.getAttribute("data-adx-screen-part"), null);
+  assert.equal(f.boardSlot.getAttribute("data-adx-screen-board-slot"), null);
+  assert.equal(f.controlsSlot.getAttribute("data-adx-screen-part"), null);
   profiles.clear();
   assert.equal(f.root.style.getPropertyValue("--adx-player-rows-template"), "");
   assert.equal(first.card.getAttribute("data-adx-player-card"), null);
@@ -309,10 +322,10 @@ test("screen profiles compact player cards into explicit rows, shrink dense fiel
   const dense = createLayoutFixture({ playerCount: 6, activeIndex: 0, height: 650 });
   const denseProfiles = createScreenProfileController(mountContext(createRuntimeConfig({}), dense));
   denseProfiles.update({ screenProfile: "desktop" });
-  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-height"), "147.5px");
-  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-scale"), "0.92");
+  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-height"), "119px");
+  assert.equal(dense.root.style.getPropertyValue("--ad-game-layout-player-scale"), "0.74");
   assert.equal(dense.root.style.getPropertyValue("--adx-player-rows-template"),
-    "147.5px 88.5px 88.5px 88.5px 88.5px 88.5px minmax(0,1fr)");
+    "104px 119px 71.4px 71.4px 71.4px 71.4px 71.4px minmax(0,1fr)");
   denseProfiles.clear();
 });
 
