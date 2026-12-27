@@ -12,6 +12,13 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.8.1] - 2026-12-27
+
+### Fixed
+
+- Nutzerwirkung: Die veröffentlichte Version 3.8.1 entspricht fachlich 3.8.0; die Chromium-Integrationstests prüfen jetzt den aktuellen Kartenbestand inklusive Browser-Anzeige und Cannon Clash.
+  Technik: Der E2E-Test filtert die legacy-only-Definition `board-surround` wie die Registry und erwartet 20 statt 19 Karten; dadurch besteht der Release-Kandidat den Chromium-Gate.
+
 ## [3.8.0] - 2026-12-27
 
 ### Added
@@ -2518,6 +2525,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.8.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.5.11...v3.6.0

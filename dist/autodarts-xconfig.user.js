@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.8.0
+// @version      3.8.1
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -42146,7 +42146,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.8.0",
+    version: "3.8.1",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -46189,7 +46189,9 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     root.setAttribute("data-testid", "cannon-clash-overlay");
     const svg = svgEl(documentRef, "svg", {
       viewBox: "0 0 960 540",
-      preserveAspectRatio: "xMidYMid slice",
+      // Bottom-anchored: on wide viewports the slice crops the sky, never
+      // the cannons and islands at the bottom of the scene.
+      preserveAspectRatio: "xMidYMax slice",
       class: "xc-cc-scene",
       "aria-hidden": "true",
       "pointer-events": "none"
@@ -49600,7 +49602,7 @@ xcCcAuthBridge();
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.8.0";
+  var API_VERSION = "3.8.1";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;

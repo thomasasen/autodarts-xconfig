@@ -54,16 +54,20 @@ for (const width of [1280, 390]) {
     await page.evaluate(() => {
       const api = window.groupQA;
       const style = document.createElement("style"); style.textContent = api.styleText; document.head.appendChild(style);
-      api.features = api.featureCatalog.map((feature) => ({ ...feature, enabled: false, mounted: false,
-        config: api.getFeatureConfigSpec(feature.configKey)?.normalizeConfig() || {} }));
+      api.features = api.featureCatalog
+        .filter((feature) => feature.featureKey !== "board-surround")
+        .map((feature) => ({ ...feature, enabled: false, mounted: false,
+          config: api.getFeatureConfigSpec(feature.configKey)?.normalizeConfig() || {} }));
       api.render = (key = "") => document.getElementById("ad-xconfig-panel-host").replaceChildren(
         api.buildShellContent(document, { activeSettingsFeatureKey: key, updateStatus: {}, settingsTransfer: {} }, api.features));
       document.getElementById("ad-xconfig-panel-host").style.display = "block";
       api.render();
     });
-    await expect(page.locator(".ad-xconfig-card")).toHaveCount(19);
+    await expect(page.locator(".ad-xconfig-card")).toHaveCount(20);
     await expect(page.locator("[data-adxconfig-section='all-modes'] .ad-xconfig-card")).toHaveCount(8);
     await expect(page.locator("[data-adxconfig-section='x01'] .ad-xconfig-card")).toHaveCount(5);
+    await expect(page.locator("[data-adxconfig-section='cricket-tactics'] .ad-xconfig-card")).toHaveCount(2);
+    await expect(page.locator("[data-adxconfig-section='party-games'] .ad-xconfig-card")).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath(`groups-${width}.png`), fullPage: true });
     const groups = await page.evaluate(() => window.groupQA.PRESENTATION_GROUPS);
     for (const group of groups) {
