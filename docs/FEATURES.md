@@ -6,9 +6,17 @@
 - `16` Anzeigen und Komfortfunktionen
 - `4` Designmodule
 
-Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln stehen gemeinsam auf einer Seite in den Bereichen **Design**, **Alle Modi**, **X01** und **Cricket / Tactics**. Die schnelle Benutzer-Einführung findest du in der [README](../README.md).
+Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln stehen gemeinsam auf einer Seite in den Bereichen **Design**, **Alle Modi**, **X01**, **Cricket / Tactics** und **Party-Spiele**. Die schnelle Benutzer-Einführung findest du in der [README](../README.md).
 
-![Aktuelle AD xConfig Übersicht](screenshots/ad-xconfig-overview-v3.png)
+![Aktuelle AD xConfig Übersicht: Design](screenshots/xconfig-overview-design.webp)
+
+![Aktuelle AD xConfig Übersicht: Alle Modi](screenshots/xconfig-overview-allmodes.webp)
+
+![Aktuelle AD xConfig Übersicht: X01](screenshots/xconfig-overview-x01.webp)
+
+![Aktuelle AD xConfig Übersicht: Cricket / Tactics](screenshots/xconfig-overview-cricket.webp)
+
+![Aktuelle AD xConfig Übersicht: Party-Spiele](screenshots/xconfig-overview-party.webp)
 
 ## Hinweise zur Konfiguration
 
@@ -267,6 +275,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Price Clayton`: Wendet die Vorlage Price Clayton mit einem Klick an.
 - `Sunshine`: Wendet die Vorlage Sunshine mit einem Klick an.
 
+![Designgalerie aus dem aktuellen xConfig-Renderer (Test-Fixture)](screenshots/xconfig-settings-design-gallery.webp)
 ![Globale Vorlagen](screenshots/templates-global-presets.webp)
 
 <a id="theme-global-background"></a>
@@ -307,6 +316,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Hintergrundbild entfernen`: Entfernt das globale Hintergrundbild.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![Globales Hintergrundbild: aktuelle Einstellungen (Test-Fixture)](screenshots/xconfig-settings-background.webp)
 ![Globaler Hintergrund](screenshots/templates-global-presets.webp)
 
 <a id="template-global-typography"></a>
@@ -435,6 +445,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Leg-Starter anzeigen`: Zeigt einen START-Badge beim Leg-Starter.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![Bildschirmprofile: aktuelle Einstellungen (Test-Fixture)](screenshots/xconfig-settings-screen-profiles.webp)
 ![X01-Spiel-Layout](screenshots/theme-game-layout.webp)
 
 ## Alle Modi
@@ -449,6 +460,8 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - Wann sinnvoll? Wenn das Livebild auf dem Spielmonitor zu weich wirkt.
 - `Stärke`: Regelt den Filter von 0 bis 100. Dezent: 30, Deutlich: 60. Hohe Werte können Rauschen verstärken.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
+
+![Livebild optimieren: aktuelle Einstellungen (Test-Fixture)](screenshots/xconfig-settings-live-picture.webp)
 
 <a id="browser-display"></a>
 
@@ -485,6 +498,8 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
   - `Nur bei Bot-Zügen`: Zeigt das Design nur bei eindeutig erkannten Bot-Zügen.
   - `Alle Match-Boards`: Verwendet das Design global auf unterstützten Match-Boards.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
+
+![Board-Design: aktuelle Einstellungen (Test-Fixture)](screenshots/xconfig-settings-dartboard-design.webp)
 
 <a id="animation-autodarts-animate-avg-trend-arrow"></a>
 <a id="animation-autodarts-animate-average-trend-arrow"></a>
@@ -613,6 +628,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Native Marker hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Dart-Bilder anzeigen`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![Board-Treffermarkierungen: zwei unabhängige Schalter (Test-Fixture)](screenshots/xconfig-card-board-markers.webp)
 ![Treffermarkierungen hervorheben](screenshots/animation-dart-marker-emphasis.png)
 
 <a id="animation-autodarts-animate-take-out-darts-alert"></a>
@@ -752,6 +768,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Treffer hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Wurfsumme animieren`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![Wurfanzeige: Darts, Treffer und Animation getrennt (Test-Fixture)](screenshots/xconfig-card-wurfanzeige.webp)
 ![Punkte animiert zählen](screenshots/animation-turn-points-count.png)
 ![Punkte animiert zählen – Detail](screenshots/animation-turn-points-count-detail-readme.gif)
 
@@ -825,6 +842,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Finishbaren Restscore hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Restscore-Balken anzeigen`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![X01-Restscore: zwei unabhängige Schalter (Test-Fixture)](screenshots/xconfig-card-x01-score.webp)
 ![Finishbaren Restscore hervorheben](screenshots/animation-checkout-score-pulse.png)
 
 <a id="animation-autodarts-animate-checkout-target-highlights"></a>
@@ -1082,6 +1100,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Druckfläche`: Legt bei Gegnerdruck eine zusätzliche Druckfläche über betroffene Bereiche.
 - `Diagnose: Status und Effekte`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
+![Cricket-/Tactics-Tabelle: Layout, Zustände und Feedback (Test-Fixture)](screenshots/xconfig-card-cricket-table.webp)
 ![Cricket-Layout: schematische Beispielansicht](screenshots/cricket-layout-example.png)
 
 <a id="animation-autodarts-animate-cricket-target-highlighter"></a>
