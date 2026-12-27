@@ -124,7 +124,9 @@ export function buildCannonClashOverlay(documentRef) {
 
   const svg = svgEl(documentRef, "svg", {
     viewBox: "0 0 960 540",
-    preserveAspectRatio: "xMidYMid slice",
+    // Bottom-anchored: on wide viewports the slice crops the sky, never
+    // the cannons and islands at the bottom of the scene.
+    preserveAspectRatio: "xMidYMax slice",
     class: "xc-cc-scene",
     "aria-hidden": "true",
     "pointer-events": "none",
@@ -184,12 +186,36 @@ export function buildCannonClashOverlay(documentRef) {
     trail.push(ghost);
   }
 
+  // Ember pool for the fire trail behind the ball (score >= 20).
+  const embers = [];
+  for (let index = 0; index < 10; index += 1) {
+    const ember = svgEl(documentRef, "circle", { r: 3.5, fill: "#fb923c", class: "xc-cc-ember" });
+    setDisplay(ember, "none");
+    svg.appendChild(ember);
+    embers.push(ember);
+  }
+
+  // Tower-top smoke for critical/ruined castles (scene coordinates).
+  const castleSmoke = (x, y, delay) => {
+    const puff = svgEl(documentRef, "circle", {
+      cx: x, cy: y, r: 11, fill: "#94a3b8", opacity: 0.4, class: "xc-cc-castle-smoke",
+    });
+    puff.setAttribute("style", `--xc-smoke-delay:${delay}ms`);
+    setDisplay(puff, "none");
+    svg.appendChild(puff);
+    return puff;
+  };
+  const castleSmokeBlue = [castleSmoke(130, 268, 0), castleSmoke(280, 268, 900)];
+  const castleSmokeRed = [castleSmoke(680, 268, 350), castleSmoke(830, 268, 1250)];
+
   const ball = svgEl(documentRef, "circle", { r: 8, fill: "url(#xc-cc-ball)", stroke: "#fbbf24", "stroke-width": 2.5, class: "xc-cc-ball" });
   svg.appendChild(ball);
 
   const explosion = svgEl(documentRef, "g", { class: "xc-cc-explosion" });
   const explosionInner = svgEl(documentRef, "g", { class: "xc-cc-explosion-inner" });
   explosionInner.appendChild(svgEl(documentRef, "circle", { r: 30, fill: "none", stroke: "#fffbeb", "stroke-width": 3, class: "xc-cc-explosion-ring" }));
+  const shockwaveRing = svgEl(documentRef, "circle", { r: 30, fill: "none", stroke: "#fde68a", "stroke-width": 2, opacity: 0, class: "xc-cc-shockwave-ring" });
+  explosionInner.appendChild(shockwaveRing);
   for (let index = 0; index < 12; index += 1) {
     const angle = (index / 12) * Math.PI * 2;
     explosionInner.appendChild(svgEl(documentRef, "line", {
@@ -202,6 +228,11 @@ export function buildCannonClashOverlay(documentRef) {
   explosionInner.appendChild(explosionCore);
   explosion.appendChild(explosionInner);
   svg.appendChild(explosion);
+
+  // Full-scene flash for big hits (score >= 50).
+  const flash = svgEl(documentRef, "rect", { x: 0, y: 0, width: 960, height: 540, fill: "#fffbeb", opacity: 0, class: "xc-cc-flash", "pointer-events": "none" });
+  setDisplay(flash, "none");
+  svg.appendChild(flash);
 
   // Score-tier effects at the impact point.
   const hitEffect = svgEl(documentRef, "g", { class: "xc-cc-effect xc-cc-effect--hit", transform: "translate(-100 -100) scale(0.8)" });
@@ -245,10 +276,15 @@ export function buildCannonClashOverlay(documentRef) {
       bannerPill,
       scene: svg,
       trail,
+      embers,
       ball,
       explosion,
       explosionInner,
       explosionCore,
+      shockwaveRing,
+      flash,
+      castleSmokeBlue,
+      castleSmokeRed,
       hitEffect,
       sparkEffect,
       damageNumber,
@@ -393,7 +429,10 @@ export function renderOverlay(overlay, view = {}) {
     if (elements.ball) setDisplay(elements.ball, "none");
     if (elements.explosion) setDisplay(elements.explosion, "none");
     elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
+    elements.shockwaveRing?.classList?.remove("xc-cc-shockwave--active");
+    setDisplay(elements.flash, "none");
     elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+    elements.embers?.forEach((ember) => setDisplay(ember, "none"));
     setDisplay(elements.hitEffect, "none");
     setDisplay(elements.sparkEffect, "none");
     setDisplay(elements.damageNumber, "none");
@@ -401,6 +440,10 @@ export function renderOverlay(overlay, view = {}) {
     setDisplay(elements.defeat, "none");
     setDisplay(elements.debrisBlue, "none");
     setDisplay(elements.debrisRed, "none");
+    elements.castleSmokeBlue?.forEach((node) => setDisplay(node, "none"));
+    elements.castleSmokeRed?.forEach((node) => setDisplay(node, "none"));
+    elements.castleBlueArt?.classList?.remove("xc-cc-castle--glowing");
+    elements.castleRedArt?.classList?.remove("xc-cc-castle--glowing");
     removeShake(elements);
     elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
     overlay.lastRenderedState = null;
@@ -434,6 +477,18 @@ export function renderOverlay(overlay, view = {}) {
           setDisplay(debris, "inline");
           restartClass(castle, "xc-cc-castle--stage-change");
         }
+        // Critical/ruined castles smoke and glow; intact ones do not.
+        const smoking = stage === "critical" || stage === "ruin";
+        castleArtHolder?.classList?.toggle("xc-cc-castle--glowing", smoking);
+        const smokeNodes = team === "blue" ? elements.castleSmokeBlue : elements.castleSmokeRed;
+        smokeNodes?.forEach((node) => {
+          setDisplay(node, smoking ? "inline" : "none");
+          if (smoking && !reducedMotion) {
+            restartClass(node, "xc-cc-castle-smoke--puff");
+          } else {
+            node.classList?.remove("xc-cc-castle-smoke--puff");
+          }
+        });
       }
     };
     updateCastleStage("blue");
@@ -530,12 +585,35 @@ export function renderOverlay(overlay, view = {}) {
         ghost.setAttribute("r", String(Math.max(2, 5 - index * 0.55)));
         ghost.setAttribute("opacity", String(Math.max(0.08, 0.42 - index * 0.07)));
       });
+      // Ember fire trail for medium/large darts, above the ghost trail.
+      if (!reducedMotion && view.flight.score >= 20 && view.flight.from && view.flight.to) {
+        const emberTier = view.flight.score >= 40 ? "large" : "medium";
+        elements.embers?.forEach((ember, index) => {
+          const emberProgress = Math.max(0, view.flight.progress - (index + 1) * 0.028);
+          if (emberProgress <= 0) {
+            setDisplay(ember, "none");
+            return;
+          }
+          const emberPosition = ballPositionAt(view.flight.from, view.flight.to, emberProgress, view.flight.lift ?? 120);
+          ember.setAttribute("cx", String(emberPosition.x));
+          ember.setAttribute("cy", String(emberPosition.y));
+          ember.setAttribute("r", String(Math.max(1.5, 3.6 - index * 0.28)));
+          ember.setAttribute("opacity", String(Math.max(0.05, 0.85 - index * 0.08)));
+          ember.classList?.remove("xc-cc-ember--large", "xc-cc-ember--medium");
+          ember.classList?.add(`xc-cc-ember--${emberTier}`);
+          setDisplay(ember, "inline");
+        });
+      } else {
+        elements.embers?.forEach((ember) => setDisplay(ember, "none"));
+      }
     } else {
       elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+      elements.embers?.forEach((ember) => setDisplay(ember, "none"));
     }
   } else {
     setDisplay(elements.ball, "none");
     elements.trail?.forEach((ghost) => setDisplay(ghost, "none"));
+    elements.embers?.forEach((ember) => setDisplay(ember, "none"));
   }
 
   if (view.explosion) {
@@ -571,6 +649,15 @@ export function renderOverlay(overlay, view = {}) {
     if (!reducedMotion) {
       restartClass(elements.damageNumber, "xc-cc-damage--float");
     }
+    // Big hits (score >= 50) add a shockwave ring and a scene flash.
+    if (view.explosion.score >= 50 && !reducedMotion) {
+      restartClass(elements.shockwaveRing, "xc-cc-shockwave--active");
+      setDisplay(elements.flash, "inline");
+      restartClass(elements.flash, "xc-cc-flash--active");
+    } else {
+      elements.shockwaveRing?.classList?.remove("xc-cc-shockwave--active");
+      setDisplay(elements.flash, "none");
+    }
     if (!reducedMotion) {
       restartClass(elements.explosionInner, "xc-cc-explosion--active");
       const shakeClass = shakeClassForScore(view.explosion.score);
@@ -586,6 +673,8 @@ export function renderOverlay(overlay, view = {}) {
     }
   } else {
     elements.explosionInner?.classList?.remove("xc-cc-explosion--active");
+    elements.shockwaveRing?.classList?.remove("xc-cc-shockwave--active");
+    setDisplay(elements.flash, "none");
     setDisplay(elements.explosion, "none");
     setDisplay(elements.hitEffect, "none");
     setDisplay(elements.sparkEffect, "none");

@@ -15,7 +15,7 @@ import { createListenerRegistry } from "./listener-registry.js";
 import { createObserverRegistry } from "./observer-registry.js";
 
 const GLOBAL_NAMESPACE_KEY = "__adXConfig";
-export const API_VERSION = "3.7.7";
+export const API_VERSION = "3.8.0";
 const STARTUP_DEFER_INTERVAL_MS = 16;
 
 function getWindowTimerApi(windowRef) {
@@ -184,6 +184,7 @@ export function createBootstrap(options = {}) {
     },
     windowRef,
     documentRef,
+    gmRequest: options.gmRequest || (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : null),
   };
   context.turnLifecycle = createTurnLifecycle({ ...context, x01Rules: dartRules.x01Rules, logger });
   const watchdog = createFeatureWatchdog(context);

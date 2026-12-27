@@ -54,6 +54,7 @@ export function buildUserscriptHeader(packageVersion) {
 // @grant        GM.getValue
 // @grant        GM.setValue
 // @connect      raw.githubusercontent.com
+// @connect      api.autodarts.com
 // @downloadURL  ${downloadUrl}
 // @updateURL    ${USERSCRIPT_UPDATE_URL}
 // ==/UserScript==

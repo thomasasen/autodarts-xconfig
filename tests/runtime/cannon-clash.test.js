@@ -12,6 +12,8 @@ import {
   DEMO_ROSTER,
   explosionRadiusForScore,
   flightForEvent,
+  HIT_STOP_MIN_SCORE,
+  HIT_STOP_MS,
   nextAttainableScore,
   randomAttainableScore,
   shakeClassForScore,
@@ -185,14 +187,24 @@ test("cannon-clash demo fires three simulated darts and ends the visit", () => {
   findButton(root, "Start battle").click();
   findButton(root, "Next").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
-  assert.equal(slots.length, 3);
-  slots.forEach((slot) => {
+  assert.equal(slots.length, 4);
+  assert.equal(slots[3].classList.contains("xc-cc-hud-slot--total"), true);
+  slots.slice(0, 2).forEach((slot) => {
     assert.equal(slot.disabled, false);
     slot.click();
   });
-  assert.equal(findButton(root, "Next").disabled, false);
-  assert.match(collectText(root), /VISIT TOTAL \d+/);
-  assert.match(findByClass(root, "xc-cc-live").textContent, /Nächster Wurf: Ben/);
+  const thrownSum = slots.slice(0, 2).reduce((sum, slot) => sum + Number(slot.textContent), 0);
+  assert.equal(slots[3].querySelectorAll(".xc-cc-hud-slot--total-value")[0].textContent, String(thrownSum));
+  slots[2].click();
+  // The completed visit stays on display until the darts are taken out.
+  const completedSum = slots.slice(0, 3).reduce((sum, slot) => sum + Number(slot.textContent), 0);
+  assert.equal(slots[3].querySelectorAll(".xc-cc-hud-slot--total-value")[0].textContent, String(completedSum));
+  assert.equal(slots[0].disabled, true);
+  assert.equal(findButton(root, "Next"), null);
+  assert.equal(findButton(root, "Pfeile abgezogen").disabled, false);
+  findButton(root, "Pfeile abgezogen").click();
+  assert.match(findByClass(root, "xc-cc-live").textContent, /Nächster Spieler: Ben/);
+  assert.equal(slots[0].textContent, "—");
   cleanup();
 });
 
@@ -339,6 +351,11 @@ test("juice helpers scale with score and confetti is deterministic", () => {
   assert.deepEqual(pieces, createConfettiPieces(28));
   assert.ok(pieces.every((piece) => piece.leftPercent >= 0 && piece.leftPercent < 100 && piece.durationMs > 0));
   assert.equal(createConfettiPieces(999).length, 64);
+});
+
+test("scene SVG anchors the slice to the bottom so cannons stay visible above the HUD", () => {
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  assert.equal(overlay.elements.scene.getAttribute("preserveAspectRatio"), "xMidYMax slice");
 });
 
 test("renderOverlay explosion shakes the scene and hits the target castle", () => {
@@ -519,7 +536,7 @@ test("HUD derives the next team and player from state after a visit", () => {
   findButton(root, "Start battle").click();
   findButton(root, "Next").click();
   root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
-  findButton(root, "Next").click();
+  findButton(root, "Pfeile abgezogen").click();
   assert.match(collectText(root), /▶ Ben/);
   cleanup();
 });
@@ -534,7 +551,7 @@ test("the player who is not at bat is greyed out in the HUD", () => {
   assert.equal(redPanel.classList.contains("xc-cc-hud-panel--inactive"), true);
   findButton(root, "Next").click();
   root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
-  findButton(root, "Next").click();
+  findButton(root, "Pfeile abgezogen").click();
   assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), true);
   assert.equal(redPanel.classList.contains("xc-cc-hud-panel--inactive"), false);
   cleanup();
@@ -682,7 +699,7 @@ test("mounted demo shows the lobby first and the HUD after starting a battle", (
   assert.match(collectText(root), /Demo – kein Live-Spiel/);
   findButton(root, "Next").click();
   assert.equal(findButton(root, "Next").disabled, false);
-  assert.match(live.textContent, /Alice, Dart 1 von 3/);
+  assert.match(live.textContent, /Nächster Spieler: Alice/);
   const slots = [...root.querySelectorAll?.(".xc-cc-hud-slot") ?? []];
   if (slots.length === 3) {
     assert.equal(slots[0].disabled, false);
@@ -884,6 +901,20 @@ test("controller nextTurn ends a set early with a take-out announcement", () => 
   assert.equal(controller.getState().teams.red.xp, 700);
 });
 
+test("controller nextTurn after a completed visit announces the next player", () => {
+  const renders = [];
+  const controller = createCannonClashController({ reducedMotion: true, onRender: (view) => renders.push(view) });
+  controller.startDemo();
+  controller.nextTurn();
+  controller.applyScore(20);
+  controller.applyScore(20);
+  controller.applyScore(20);
+  assert.equal(controller.getState().currentVisit, null);
+  controller.nextTurn();
+  assert.equal(controller.getState().currentVisit.playerId, "p2");
+  assert.match(renders.at(-1).announcement ?? "", /Nächster Spieler: Ben/);
+});
+
 test("mounted Next ends the current set and Beenden returns to the lobby", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
@@ -902,6 +933,25 @@ test("mounted Next ends the current set and Beenden returns to the lobby", () =>
   findButton(root, "Ja, beenden").click();
   assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), false);
   assert.match(collectText(root), /360 \/ 360 XP/);
+  cleanup();
+});
+
+test("lobby start-XP presets and free input set the battle XP pool", () => {
+  const { documentRef, cleanup } = mount();
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  assert.equal(findButton(root, "501").getAttribute("aria-pressed"), "false");
+  findButton(root, "501").click();
+  assert.equal(findButton(root, "501").getAttribute("aria-pressed"), "true");
+  findButton(root, "Start battle").click();
+  assert.match(collectText(root), /1002 \/ 1002 XP/);
+  findButton(root, "Beenden").click();
+  findButton(root, "Ja, beenden").click();
+  const input = root.querySelectorAll(".xc-cc-lobby-xp-input")[0];
+  assert.ok(input);
+  input.value = "400";
+  input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
+  findButton(root, "Start battle").click();
+  assert.match(collectText(root), /800 \/ 800 XP/);
   cleanup();
 });
 
@@ -942,4 +992,237 @@ test("controller startMatch uses the selected players and teams", () => {
   assert.equal(result.state.teams.blue.maxXp, 360);
   assert.deepEqual(result.state.teams.blue.playerIds, ["p1"]);
   assert.deepEqual(result.state.teams.red.playerIds, ["p2"]);
+});
+
+// ----- Wave 1 effects: ember trail, hit-stop, shockwave, castle smoke -----
+
+function queueWithCallbacks() {
+  const callbacks = new Map();
+  let nextId = 1;
+  return {
+    callbacks,
+    requestFrame: (callback) => {
+      const id = nextId;
+      nextId += 1;
+      callbacks.set(id, callback);
+      return id;
+    },
+    cancelFrame: (id) => callbacks.delete(id),
+    // One-shot like real requestAnimationFrame: the fired callback is
+    // removed before invocation, so a missing schedule() during the
+    // freeze (or a missing cancelFrame) cannot hide behind stale entries.
+    fireLast(timestamp) {
+      const lastEntry = [...callbacks.entries()].at(-1);
+      assert.ok(lastEntry, "expected a scheduled frame callback");
+      callbacks.delete(lastEntry[0]);
+      lastEntry[1](timestamp);
+    },
+  };
+}
+
+test("hit-stop freezes big hits briefly before completion", () => {
+  const rig = queueWithCallbacks();
+  const completed = [];
+  const queue = createAnimationQueue({
+    requestFrame: rig.requestFrame,
+    cancelFrame: rig.cancelFrame,
+    onFlightComplete: (flight) => completed.push(flight.score),
+  });
+  const flight = makeExplosion(HIT_STOP_MIN_SCORE);
+  queue.enqueue(flight);
+  rig.fireLast(1000); // flight starts
+  // First frame at progress 1 sets freezeDeadline = timestamp + HIT_STOP_MS.
+  rig.fireLast(1000 + flight.durationMs);
+  assert.deepEqual(completed, []);
+  assert.equal(queue.pendingCount, 1);
+  assert.equal(rig.callbacks.size, 1, "freeze must schedule a new frame");
+  rig.fireLast(1000 + flight.durationMs + HIT_STOP_MS - 1); // still freezing
+  assert.deepEqual(completed, []);
+  assert.equal(rig.callbacks.size, 1, "freeze must keep rescheduling");
+  rig.fireLast(1000 + flight.durationMs + HIT_STOP_MS + 1); // freeze over
+  assert.deepEqual(completed, [HIT_STOP_MIN_SCORE]);
+  assert.equal(rig.callbacks.size, 0, "no frame remains after completion");
+});
+
+test("hit-stop does not delay smaller darts and cancelAll during freeze is safe", () => {
+  const rig = queueWithCallbacks();
+  const completed = [];
+  const queue = createAnimationQueue({
+    requestFrame: rig.requestFrame,
+    cancelFrame: rig.cancelFrame,
+    onFlightComplete: (flight) => completed.push(flight.score),
+  });
+  queue.enqueue(makeExplosion(40));
+  rig.fireLast(1000);
+  rig.fireLast(1000 + 10000);
+  assert.deepEqual(completed, [40]);
+
+  const bigFlight = makeExplosion(60);
+  queue.enqueue(bigFlight);
+  rig.fireLast(20000);
+  rig.fireLast(20000 + bigFlight.durationMs + 10); // inside the freeze window
+  assert.equal(rig.callbacks.size, 1, "freeze frame is pending");
+  queue.cancelAll();
+  assert.deepEqual(completed, [40]);
+  assert.equal(queue.pendingCount, 0);
+  assert.equal(rig.callbacks.size, 0, "cancelAll must cancel the pending freeze frame");
+});
+
+test("hit-stop is skipped entirely under reduced motion", () => {
+  const rig = queueWithCallbacks();
+  const completed = [];
+  const queue = createAnimationQueue({
+    requestFrame: rig.requestFrame,
+    cancelFrame: rig.cancelFrame,
+    reducedMotion: true,
+    onFlightComplete: (flight) => completed.push(flight.score),
+  });
+  queue.enqueue(makeExplosion(60));
+  assert.deepEqual(completed, [60]);
+  assert.equal(rig.callbacks.size, 0, "reduced motion never schedules a frame");
+});
+
+test("setLiveState during a hit-stop freeze cancels the flight without an explosion", () => {
+  const rig = queueWithCallbacks();
+  const renders = [];
+  const controller = createCannonClashController({
+    requestFrame: rig.requestFrame,
+    cancelFrame: rig.cancelFrame,
+    onRender: (view) => renders.push(view),
+  });
+  controller.startDemo();
+  controller.startVisit();
+  controller.applyScore(60);
+  const flight = makeExplosion(60);
+  rig.fireLast(1000); // flight starts
+  rig.fireLast(1000 + flight.durationMs); // progress 1 -> freeze begins
+  assert.equal(renders.at(-1).explosion, null);
+  assert.equal(rig.callbacks.size, 1, "freeze frame is pending");
+  const liveState = makeDemoState();
+  const result = controller.setLiveState(liveState);
+  assert.equal(result.state, liveState);
+  assert.equal(rig.callbacks.size, 0, "setLiveState cancels the pending freeze frame");
+  assert.ok(renders.every((view) => view.explosion === null), "no explosion render after cancel");
+});
+
+function displayOf(node) {
+  // FakeStyleDecl stores values via setProperty only; there is no
+  // `display` accessor. Fall back to the `style` attribute when the
+  // setDisplay() attribute branch was taken.
+  if (typeof node.style?.getPropertyValue === "function") {
+    const value = node.style.getPropertyValue("display");
+    if (value) {
+      return value;
+    }
+  }
+  if (node.style?.display) {
+    return node.style.display;
+  }
+  const match = node.getAttribute?.("style")?.match(/display:\s*([^;]+)/);
+  return match ? match[1] : "";
+}
+
+function renderFlight(score, progress = 0.5, reducedMotion = false) {
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  const flight = { ...makeExplosion(score), progress, position: ballPositionAt(makeExplosion(score).from, makeExplosion(score).to, progress, makeExplosion(score).lift) };
+  renderOverlay(overlay, { state: makeDemoState(), flight, explosion: null, reducedMotion });
+  return overlay;
+}
+
+test("ember trail shows for medium and large darts, not for small or reduced motion", () => {
+  const large = renderFlight(45);
+  const visibleLarge = large.elements.embers.filter((ember) => displayOf(ember) !== "none");
+  assert.ok(visibleLarge.length > 0);
+  assert.ok(visibleLarge.every((ember) => ember.classList.contains("xc-cc-ember--large")));
+
+  const medium = renderFlight(25);
+  const visibleMedium = medium.elements.embers.filter((ember) => displayOf(ember) !== "none");
+  assert.ok(visibleMedium.length > 0);
+  assert.ok(visibleMedium.every((ember) => ember.classList.contains("xc-cc-ember--medium")));
+
+  const boundary = renderFlight(20);
+  assert.ok(boundary.elements.embers.some((ember) => displayOf(ember) !== "none"), "score 20 shows embers");
+  const belowBoundary = renderFlight(19);
+  assert.equal(belowBoundary.elements.embers.filter((ember) => displayOf(ember) !== "none").length, 0);
+
+  const atStart = renderFlight(45, 0);
+  assert.equal(atStart.elements.embers.filter((ember) => displayOf(ember) !== "none").length, 0, "progress 0 hides embers");
+
+  const small = renderFlight(10);
+  assert.equal(small.elements.embers.filter((ember) => displayOf(ember) !== "none").length, 0);
+
+  const reduced = renderFlight(45, 0.5, true);
+  assert.equal(reduced.elements.embers.filter((ember) => displayOf(ember) !== "none").length, 0);
+});
+
+test("big hits trigger shockwave ring and flash, smaller ones do not", () => {
+  const big = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(big, { state: makeDemoState(), flight: null, explosion: makeExplosion(60), reducedMotion: false });
+  assert.equal(big.elements.shockwaveRing.classList.contains("xc-cc-shockwave--active"), true);
+  assert.equal(displayOf(big.elements.flash), "inline");
+
+  const small = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(small, { state: makeDemoState(), flight: null, explosion: makeExplosion(30), reducedMotion: false });
+  assert.equal(small.elements.shockwaveRing.classList.contains("xc-cc-shockwave--active"), false);
+  assert.equal(displayOf(small.elements.flash), "none");
+
+  const boundary = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(boundary, { state: makeDemoState(), flight: null, explosion: makeExplosion(50), reducedMotion: false });
+  assert.equal(boundary.elements.shockwaveRing.classList.contains("xc-cc-shockwave--active"), true, "score 50 triggers the shockwave");
+  assert.equal(displayOf(boundary.elements.flash), "inline");
+
+  const reduced = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(reduced, { state: makeDemoState(), flight: null, explosion: makeExplosion(60), reducedMotion: true });
+  assert.equal(reduced.elements.shockwaveRing.classList.contains("xc-cc-shockwave--active"), false, "reduced motion never activates the shockwave");
+  assert.equal(displayOf(reduced.elements.flash), "none");
+});
+
+test("critical castles glow and smoke, intact castles do not", () => {
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(overlay, {
+    state: makeDemoState({ teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 100, maxXp: 720 } } }),
+    reducedMotion: false,
+  });
+  assert.equal(overlay.elements.castleRedArt.classList.contains("xc-cc-castle--glowing"), true);
+  assert.ok(overlay.elements.castleSmokeRed.every((node) => displayOf(node) === "inline"));
+  assert.equal(overlay.elements.castleBlueArt.classList.contains("xc-cc-castle--glowing"), false);
+  assert.ok(overlay.elements.castleSmokeBlue.every((node) => displayOf(node) === "none"));
+
+  const ruin = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(ruin, {
+    state: makeDemoState({ teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 0, maxXp: 720 } } }),
+    reducedMotion: false,
+  });
+  assert.equal(ruin.elements.castleRedArt.classList.contains("xc-cc-castle--glowing"), true, "ruin glows");
+  assert.ok(ruin.elements.castleSmokeRed.every((node) => displayOf(node) === "inline" && node.classList.contains("xc-cc-castle-smoke--puff")));
+});
+
+test("explosions render damage numbers with tier classes and float, reduced motion omits the float", () => {
+  const large = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(large, { state: makeDemoState(), flight: null, explosion: makeExplosion(60), reducedMotion: false });
+  assert.equal(large.elements.damageNumber.textContent, "-60");
+  assert.equal(displayOf(large.elements.damageNumber), "inline");
+  assert.ok(large.elements.damageNumber.classList.contains("xc-cc-damage--large"));
+  assert.ok(large.elements.damageNumber.classList.contains("xc-cc-damage--float"));
+
+  const small = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(small, { state: makeDemoState(), flight: null, explosion: makeExplosion(10), reducedMotion: false });
+  assert.equal(small.elements.damageNumber.textContent, "-10");
+  assert.ok(small.elements.damageNumber.classList.contains("xc-cc-damage--small"));
+
+  const reduced = buildCannonClashOverlay(new FakeDocument());
+  renderOverlay(reduced, { state: makeDemoState(), flight: null, explosion: makeExplosion(60), reducedMotion: true });
+  assert.equal(reduced.elements.damageNumber.textContent, "-60");
+  assert.ok(!reduced.elements.damageNumber.classList.contains("xc-cc-damage--float"), "reduced motion omits the float pop");
+});
+
+test("damage number pop keyframes and gold large tier exist in the stylesheet", () => {
+  const css = buildStyleText();
+  assert.match(css, /@keyframes xc-cc-damage-float\{0%\{opacity:0;transform:translateY\(6px\) scale\(\.6\)\}/);
+  assert.match(css, /\.xc-cc-damage--large\{font-size:38px;fill:#fbbf24\}/);
+  assert.match(css, /@keyframes xc-cc-shockwave/);
+  assert.match(css, /@keyframes xc-cc-flash/);
+  assert.match(css, /@keyframes xc-cc-castle-smoke-puff/);
+  assert.match(css, /\.xc-cc-castle--glowing/);
+  assert.match(css, /\.xc-cc-ember--large/);
 });

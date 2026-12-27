@@ -137,6 +137,10 @@ export function createConfettiPieces(count = 28) {
   }));
 }
 
+// Big hits freeze the flight frame briefly before the explosion lands.
+export const HIT_STOP_MIN_SCORE = 50;
+export const HIT_STOP_MS = 90;
+
 export function createAnimationQueue({
   requestFrame,
   cancelFrame,
@@ -180,6 +184,17 @@ export function createAnimationQueue({
       const progress = Math.max(0, Math.min(1, (timestamp - active.startedAt) / active.durationMs));
       onFlightStart?.(active, progress);
       if (progress >= 1) {
+        // Hit-stop: big hits freeze the frame briefly before the
+        // explosion lands. Skipped for reduced motion.
+        if (!isReduced() && active.score >= HIT_STOP_MIN_SCORE) {
+          if (active.freezeDeadline === undefined) {
+            active.freezeDeadline = timestamp + HIT_STOP_MS;
+          }
+          if (timestamp < active.freezeDeadline) {
+            schedule();
+            return;
+          }
+        }
         const done = active;
         active = null;
         onFlightComplete?.(done);
@@ -323,8 +338,8 @@ export function createCannonClashController({
     return result;
   }
 
-  function startMatch(players, teams) {
-    const result = domain.createInitialState({ players, teams });
+  function startMatch(players, teams, xpPerPlayer = 180) {
+    const result = domain.createInitialState({ players, teams, config: { xpPerPlayer } });
     queue.cancelAll();
     undoStack = [];
     state = result.state;
@@ -422,7 +437,32 @@ export function createCannonClashController({
         early ? { announcement: `TAKE-OUT · Nächster: ${nextPlayer?.name ?? "Spieler"}` } : {},
       );
     }
-    return dispatch(domain.startVisit(state));
+    // No open visit: a completed visit was just taken out (or the battle
+    // is starting). Announce the player who comes up next.
+    const previous = state;
+    const started = domain.startVisit(state);
+    if (started.state === previous) {
+      return dispatch(started);
+    }
+    const nextPlayer = started.state.players?.find(
+      (player) => player.id === started.state.currentVisit?.playerId,
+    );
+    return dispatch(started, { announcement: `Nächster Spieler: ${nextPlayer?.name ?? "Spieler"}` });
+  }
+
+  // Live mode: replace the state with a domain-shaped snapshot from the
+  // Autodarts API. Read-only: no events are enqueued and the undo stack
+  // is cleared, so demo actions (darts, Next, Rückgängig) cannot mutate
+  // a real match.
+  function setLiveState(liveState, extra = {}) {
+    if (!liveState) {
+      return { state, events: [] };
+    }
+    queue.cancelAll();
+    undoStack = [];
+    state = liveState;
+    render({ live: true, ...extra });
+    return { state, events: [] };
   }
 
   function undo() {
@@ -456,6 +496,7 @@ export function createCannonClashController({
     applyScore,
     endVisit,
     replaceLastDart,
+    setLiveState,
     undo,
     canUndo,
     reset,
