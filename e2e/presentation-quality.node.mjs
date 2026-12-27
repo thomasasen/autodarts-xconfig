@@ -117,7 +117,7 @@ async function open(options = {}, viewport = { width: 1536, height: 900 }) {
 }
 const rects = () => {
   const rect = (node) => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
-  return { root: rect(document.querySelector(".match-root")), board: rect(document.querySelector(".board-frame")), players: [...document.querySelectorAll(".player-item")].map(rect) };
+  return { root: rect(document.querySelector(".match-root")), board: rect(document.querySelector(".stage")), players: [...document.querySelectorAll(".player-item")].map(rect) };
 };
 
 async function mountNativeCombination(page, presetKey = "cyberpunk", screenProfile = "desktop") {
@@ -339,16 +339,10 @@ test("real CSS grid keeps desktop and portrait players disjoint from the board",
       const scores = await page.locator(".score-region>strong").evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height, text: node.textContent, fontSize: parseFloat(getComputedStyle(node).fontSize) }; }));
       assert.ok(scores.every((score) => score.width > 0 && score.height > 0 && score.fontSize > 0 && /^\d+$/.test(score.text)), JSON.stringify(scores));
       const cards = await page.locator(".overflow-clip").evaluateAll((nodes) => nodes.map((node) => { const rect = node.getBoundingClientRect(); return { width: rect.width, height: rect.height, body: node.querySelector(".body")?.getBoundingClientRect().height || 0 }; }));
-      assert.ok(cards.every((card) => card.width > 100 && card.height >= 80 && card.body > 0), JSON.stringify(cards));
+      assert.ok(cards.every((card) => card.width > 100 && card.height >= 90 && card.body > 0), JSON.stringify(cards));
       assert.ok(geometry.players.every((p) => p.width > 100 && p.height > 0));
       const stackedPlayers = [...geometry.players].sort((a, b) => a.y - b.y);
       assert.ok(stackedPlayers.every((player, index) => index === 0 || player.y >= stackedPlayers[index - 1].bottom - 1), JSON.stringify(geometry));
-      if (profile !== "portrait") {
-        const turn = await page.evaluate(() => { const r = document.querySelector(".turn-slot").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; });
-        assert.ok(turn.right <= geometry.board.x + 1, `turn must sit in the player column: ${JSON.stringify({ turn, board: geometry.board })}`);
-        assert.ok(turn.height >= 80 && turn.height <= 130, JSON.stringify(turn));
-        assert.ok(geometry.board.width >= 300 && geometry.board.height >= 300, JSON.stringify(geometry.board));
-      }
       if (profile === "portrait") assert.ok(geometry.board.y >= Math.max(...geometry.players.map((p) => p.bottom)), JSON.stringify(geometry));
       else assert.ok(geometry.players.every((p) => p.right <= geometry.board.x + 1), JSON.stringify(geometry));
       await page.screenshot({ path: path.join(artifacts, `${profile}.png`), fullPage: true });

@@ -17,8 +17,6 @@ const ROOT = "data-adx-screen-profile";
 const PART = "data-adx-screen-part";
 const PROFILE_PLAYER_MIN_HEIGHT = 56;
 const PROFILE_PLAYER_SCALE_FLOOR = 0.35;
-const PROFILE_TURN_HEIGHT = 104;
-const PROFILE_TURN_HEIGHT_TV = 130;
 
 function branch(parent, node) {
   let current = node;
@@ -110,21 +108,9 @@ export function buildScreenProfileStyle() {
   align-items:stretch!important;
 }
 [${ROOT}]>[${PART}="board"] {grid-column:2!important;grid-row:1 / -1!important;min-width:0!important;min-height:0!important;max-width:100%!important;height:100%!important;align-self:stretch!important}
-[${ROOT}] [data-adx-screen-stage="true"] {display:contents!important}
-[${ROOT}] [${PART}="turn"] {grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;height:var(--adx-turn-height,104px)!important;max-height:var(--adx-turn-height,104px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important}
-[${ROOT}] [${PART}="turn"]>* {height:100%!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
-[${ROOT}] [data-adx-screen-board-slot="true"] {grid-column:2!important;grid-row:1 / -1!important;container-type:size!important;display:grid!important;place-items:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;padding:16px!important;box-sizing:border-box!important;overflow:visible!important}
-[${ROOT}] [data-adx-screen-board-frame] {width:min(100cqw,100cqh)!important;height:min(100cqw,100cqh)!important;max-width:100%!important;max-height:100%!important;aspect-ratio:1!important;justify-self:center!important;align-self:center!important}
-[${ROOT}] [${PART}="controls"] {grid-column:2!important;grid-row:1 / -1!important;z-index:40!important;display:flex!important;justify-content:flex-end!important;align-items:flex-end!important;width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;padding:0 12px 12px!important;box-sizing:border-box!important;pointer-events:none!important;overflow:visible!important}
-[${ROOT}] [${PART}="controls"]>* {pointer-events:auto!important;max-width:calc(100% - 12px)!important;box-sizing:border-box!important}
-[${ROOT}="portrait"] {position:relative!important}
-[${ROOT}="portrait"] [${PART}="turn"] {grid-column:1!important;grid-row:auto!important;order:0!important}
-[${ROOT}="portrait"] [data-adx-screen-board-slot="true"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important;aspect-ratio:1!important}
-[${ROOT}="portrait"] [${PART}="controls"] {grid-column:1!important;grid-row:auto!important;order:3!important;width:100%!important;height:auto!important;min-height:0!important;padding:0!important}
-[${ROOT}="portrait"]>[${PART}="board"] {grid-column:1!important;grid-row:auto!important;order:2!important;height:auto!important}
 [${ROOT}] [data-adx-screen-frame] {width:100%!important;height:auto!important;aspect-ratio:1;box-sizing:border-box;min-height:0!important}
 [${ROOT}]>[${PART}="column"] {display:contents!important}
-[${ROOT}] [${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
+[${ROOT}]>[${PART}="player"] {grid-column:1!important;grid-row:var(--adx-player-row)!important;height:var(--ad-game-layout-card-height,var(--ad-game-layout-player-height))!important;min-height:0!important;max-height:none!important;min-width:0!important;order:var(--adx-player-row)!important;box-sizing:border-box!important}
 [${ROOT}] [${PART}="player"]>[class*="rounded"] {width:100%!important;height:100%!important;border-radius:16px!important;overflow:hidden!important}
 [${ROOT}]>[${PART}="players"] {grid-column:1!important;min-width:0!important;max-height:none!important;overflow:visible!important}
 [${ROOT}="portrait"] {grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important}
@@ -186,8 +172,6 @@ export function createScreenProfileController(context) {
   const { documentRef, windowRef, domGuards } = context;
   let nodes = [];
   let root = null;
-  let flattenedStage = false;
-  let flattenedSlots = null;
   let resizeObserver = null;
   let lastActive = null;
   const transition = createGameLayoutPlayerTransitionController({ windowRef });
@@ -215,8 +199,6 @@ export function createScreenProfileController(context) {
     expected.clear();
     nodes = [];
     root = null;
-    flattenedStage = false;
-    flattenedSlots = null;
     domGuards.removeNodeById(SCREEN_STYLE_ID);
   }
   function bindSurface(surface) {
@@ -239,34 +221,7 @@ export function createScreenProfileController(context) {
     mark(root, "--adx-text-scale", String(settings.textScale / 100 * (profile === "tv" ? 1.25 : 1)));
     mark(root, "data-adx-show-averages", String(settings.showAverages));
     mark(root, "data-adx-show-statistics", String(settings.showStatistics));
-    // Flatten the native stage only for a validated X01 surface: its turn,
-    // board and controls slots become direct grid items of the root, so the
-    // board column spans the full height instead of the middle stage row.
-    // Once validated, keep the slots while they stay connected: our own CSS
-    // hides the variant header, which would otherwise make later X01
-    // re-discovery fail and unflatten the stage again.
-    const resolvedSlots = surface.x01Surface?.turnSlot && surface.x01Surface?.boardSlot && surface.x01Surface?.controlsSlot
-      ? { turnSlot: surface.x01Surface.turnSlot, boardSlot: surface.x01Surface.boardSlot, controlsSlot: surface.x01Surface.controlsSlot, boardFrame: surface.x01Surface.boardFrame || null }
-      : null;
-    const cachedSlots = flattenedSlots && flattenedSlots.turnSlot.isConnected && flattenedSlots.boardSlot.isConnected && flattenedSlots.controlsSlot.isConnected &&
-      flattenedSlots.turnSlot.parentElement === surface.boardPart &&
-      flattenedSlots.boardSlot.parentElement === surface.boardPart &&
-      flattenedSlots.controlsSlot.parentElement === surface.boardPart
-      ? flattenedSlots : null;
-    const slots = resolvedSlots || cachedSlots;
-    flattenedStage = Boolean(slots);
-    if (flattenedStage) {
-      flattenedSlots = slots;
-      mark(surface.boardPart, "data-adx-screen-stage", "true");
-      mark(slots.turnSlot, PART, "turn");
-      mark(slots.boardSlot, "data-adx-screen-board-slot", "true");
-      if (slots.boardFrame) mark(slots.boardFrame, "data-adx-screen-board-frame", "true");
-      mark(slots.controlsSlot, PART, "controls");
-      mark(root, "--adx-turn-height", `${profile === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT}px`);
-    } else {
-      flattenedSlots = null;
-      mark(surface.boardPart, PART, "board");
-    }
+    mark(surface.boardPart, PART, "board");
     if (surface.board.frame) mark(surface.board.frame, "data-adx-screen-frame", "true");
     const variantNode = documentRef.querySelector?.("main .flex-wrap, main .flex-nowrap");
     if (variantNode) mark(variantNode, "data-adx-variant", "true");
@@ -296,8 +251,7 @@ export function createScreenProfileController(context) {
     const rootRect = root.getBoundingClientRect?.() || {};
     const rootStyle = windowRef?.getComputedStyle?.(root) || {};
     const rootHeight = Number(rootRect.height) || Number(windowRef?.innerHeight) || 0;
-    const turnHeight = flattenedStage ? (root.getAttribute(ROOT) === "tv" ? PROFILE_TURN_HEIGHT_TV : PROFILE_TURN_HEIGHT) : 0;
-    const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom) - turnHeight - (turnHeight ? GAME_LAYOUT_PLAYER_GAP : 0));
+    const availableHeight = Math.max(0, rootHeight - parsePx(rootStyle.paddingTop) - parsePx(rootStyle.paddingBottom));
     const displayScale = root.getAttribute(ROOT) === "tv" ? 1.25 : 1;
     const maxPlayerHeight = GAME_LAYOUT_PLAYER_MAX_HEIGHT * displayScale;
     const hasUniqueActive = players.filter((player) => player.active).length === 1;
@@ -320,7 +274,7 @@ export function createScreenProfileController(context) {
       const isActive = hasUniqueActive ? player.active : true;
       const cardHeight = rowHeights[index] ?? activeHeight;
       mark(player.item, PART, "player");
-      mark(player.item, "--adx-player-row", String(index + 1 + (turnHeight ? 1 : 0)));
+      mark(player.item, "--adx-player-row", String(index + 1));
       mark(player.item, "--ad-game-layout-card-height", `${round(cardHeight)}px`);
       mark(player.item, "data-adx-player-active", String(isActive));
       const parts = resolveCompactCardParts(player.cardNode);
@@ -344,7 +298,7 @@ export function createScreenProfileController(context) {
     const starter = x01 && raw.showLegStarter ? resolveLegStarterSeat(snapshot, players.length, names) : null;
     players.forEach((player, index) => mark(player.cardNode, "data-adx-leg-starter", String(index === starter)));
     mark(root, "--adx-player-rows", String(Math.max(1, players.length)));
-    mark(root, "--adx-player-rows-template", [...(turnHeight ? [`${turnHeight}px`] : []), ...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
+    mark(root, "--adx-player-rows-template", [...rowHeights.map((height) => `${round(height)}px`), "minmax(0,1fr)"].join(" "));
     mark(root, "--ad-game-layout-player-height", `${round(activeHeight)}px`);
     mark(root, "--ad-game-layout-player-scale", String(round(playerScale)));
     if (before) transition.animate({ root, players, before, effect: raw.playerTransitionEffect });
