@@ -1739,7 +1739,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
   const sectionIds = sectionNodes.map((sectionNode) =>
     String(sectionNode.getAttribute("data-adxconfig-section") || "")
   );
-  assert.deepEqual(sectionIds, ["template", "all-modes", "x01", "cricket-tactics"]);
+  assert.deepEqual(sectionIds, ["template", "all-modes", "x01", "cricket-tactics", "party-games"]);
   assert.equal(documentRef.querySelector("[role='tablist']"), null);
   assert.equal(documentRef.querySelector("[data-adxconfig-tab]"), null);
 
@@ -1780,6 +1780,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
     "cricket-layout",
     "cricket-target-highlighter",
   ]);
+  assert.deepEqual(readSectionCards("party-games"), ["cannon-clash"]);
 
   const allCardFeatureKeys = documentRef.querySelectorAll(".ad-xconfig-card")
     .map((cardNode) => String(cardNode.getAttribute("data-feature-key") || ""));
@@ -1787,7 +1788,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
   assert.equal(new Set(allCardFeatureKeys).size, xconfigDescriptors.length - PRESENTATION_GROUPS.reduce((count, group) => count + group.members.length - 1, 0));
   assert.deepEqual(
     sectionNodes.map((sectionNode) => sectionNode.querySelector(".ad-xconfig-section-count")?.textContent),
-    ["4 Kacheln", "8 Kacheln", "5 Kacheln", "2 Kacheln"]
+    ["4 Kacheln", "8 Kacheln", "5 Kacheln", "2 Kacheln", "1 Kachel"]
   );
 
   runtime.stop();
@@ -3265,6 +3266,44 @@ test("xConfig triple-double-bull style buttons expose color and animation previe
 
   runtime.stop();
   assert.equal(documentRef.getElementById("ad-xconfig-special-hit-highlights-preview-style"), null);
+});
+
+test("xConfig x01 remaining score settings show a single Vorschau heading for stacked previews", async () => {
+  const localStorage = new FakeStorage();
+  const documentRef = new FakeDocument();
+  const windowRef = createFakeWindow({ documentRef, localStorage });
+  const runtime = await initializeTampermonkeyRuntime({ windowRef, documentRef });
+  await waitForMenuButton(documentRef);
+
+  documentRef.getElementById("ad-xconfig-menu-item").click();
+  await waitForShellOpen(windowRef, documentRef);
+
+  const openSettings = documentRef.querySelector(
+    "[data-adxconfig-action='open-settings'][data-feature-key='checkout-score-highlight']"
+  );
+  assert.ok(openSettings);
+  openSettings.click();
+  assert.equal(
+    await waitFor(() => Boolean(documentRef.querySelector("[data-adxconfig-modal='true']")), {
+      timeoutMs: 2000,
+    }),
+    true
+  );
+
+  const modal = documentRef.querySelector("[data-adxconfig-modal='true']");
+  assert.ok(modal);
+  const previewSections = modal.querySelectorAll("[data-adxconfig-settings-section='vorschau']");
+  assert.ok(previewSections.length >= 2, "expected stacked preview sections");
+  const vorschauHeadings = modal
+    .querySelectorAll(".ad-xconfig-settings-section-title")
+    .filter((node) => String(node.textContent || "").trim() === "Vorschau");
+  assert.equal(
+    vorschauHeadings.length,
+    1,
+    "stacked previews must share one heading instead of repeating it"
+  );
+
+  runtime.stop();
 });
 
 test("xConfig avg-trend-arrow settings expose real arrow preview hosts", async () => {

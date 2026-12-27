@@ -361,7 +361,7 @@ export const xconfigFeatureCopy = deepFreeze({
     visualDescription: "Alle nativen Spielerkarten bleiben erhalten und werden nur visuell angeordnet. Optional rotiert die Leiste zyklisch so, dass der aktuell werfende Spieler immer oben steht; ein kleiner START-Badge kann zusätzlich den Spieler markieren, der das aktuelle Leg begonnen hat.",
     usefulWhen: "Wenn das Board im Querformat möglichst groß sein und trotzdem jeder Spieler schnell erfassbar bleiben soll.",
     featuresDetails: [
-      "Bisheriges Layout erhält den X01-Board-Fokus ab 1180×650 Pixeln. Bildschirmprofile ergänzen Desktop, TV und Hochformat für gemeinsame Spieler- und Tabellenflächen aller Modi.",
+      "Bisheriges Layout erhält den X01-Board-Fokus ab 1024×650 Pixeln (Seitenverhältnis mindestens 4:3). Bildschirmprofile ergänzen Desktop, TV und Hochformat für gemeinsame Spieler- und Tabellenflächen aller Modi.",
       "Automatisch verwendet Hochformat bei weniger als 900 Pixel verfügbarer Breite oder wenn das Fenster höher als breit ist. Unklare Oberflächen behalten ihre native Anordnung.",
       "Die Reihenfolge kann fest bleiben oder zyklisch mit dem aktuell werfenden Spieler nach oben rotieren.",
       "Der optionale START-Badge bleibt beim Leg-Starter und ist unabhängig davon, wer gerade wirft.",
@@ -433,7 +433,7 @@ export const xconfigFeatureCopy = deepFreeze({
       "Die aktive Restpunktzahl erhält einen Finish-Effekt. Der Balken stellt verbleibende Punkte relativ zum Startscore dar. Seine 170er-Zone ist eine Bereichsmarkierung und kein Nachweis eines aktuell möglichen Finishes.",
     featuresDetails: ["Zahlenhervorhebung und Balken bleiben unabhängig schaltbar. Farben und Animationen werden für beide Bereiche getrennt gespeichert."],
     usefulWhen: "Wenn du Checkout-Momente schneller am Score erkennen möchtest.",
-    images: [image("Finishbaren Restscore hervorheben", "animation-checkout-score-pulse.gif")],
+    images: [image("Finishbaren Restscore hervorheben", "animation-checkout-score-pulse.png")],
     fields: {
       effect: fieldCopy(
         "Wählt, ob die Restpunktzahl pulsiert, glüht, skaliert oder blinkt.",
@@ -530,7 +530,7 @@ export const xconfigFeatureCopy = deepFreeze({
       "Die relevanten Segmente erhalten eine ruhige farbige Füllung, optional eine Kontur und einen kontrollierten Halo. Unter `180` validiert das Modul sichtbare Vorschläge gegen Score und Out-Mode, ergänzt sinnvolle Finish-Routen scorebasiert und hält bei klaren Setup-Hinweisen das zuerst zu spielende Feld direkt am Board sichtbar. Wenn mehrere Routenschritte sichtbar sind, bleibt das zuerst zu spielende Feld klar am stärksten betont. Single-Ziele markieren standardmäßig immer beide Single-Ringe des Segments.",
     usefulWhen:
       "Wenn du in der Checkout-Phase immer direkt am Board sehen willst, welches Feld als Nächstes sinnvoll ist.",
-    images: [image("Checkout-Ziele hervorheben", "animation-checkout-board-targets.gif")],
+    images: [image("Checkout-Ziele hervorheben", "animation-checkout-board-targets.png")],
     fields: {
       visualPreset: fieldCopy(
         "Wählt zwischen fokussierter Standarddarstellung, klarem Blinksignal und ruhigem Dauer-Glow.",
@@ -564,7 +564,7 @@ export const xconfigFeatureCopy = deepFreeze({
       "Das Board wird innerhalb des rechten Board-Bereichs vergrößert, damit relevante Segmente mehr Platz bekommen. Nach `T20,T20,T20` bleibt der Fokus bis zum Spielerwechsel bestehen, nach getroffenem Checkout bis zum Leg-Ende. Klicks auf die Wurfanzeigenleiste zoomen sofort aus, damit Korrekturen auf der ganzen Scheibe möglich bleiben.",
     usefulWhen:
       "Wenn du bei dritten Darts und Finishes mehr Fokus auf Zielbereiche willst, aber bei Korrekturen schnell wieder die ganze Scheibe brauchst.",
-    images: [image("Automatischer Board-Zoom", "animation-tv-board-zoom.gif")],
+    images: [image("Automatischer Board-Zoom", "animation-tv-board-zoom.png")],
     fields: {
       zoomLevel: fieldCopy(
         "Bestimmt, wie stark das Board vergrößert wird.",
@@ -934,7 +934,7 @@ export const xconfigFeatureCopy = deepFreeze({
     featuresDetails: ["Original-Marker ausblenden wirkt nur bei aktiven Dart-Bildern. Wird dieser Bereich ausgeschaltet, kehren die nativen Marker mit ihrer gespeicherten Hervorhebung zurück."],
     usefulWhen:
       "Wenn die Standardmarker zu klein oder zu unauffällig sind.",
-    images: [image("Treffermarkierungen hervorheben", "animation-dart-marker-emphasis.gif")],
+    images: [image("Treffermarkierungen hervorheben", "animation-dart-marker-emphasis.png")],
     fields: {
       size: fieldCopy(
         "Vergrößert oder verkleinert die vorhandenen Marker.",
@@ -1131,7 +1131,7 @@ export const xconfigFeatureCopy = deepFreeze({
     featuresDetails: ["Alle drei Bereiche sind getrennt schaltbar. Die Dart-Bilder dieser Wurfanzeige und die Dart-Bilder auf dem Board besitzen jeweils eigene Designs und Größen."],
     usefulWhen: "Wenn du Punktwechsel im Spielbild leichter verfolgen möchtest.",
     images: [
-      image("Punkte animiert zählen", "animation-turn-points-count.gif"),
+      image("Punkte animiert zählen", "animation-turn-points-count.png"),
       image("Punkte animiert zählen – Detail", "animation-turn-points-count-detail-readme.gif"),
     ],
     fields: {

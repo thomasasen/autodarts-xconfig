@@ -122,6 +122,12 @@ function resolveThemeGlobalTypographyPreview(feature, features) {
 }
 
 const FEATURE_PREVIEW_RESOLVERS = Object.freeze({
+  // The card renders the live checkout-score-highlight preview card (pulsing
+  // score) over the static capture, instead of a baked animated image.
+  "checkout-score-highlight": () => ({
+    kind: "checkout-score-highlight",
+    url: resolveXConfigPreviewAsset("checkout-score-highlight"),
+  }),
   "avg-trend-arrow": () => ({
     kind: "avg-trend-arrow",
     url: resolveXConfigPreviewAsset("avg-trend-arrow"),

@@ -12,6 +12,29 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.8.0] - 2026-12-27
+
+### Added
+
+- Nutzerwirkung: Cannon Clash ist als spielbare Zwei-Spieler-Demo mit Burgen, Kanonenkugeln und XP-Balken verfügbar und zeigt zusätzlich Live-Matchdaten, wenn die Autodarts-App ein solches Match anzeigt. Ohne Verbindung läuft weiterhin die Demo.
+  Technik: Ein schreibgeschützter API-Client liest den Matchzustand über das von der App selbst übermittelte Bearer-Token; Polling mit Zeitlimits und exponentiellem Backoff bleibt nur bei erkanntem Cannon-Clash-Match aktiv. Die Live-Integration ist experimentell, solange die Payload-Form noch nicht aus einem echten Match erfasst wurde.
+- Nutzerwirkung: Spiel-Layouts bieten ein Legacy-Profil als Standard sowie TV- und Hochformatprofile mit automatischer Auswahl; die Boarddarstellung bleibt im Profilmodus auf voller Höhe sichtbar.
+  Technik: Die Layoutsteuerung erhält ein Legacy-Standardprofil und abgeflachte Stage-Geometrie; Variantenleiste und erste Profilkarte überlappen nicht mehr. Die Schwellwerte für den X01-Board-Fokus sind dokumentiert und getestet.
+
+### Changed
+
+- Nutzerwirkung: Alle Karten-Vorschauen der xConfig-Einstellungen zeigen aktuelle Live-Aufnahmen der Oberfläche; animierte Vorschauen laufen als echte Effekte in den Einstellungen statt als gebackene GIFs.
+  Technik: Alle 22 Preview-WebPs sind statische Captures; der Checkout-Restscore animiert auf der Karte mit dem konfigurierten Effekt, und die Trefferfolge-Vorschau skaliert container-relativ, sodass „BULL“ in der schmalen Karte vollständig sichtbar bleibt.
+- Nutzerwirkung: Trefferfarben folgen dem echten Board, der Restscore-Balken startet als Farbverlauf, der AVG-Trend berücksichtigt Brutto-Werfe und die Wurfsumme ist größer lesbar.
+  Technik: Board-true-Farbzuordnung, Farbverlauf als Standard und Brutto-AVG-Trend sind in den jeweiligen Modulen verdrahtet; die gemeinsame Wurfschriftsgröße wird für Trefferzeilen verwendet.
+
+### Fixed
+
+- Nutzerwirkung: Die Checkout-Karte zeigt den tatsächlich eingestellten Effekt (z. B. Blinken) statt immer zu pulsieren; die Trefferfolge-Vorschau friert bei vorübergehend fehlendem Vorschau-Element nicht mehr ein.
+  Technik: Die kartenweite Puls-Animation wurde entfernt, sodass die Effekt-Klassen des Checkout-Moduls wirken; der Vorschau-Controller wiederholt fehlgeschlagene Schritte und stoppt erst nach mehreren Fehlern.
+- Nutzerwirkung: Gestapelte Vorschauen in den X01-Einstellungen zeigen nur noch eine „Vorschau“-Überschrift, und reduzierte Bewegung deaktiviert auch die Score-Animationen.
+  Technik: Das Vorschau-Rendering bündelt gestapelte Sektionen unter einer Überschrift; die `prefers-reduced-motion`-Regeln decken die Checkout-Score-Animationen ab.
+
 ## [3.7.0] - 2026-11-02
 
 ### Changed
@@ -2495,6 +2518,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.8.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.6.0...v3.7.0
 [3.6.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.5.11...v3.6.0
 [3.5.11]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.5.10...v3.5.11

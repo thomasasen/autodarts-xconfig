@@ -410,7 +410,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - Kurz: Bildschirmprofile ordnen Spieler oder Tabelle und Board passend zum verfügbaren Platz an. Unklare Oberflächen bleiben unverändert.
 - Grafisch: Alle nativen Spielerkarten bleiben erhalten und werden nur visuell angeordnet. Optional rotiert die Leiste zyklisch so, dass der aktuell werfende Spieler immer oben steht; ein kleiner START-Badge kann zusätzlich den Spieler markieren, der das aktuelle Leg begonnen hat.
 - Wann sinnvoll? Wenn das Board im Querformat möglichst groß sein und trotzdem jeder Spieler schnell erfassbar bleiben soll.
-- Bisheriges Layout erhält den X01-Board-Fokus ab 1180×650 Pixeln. Bildschirmprofile ergänzen Desktop, TV und Hochformat für gemeinsame Spieler- und Tabellenflächen aller Modi.
+- Bisheriges Layout erhält den X01-Board-Fokus ab 1024×650 Pixeln (Seitenverhältnis mindestens 4:3). Bildschirmprofile ergänzen Desktop, TV und Hochformat für gemeinsame Spieler- und Tabellenflächen aller Modi.
 - Automatisch verwendet Hochformat bei weniger als 900 Pixel verfügbarer Breite oder wenn das Fenster höher als breit ist. Unklare Oberflächen behalten ihre native Anordnung.
 - Die Reihenfolge kann fest bleiben oder zyklisch mit dem aktuell werfenden Spieler nach oben rotieren.
 - Der optionale START-Badge bleibt beim Leg-Starter und ist unabhängig davon, wer gerade wirft.
@@ -613,7 +613,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Native Marker hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Dart-Bilder anzeigen`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-![Treffermarkierungen hervorheben](screenshots/animation-dart-marker-emphasis.gif)
+![Treffermarkierungen hervorheben](screenshots/animation-dart-marker-emphasis.png)
 
 <a id="animation-autodarts-animate-take-out-darts-alert"></a>
 <a id="animation-autodarts-animate-remove-darts-notification"></a>
@@ -752,7 +752,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Treffer hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Wurfsumme animieren`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-![Punkte animiert zählen](screenshots/animation-turn-points-count.gif)
+![Punkte animiert zählen](screenshots/animation-turn-points-count.png)
 ![Punkte animiert zählen – Detail](screenshots/animation-turn-points-count-detail-readme.gif)
 
 ## X01
@@ -825,7 +825,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Diagnose: Finishbaren Restscore hervorheben`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 - `Diagnose: Restscore-Balken anzeigen`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-![Finishbaren Restscore hervorheben](screenshots/animation-checkout-score-pulse.gif)
+![Finishbaren Restscore hervorheben](screenshots/animation-checkout-score-pulse.png)
 
 <a id="animation-autodarts-animate-checkout-target-highlights"></a>
 <a id="animation-autodarts-animate-checkout-board-targets"></a>
@@ -856,7 +856,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
   - `Weiß`: Diese Palette nutzt ein kühles Signalweiß für Füllung und Kontur. Sie ist die neutralste Variante und bleibt trotzdem sehr präsent, ohne eine zusätzliche Farbstimmung vorzugeben.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-![Checkout-Ziele hervorheben](screenshots/animation-checkout-board-targets.gif)
+![Checkout-Ziele hervorheben](screenshots/animation-checkout-board-targets.png)
 
 <a id="animation-autodarts-animate-tv-board-zoom"></a>
 
@@ -884,7 +884,7 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - `Auch auf T20-Setup zoomen`: Schaltet den `T20`-Spezialfall nach zwei `T20` ein oder aus.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 
-![Automatischer Board-Zoom](screenshots/animation-tv-board-zoom.gif)
+![Automatischer Board-Zoom](screenshots/animation-tv-board-zoom.png)
 
 <a id="animation-autodarts-checkout-suggestion-styles"></a>
 <a id="animation-autodarts-style-checkout-suggestions"></a>

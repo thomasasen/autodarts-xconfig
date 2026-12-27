@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { resolveFeatureCardPreview } from "../../src/features/xconfig-ui/feature-card-preview.js";
 import { XCONFIG_SECTION_DEFINITIONS } from "../../src/features/xconfig-ui/sections.js";
+import { styleText as shellStyleText } from "../../src/features/xconfig-ui/shell-style.js";
 
 // Features that intentionally have no screenshot preview. `resolveFeatureCardPreview`
 // returns `url: ""` for them and the card renders its live content instead.
@@ -43,6 +44,26 @@ for (const featureKey of uniqueFeatureKeys) {
     );
   });
 }
+
+test("checkout-score-highlight card uses real effect animations, not a generic pulse override", () => {
+  const preview = resolveFeatureCardPreview({ featureKey: "checkout-score-highlight" });
+  assert.equal(preview.kind, "checkout-score-highlight");
+  // The real effect keyframes (grow-glow / glow / scale / blink) must be in the
+  // panel style so the card filler animates with the configured effect.
+  for (const keyframes of ["ad-ext-checkout-pulse", "ad-ext-checkout-glow", "ad-ext-checkout-scale", "ad-ext-checkout-blink"]) {
+    assert.ok(shellStyleText.includes(keyframes), `shell style must include ${keyframes}`);
+  }
+  // A card-specific pulse with higher specificity would mask the configured effect.
+  assert.doesNotMatch(shellStyleText, /ad-xconfig-checkout-score-pulse-card/);
+});
+
+test("reduced-motion media query disables checkout score animations", () => {
+  assert.match(
+    shellStyleText,
+    /@media\(prefers-reduced-motion:reduce\)\{[^}]*\.ad-xconfig-checkout-score-highlight-score\{animation:none/,
+    "checkout score previews must not animate when the user prefers reduced motion"
+  );
+});
 
 test("browser-display reuses the theme-game-layout preview", () => {
   const browserDisplay = resolveFeatureCardPreview({ featureKey: "browser-display" });

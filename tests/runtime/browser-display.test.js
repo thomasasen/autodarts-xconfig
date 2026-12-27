@@ -5,7 +5,6 @@ import { FakeEvent } from "./fake-dom.js";
 import { createDomGuards } from "../../src/core/dom-guards.js";
 import { createListenerRegistry } from "../../src/core/listener-registry.js";
 import { createObserverRegistry } from "../../src/core/observer-registry.js";
-import { createRuntimeConfig } from "../../src/config/runtime-config.js";
 import { mountBrowserDisplay } from "../../src/features/browser-display/index.js";
 import {
   extractMatchId,

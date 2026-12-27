@@ -1649,6 +1649,15 @@ function buildCheckoutSuggestionSample(documentRef, featureConfig = {}, override
 }
 
 const FEATURE_CARD_PREVIEW_FILLERS = Object.freeze({
+  // Live version of the real checkout-score-highlight effect: the preview card
+  // animates with the configured effect/color instead of a baked animation.
+  "checkout-score-highlight": (documentRef, host, feature) => {
+    host.replaceChildren(
+      buildCheckoutScoreHighlightPreviewCard(documentRef, feature?.config || {}, {}, {
+        mini: true,
+      })
+    );
+  },
   "checkout-suggestion-style": (documentRef, host, feature) => {
     host.replaceChildren(
       buildCheckoutSuggestionSample(documentRef, feature?.config || {})
@@ -3553,26 +3562,34 @@ function buildSettingsModal(documentRef, state, features) {
     });
     body.appendChild(detailsRow);
   }
+  const previewSections = [];
   for (const previewFeature of feature.presentationMembers || [feature]) {
     if (isThemeGameLayoutFeature(previewFeature)) {
-      body.appendChild(buildThemeGameLayoutPreviewSection(documentRef, previewFeature));
+      previewSections.push(buildThemeGameLayoutPreviewSection(documentRef, previewFeature));
     }
     if (isCheckoutScoreHighlightFeature(previewFeature)) {
-      body.appendChild(buildCheckoutScoreHighlightPreviewSection(documentRef, previewFeature));
+      previewSections.push(buildCheckoutScoreHighlightPreviewSection(documentRef, previewFeature));
     }
     if (isCheckoutTargetHighlightsFeature(previewFeature)) {
-      body.appendChild(buildCheckoutBoardPreviewSection(documentRef, previewFeature));
+      previewSections.push(buildCheckoutBoardPreviewSection(documentRef, previewFeature));
     }
     if (isCheckoutSuggestionStylesFeature(previewFeature)) {
-      body.appendChild(buildCheckoutSuggestionPreviewSection(documentRef, previewFeature));
+      previewSections.push(buildCheckoutSuggestionPreviewSection(documentRef, previewFeature));
     }
     if (isX01RemainingScoreBarFeature(previewFeature)) {
-      body.appendChild(buildX01RemainingScoreBarPreviewSection(documentRef, previewFeature));
+      previewSections.push(buildX01RemainingScoreBarPreviewSection(documentRef, previewFeature));
     }
     if (previewFeature.featureKey === SPECIAL_HIT_HIGHLIGHTS_FEATURE_KEY) {
-      body.appendChild(buildSpecialHitHighlightsPreviewSection(documentRef, previewFeature, features));
+      previewSections.push(buildSpecialHitHighlightsPreviewSection(documentRef, previewFeature, features));
     }
   }
+  previewSections.forEach((section, index) => {
+    // Stacked preview sections share one heading instead of repeating "Vorschau".
+    if (index > 0) {
+      section.querySelector?.(".ad-xconfig-settings-section-title")?.remove?.();
+    }
+    body.appendChild(section);
+  });
   const sectionBodies = new Map();
   fields.forEach((field) => {
     const sourceFeature = field.sourceFeatureKey ? features.find((entry) => entry.featureKey === field.sourceFeatureKey) : feature;

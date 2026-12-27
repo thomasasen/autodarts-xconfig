@@ -17,6 +17,11 @@ import {
 
 const FEATURE_KEY = "special-hit-highlights";
 
+// A single failed tick (e.g. the row node was briefly replaced by a re-render)
+// must not freeze the preview: retry the same step on the next tick and only
+// give up after this many consecutive failures.
+const MAX_CONSECUTIVE_APPLY_FAILURES = 3;
+
 function resolveFeatureConfig(rowNode, getFeatures) {
   const feature = (typeof getFeatures === "function" ? getFeatures() : [])
     .find?.((entry) => entry?.featureKey === FEATURE_KEY) || null;
@@ -56,6 +61,7 @@ export function createSpecialHitHighlightsPreviewController(options = {}) {
   let intervalHandle = null;
   let activeRow = null;
   let stepIndex = 0;
+  let consecutiveFailures = 0;
   let animeRef = getAnimeRef(windowRef);
   let loadGeneration = 0;
 
@@ -117,6 +123,7 @@ export function createSpecialHitHighlightsPreviewController(options = {}) {
     clearRow(activeRow);
     activeRow = null;
     stepIndex = 0;
+    consecutiveFailures = 0;
   }
 
   function start() {
@@ -136,10 +143,16 @@ export function createSpecialHitHighlightsPreviewController(options = {}) {
     }).catch(() => {});
 
     intervalHandle = windowRef.setInterval(() => {
-      stepIndex = (stepIndex + 1) % PREVIEW_STEPS.length;
-      if (!applyStep(stepIndex)) {
-        stop();
+      const targetStepIndex = (stepIndex + 1) % PREVIEW_STEPS.length;
+      if (!applyStep(targetStepIndex)) {
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= MAX_CONSECUTIVE_APPLY_FAILURES) {
+          stop();
+        }
+        return;
       }
+      consecutiveFailures = 0;
+      stepIndex = targetStepIndex;
     }, PREVIEW_INTERVAL_MS);
   }
 

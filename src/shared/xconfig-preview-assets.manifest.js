@@ -23,10 +23,6 @@ export const XCONFIG_PREVIEW_ASSET_FILES = Object.freeze({
   "cannon-clash": "cannon-clash.webp",
 });
 
-export const XCONFIG_ANIMATED_PREVIEW_FEATURE_KEYS = Object.freeze([
-  "checkout-score-highlight",
-  "tv-board-zoom",
-  "special-hit-highlights",
-  "dartboard-marker-highlight",
-  "turn-score-counter",
-]);
+// Card previews are all static captures; live animation happens in the settings
+// previews (effect preview adapters) and in the checkout-score-highlight card filler.
+export const XCONFIG_ANIMATED_PREVIEW_FEATURE_KEYS = Object.freeze([]);

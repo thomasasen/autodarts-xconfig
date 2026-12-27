@@ -21,7 +21,13 @@ test("feature registry ignores duplicate feature keys deterministically", () => 
 
   const features = registry.getDefinitions();
 
-  assert.equal(features.length, defaultFeatureDefinitions.length);
+  // board-surround is legacy-config-only (no initializer) and is filtered out.
+  const mountableCount = defaultFeatureDefinitions.filter(
+    (definition) => typeof definition.initialize === "function"
+  ).length;
+  assert.equal(features.length, mountableCount);
+  assert.equal(features.some((feature) => feature.featureKey === "board-surround"), false);
+  assert.equal(defaultFeatureDefinitions.some((definition) => definition.featureKey === "board-surround"), true);
   assert.equal(features.find((feature) => feature.featureKey === "checkout-score-highlight")?.title, "Finishbaren Restscore hervorheben");
 });
 
@@ -42,7 +48,12 @@ test("feature registry lists runtime metadata against snapshots", () => {
     },
   });
 
-  assert.equal(listed.length, defaultFeatureDefinitions.length);
+  // board-surround is legacy-config-only (no initializer) and is filtered out.
+  const mountableCount = defaultFeatureDefinitions.filter(
+    (definition) => typeof definition.initialize === "function"
+  ).length;
+  assert.equal(listed.length, mountableCount);
+  assert.equal(listed.some((feature) => feature.featureKey === "board-surround"), false);
   const checkout = listed.find((feature) => feature.featureKey === "checkout-score-highlight");
   assert.ok(checkout);
   assert.equal(checkout.enabled, true);

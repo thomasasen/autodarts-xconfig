@@ -340,7 +340,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-dartboard-marker-highlight)
 
-![Treffermarkierungen hervorheben](docs/screenshots/animation-dart-marker-emphasis.gif)
+![Treffermarkierungen hervorheben](docs/screenshots/animation-dart-marker-emphasis.png)
 
 <a id="animation-autodarts-animate-take-out-darts-alert"></a>
 <a id="animation-autodarts-animate-remove-darts-notification"></a>
@@ -380,7 +380,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-turn-score-counter)
 
-![Punkte animiert zählen](docs/screenshots/animation-turn-points-count.gif)
+![Punkte animiert zählen](docs/screenshots/animation-turn-points-count.png)
 
 ## X01
 
@@ -397,7 +397,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-checkout-score-highlight)
 
-![Finishbaren Restscore hervorheben](docs/screenshots/animation-checkout-score-pulse.gif)
+![Finishbaren Restscore hervorheben](docs/screenshots/animation-checkout-score-pulse.png)
 
 <a id="animation-autodarts-animate-checkout-target-highlights"></a>
 <a id="animation-autodarts-animate-checkout-board-targets"></a>
@@ -410,7 +410,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-checkout-target-highlights)
 
-![Checkout-Ziele hervorheben](docs/screenshots/animation-checkout-board-targets.gif)
+![Checkout-Ziele hervorheben](docs/screenshots/animation-checkout-board-targets.png)
 
 <a id="animation-autodarts-animate-tv-board-zoom"></a>
 
@@ -422,7 +422,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#animation-autodarts-animate-tv-board-zoom)
 
-![Automatischer Board-Zoom](docs/screenshots/animation-tv-board-zoom.gif)
+![Automatischer Board-Zoom](docs/screenshots/animation-tv-board-zoom.png)
 
 <a id="animation-autodarts-checkout-suggestion-styles"></a>
 <a id="animation-autodarts-style-checkout-suggestions"></a>
