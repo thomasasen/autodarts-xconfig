@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.7.1
+// @version      3.7.2
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -5079,7 +5079,7 @@
   }
   function normalizePresentationLayout(raw = {}) {
     return {
-      screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "legacy",
+      screenProfile: SCREEN_PROFILES.some(({ value }) => value === raw.screenProfile) ? raw.screenProfile : "auto",
       boardShare: boundedNumber(raw.boardShare, 55, 30, 75),
       textScale: boundedNumber(raw.textScale, 100, 80, 150),
       showAverages: raw.showAverages !== false,
@@ -5539,7 +5539,7 @@
     tvBoardZoom: { enabled: false, zoomLevel: 1.75, zoomSpeed: "mittel", zoomStyle: "standard", checkoutZoomEnabled: true, checkoutZoomTarget: "finish-only", t20SetupZoomEnabled: true, debug: false },
     checkoutSuggestionStyles: { enabled: false, style: "ribbon", labelText: "CHECKOUT", colorTheme: "amber", colorNumbers: false, debug: false },
     x01BustActivePlayerHighlight: { enabled: false, effectTarget: "player-card", crackCount: 2, soundEnabled: true, debug: false },
-    avgTrendArrow: { enabled: false, durationMs: 320, size: "standard", debug: false },
+    avgTrendArrow: { enabled: false, durationMs: 320, size: "gross", debug: false },
     specialHitHighlights: { enabled: false, colorTheme: "kind-signal", animationStyle: "pop-hit", debug: false },
     cricketTargetHighlighter: { enabled: false, showOpenObjectives: false, showDeadObjectives: true, irrelevantBoardDimStyle: "smoke", colorTheme: "standard", statusStyle: "legacy", displayProfile: "custom", intensity: "normal", debug: false },
     cricketGridStatusEffects: { enabled: false, rowWave: true, badgeBeacon: true, markProgress: true, pressureEdge: true, scoringStripe: true, deadRowMuted: true, deltaChips: true, hitSpark: true, roundTransitionWipe: true, pressureOverlay: true, colorTheme: "standard", statusStyle: "legacy", scoringStyle: "legacy", pressureStyle: "legacy", displayProfile: "animated", feedback: "changes", intensity: "normal", debug: false },
@@ -5601,7 +5601,7 @@
     tvBoardZoom: { zoomLevel: 1.75, zoomSpeed: "mittel", zoomStyle: "standard", checkoutZoomEnabled: true, checkoutZoomTarget: "finish-only", t20SetupZoomEnabled: true },
     checkoutSuggestionStyles: { style: "stripe", labelText: "CHECKOUT", colorTheme: "amber" },
     x01BustActivePlayerHighlight: { effectTarget: "player-card", crackCount: 2, soundEnabled: true },
-    avgTrendArrow: { durationMs: 500, size: "standard" },
+    avgTrendArrow: { durationMs: 500, size: "gross" },
     specialHitHighlights: { colorTheme: "kind-signal", animationStyle: "electric-jolt" },
     cricketTargetHighlighter: { ...CRICKET_BOARD_PROFILES.calm, colorTheme: "standard", displayProfile: "calm" },
     cricketGridStatusEffects: { ...CRICKET_GRID_PROFILES.calm, colorTheme: "standard", displayProfile: "calm", feedback: "impulse" },
@@ -5610,7 +5610,7 @@
     takeOutDartsAlert: { imageSize: "large", pulseAnimation: true, pulseScale: 1.04 },
     singleBullHitSound: { volume: 0.9, cooldownMs: 700, pollIntervalMs: 0 },
     turnScoreCounter: { durationMs: 1e3, countEffect: "smooth-count", flashOnChange: false, flashMode: "on-change" },
-    x01RemainingScoreBar: { colorTheme: "traffic-light", barSize: "breit", effect: "previous-score-trail" },
+    x01RemainingScoreBar: { colorTheme: "gradient-by-progress", barSize: "breit", effect: "previous-score-trail" },
     botBoardStyle: { design: "winmau-blade-6-tc", scope: "all-match-boards", debug: false },
     "themes.globalBackground": {
       backgroundDisplayMode: "fill",
@@ -23040,6 +23040,16 @@ ${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["champagne-night"]} {
 }
 
 ${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["kind-signal"]}.${HIT_KIND_CLASS.triple} {
+  --ad-ext-hit-theme-a: #0c2a14;
+  --ad-ext-hit-theme-b: #1b7a34;
+  --ad-ext-hit-theme-c: #2eaf50;
+  --ad-ext-hit-theme-d: #9ef57e;
+  --ad-ext-hit-edge: rgba(158, 245, 126, 0.94);
+  --ad-ext-hit-glow: rgba(76, 217, 100, 0.64);
+  --ad-ext-hit-soft-glow: rgba(76, 217, 100, 0.28);
+}
+
+${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["kind-signal"]}.${HIT_KIND_CLASS.double} {
   --ad-ext-hit-theme-a: #3b0a11;
   --ad-ext-hit-theme-b: #7f1124;
   --ad-ext-hit-theme-c: #c62828;
@@ -23047,16 +23057,6 @@ ${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["kind-signal"]}.${HIT_KIND_CLASS.tripl
   --ad-ext-hit-edge: rgba(255, 128, 128, 0.94);
   --ad-ext-hit-glow: rgba(255, 82, 82, 0.66);
   --ad-ext-hit-soft-glow: rgba(255, 82, 82, 0.3);
-}
-
-${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["kind-signal"]}.${HIT_KIND_CLASS.double} {
-  --ad-ext-hit-theme-a: #0a1f45;
-  --ad-ext-hit-theme-b: #0d4f9b;
-  --ad-ext-hit-theme-c: #1976d2;
-  --ad-ext-hit-theme-d: #7ec8ff;
-  --ad-ext-hit-edge: rgba(126, 200, 255, 0.94);
-  --ad-ext-hit-glow: rgba(33, 150, 243, 0.64);
-  --ad-ext-hit-soft-glow: rgba(33, 150, 243, 0.3);
 }
 
 ${HIT_SURFACE_SELECTOR}.${HIT_THEME_CLASS["kind-signal"]}.${HIT_KIND_CLASS.bullOuter},
@@ -41716,7 +41716,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.7.1",
+    version: "3.7.2",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -42666,9 +42666,9 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   }
 
   // src/features/themes/game-layout/logic.js
-  var GAME_LAYOUT_MIN_WIDTH = 1180;
+  var GAME_LAYOUT_MIN_WIDTH = 1024;
   var GAME_LAYOUT_MIN_HEIGHT = 650;
-  var GAME_LAYOUT_MIN_LANDSCAPE_RATIO = 1.45;
+  var GAME_LAYOUT_MIN_LANDSCAPE_RATIO = 1.3;
   var GAME_LAYOUT_PADDING = 16;
   var GAME_LAYOUT_GAP = 16;
   var GAME_LAYOUT_PLAYER_GAP = 10;
@@ -42794,7 +42794,7 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
     }
     const displayScale = clamp5(Math.min(width / 1536, height / 808), 1, 2);
     const turnHeight = GAME_LAYOUT_TURN_HEIGHT * displayScale;
-    const railWidth = clamp5(width * 0.42, 480, GAME_LAYOUT_RAIL_MAX_WIDTH * displayScale);
+    const railWidth = clamp5(width * 0.42, 420, GAME_LAYOUT_RAIL_MAX_WIDTH * displayScale);
     const playerViewportHeight = Math.max(
       0,
       height - GAME_LAYOUT_PADDING * 2 - turnHeight - GAME_LAYOUT_TURN_PLAYER_GAP
@@ -43265,6 +43265,7 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   --ad-game-layout-turn-height:144px;
   --ad-game-layout-turn-scale:1;
   --ad-game-layout-turn-value-font-size:clamp(2.25rem,calc(var(--ad-game-layout-rail-width) * .08),calc(3.5rem * var(--ad-game-layout-turn-scale)));
+  --ad-game-layout-turn-total-font-size:calc(var(--ad-game-layout-turn-value-font-size) * 1.25);
   --ad-game-layout-score-span:calc(var(--ad-game-layout-player-height) * .55);
   position:relative!important;
   display:grid!important;
@@ -43354,7 +43355,9 @@ ${MODERN_ACTIVE_PLAYER_SURFACE_SELECTORS2.join(",\n")} {
   font-size:var(--ad-game-layout-turn-value-font-size)!important;
 }
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child,
-[data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child>span,
+[data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:last-child>span{
+  font-size:var(--ad-game-layout-turn-total-font-size)!important;
+}
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:first-child>.font-number>span:not([aria-hidden="true"]),
 [data-ad-ext-game-layout-root="true"] [data-ad-ext-game-layout-turn-slot="true"] .bg-surface-surface>:first-child>.font-number>span:not([aria-hidden="true"]) *{
   font-size:var(--ad-game-layout-turn-value-font-size)!important;
@@ -46135,7 +46138,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.7.1";
+  var API_VERSION = "3.7.2";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
@@ -59462,7 +59465,7 @@ ${buildStyleText14()}
 #${PANEL_HOST_ID} .ad-xconfig-option-item--color-preview::before{z-index:0;inset:-14%;opacity:.82;background-image:radial-gradient(circle at 18% 16%,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 38%),radial-gradient(circle at 82% 84%,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 42%),conic-gradient(from 190deg at 50% 50%,rgba(0,0,0,.42),rgba(0,0,0,.08),rgba(0,0,0,.4),rgba(0,0,0,.12),rgba(0,0,0,.42)),var(--ad-xconfig-hit-theme-gradient);background-size:120% 120%,120% 120%,220% 220%,var(--ad-xconfig-hit-theme-gradient-size);background-position:14% 22%,78% 74%,0% 50%,var(--ad-xconfig-hit-theme-gradient-position);background-repeat:no-repeat;background-blend-mode:screen,screen,overlay,var(--ad-xconfig-hit-theme-gradient-blend);filter:saturate(1.08) contrast(1.02) brightness(.94);transform:translate3d(0,0,0) scale(1.03)}
 #${PANEL_HOST_ID} .ad-xconfig-option-item--color-preview::after{z-index:0;inset:0;border:1px solid color-mix(in srgb,var(--ad-xconfig-hit-edge) 72%,white 28%);background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 72%,rgba(255,255,255,.09));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 0 16px rgba(255,255,255,.02),0 0 18px var(--ad-xconfig-hit-soft-glow),0 0 0 1px color-mix(in srgb,var(--ad-xconfig-hit-edge) 82%,white 18%)}
 #${PANEL_HOST_ID} .ad-xconfig-option-item--color-preview:hover{background:linear-gradient(165deg,var(--ad-xconfig-hit-surface-a) 0%,var(--ad-xconfig-hit-surface-b) 48%,var(--ad-xconfig-hit-surface-c) 100%);border-color:color-mix(in srgb,var(--ad-xconfig-hit-edge) 82%,white 18%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 -8px 18px rgba(0,0,0,.22),0 0 24px color-mix(in srgb,var(--ad-xconfig-hit-glow) 46%,transparent)}
-#${PANEL_HOST_ID} .ad-xconfig-option-item[data-preview-color-theme="kind-signal"]{--ad-xconfig-hit-theme-a:#c62828;--ad-xconfig-hit-theme-b:#1976d2;--ad-xconfig-hit-theme-c:#1b7a34;--ad-xconfig-hit-theme-d:#9ef57e;--ad-xconfig-hit-theme-gradient:linear-gradient(116deg,#3b0a11 0%,#7f1124 34%,#c62828 67%,#ff8a80 100%),linear-gradient(116deg,#0a1f45 0%,#0d4f9b 34%,#1976d2 67%,#7ec8ff 100%),linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%);--ad-xconfig-hit-theme-gradient-size:33.333% 100%,33.334% 100%,33.333% 100%;--ad-xconfig-hit-theme-gradient-position:left center,center center,right center;--ad-xconfig-hit-theme-gradient-blend:normal,normal,normal;--ad-xconfig-hit-edge:rgba(170,221,255,.94);--ad-xconfig-hit-glow:rgba(126,200,255,.64);--ad-xconfig-hit-soft-glow:rgba(76,217,100,.3)}
+#${PANEL_HOST_ID} .ad-xconfig-option-item[data-preview-color-theme="kind-signal"]{--ad-xconfig-hit-theme-a:#c62828;--ad-xconfig-hit-theme-b:#1976d2;--ad-xconfig-hit-theme-c:#1b7a34;--ad-xconfig-hit-theme-d:#9ef57e;--ad-xconfig-hit-theme-gradient:linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%),linear-gradient(116deg,#3b0a11 0%,#7f1124 34%,#c62828 67%,#ff8a80 100%),linear-gradient(116deg,#0c2a14 0%,#1b7a34 34%,#2eaf50 67%,#9ef57e 100%);--ad-xconfig-hit-theme-gradient-size:33.333% 100%,33.334% 100%,33.333% 100%;--ad-xconfig-hit-theme-gradient-position:left center,center center,right center;--ad-xconfig-hit-theme-gradient-blend:normal,normal,normal;--ad-xconfig-hit-edge:rgba(170,221,255,.94);--ad-xconfig-hit-glow:rgba(126,200,255,.64);--ad-xconfig-hit-soft-glow:rgba(76,217,100,.3)}
 #${PANEL_HOST_ID} .ad-xconfig-option-item[data-preview-color-theme="kind-signal"]::before{filter:saturate(1.08) brightness(1.02)}
 #${PANEL_HOST_ID} .ad-xconfig-option-item[data-preview-color-theme="ember-rush"]{--ad-xconfig-hit-theme-a:#4e0f19;--ad-xconfig-hit-theme-b:#8f1e2a;--ad-xconfig-hit-theme-c:#c94d1f;--ad-xconfig-hit-theme-d:#f5a53f;--ad-xconfig-hit-edge:rgba(255,156,77,.94);--ad-xconfig-hit-glow:rgba(255,123,59,.66);--ad-xconfig-hit-soft-glow:rgba(255,123,59,.3);--ad-xconfig-hit-surface-a:rgba(10,8,14,.98);--ad-xconfig-hit-surface-b:rgba(20,11,15,.96);--ad-xconfig-hit-surface-c:rgba(9,7,10,.99)}
 #${PANEL_HOST_ID} .ad-xconfig-option-item[data-preview-color-theme="ice-circuit"]{--ad-xconfig-hit-theme-a:#0f2948;--ad-xconfig-hit-theme-b:#0f4c73;--ad-xconfig-hit-theme-c:#1487b6;--ad-xconfig-hit-theme-d:#45d6ff;--ad-xconfig-hit-edge:rgba(107,214,255,.94);--ad-xconfig-hit-glow:rgba(89,189,255,.64);--ad-xconfig-hit-soft-glow:rgba(89,189,255,.28);--ad-xconfig-hit-surface-a:rgba(5,11,22,.98);--ad-xconfig-hit-surface-b:rgba(8,17,30,.96);--ad-xconfig-hit-surface-c:rgba(4,9,19,.99)}
