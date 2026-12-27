@@ -6,24 +6,56 @@ on:
     - cron: "23 3 * * 1"
 
 jobs:
+  dell-route:
+    name: Dell CI route
+    if: github.ref == 'refs/heads/main' && github.actor == 'thomasasen' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      route: ${{ steps.select.outputs.route }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Choose Dell or hosted
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/dell-ci-route.py mutation
   mutation-tests:
     name: X01 and Cricket mutation score
+    needs: dell-route
+    if: always() && !cancelled()
     timeout-minutes: 180
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Report local result
+        if: needs.dell-route.outputs.route == 'local_pass' || needs.dell-route.outputs.route == 'local_fail'
+        env:
+          ROUTE: ${{ needs.dell-route.outputs.route }}
+        run: |
+          echo "Dell CI: $ROUTE"
+          test "$ROUTE" = local_pass
       - uses: actions/checkout@v4
+        if: needs.dell-route.outputs.route != 'local_pass'
       - uses: actions/setup-node@v4
+        if: needs.dell-route.outputs.route != 'local_pass'
         with:
           node-version: 24
           cache: npm
       - name: Install dependencies
+        if: needs.dell-route.outputs.route != 'local_pass'
         run: npm ci
       - name: Run domain mutation tests
+        if: needs.dell-route.outputs.route != 'local_pass'
         run: npm run test:mutation:domain
       - name: Upload mutation diagnostics
-        if: always()
+        if: always() && needs.dell-route.outputs.route != 'local_pass' && needs.dell-route.outputs.route != 'local_fail'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
