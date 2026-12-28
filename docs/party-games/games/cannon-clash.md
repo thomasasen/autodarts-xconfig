@@ -57,7 +57,7 @@
 
 ## Lokale Spielerauswahl und Bots
 
-In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Jeder Bot erhält eine eigene Stufe (1–11, Zielwerte 20–120 PPR) und Geschwindigkeit (Realistisch oder Schnell). Manuelle Dartwerte ermöglichen eine Partie ohne Board; im Board-Modus werden menschliche Würfe tatsächlich vom Board gelesen und Bots automatisch lokal gewertet. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
+In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Jeder Bot erhält eine eigene Stufe (1–11, Zielwerte 20–120 PPR) und Geschwindigkeit (Realistisch oder Schnell). Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
 
 ## Lokaler Board-Modus: konkrete Spielintegration
 
@@ -65,7 +65,10 @@ In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewähl
    öffnen und Spieler sowie Start-XP festlegen. Das native Autodarts-Spiel
    bleibt separat verfügbar.
 2. Unter der Board-Adresse nur die private IPv4-Adresse (optional mit
-   `:3180`) eintragen, dann „Start Board (experimentell)“ wählen.
+   `:3180`) eintragen, dann „Partie starten (echtes Board)“ wählen. Die
+   geprüfte IP-Adresse wird ausschließlich im Browser gespeichert und beim
+   nächsten Öffnen vorausgefüllt. Bei einem separaten Board-Rechner seine
+   LAN-IP verwenden (localhost ist das Browser-Gerät).
 3. Der lokale Client verwendet `GM_xmlhttpRequest` (anonym, feste GET-URL,
    kein Redirect, Timeout 3 s, Poll-Intervall 500 ms). Es kann eine
    Tampermonkey-Domainfreigabe für diese einzelne IP erforderlich sein.
@@ -102,3 +105,5 @@ Erwartung: 34 XP Abzug auf Rot und 36 XP Abzug auf Blau ausgehend von je
 360 XP (326 und 324 XP), ein Spielerwechsel nach jedem Takeout, kein
 doppelter Treffer bei wiederholtem Poll. 124 fokussierte Tests und ESLint
 waren am 28.12.2026 grün.
+
+Nach dem Board-Manager-Update am 28.12.2026 wurde die aktuelle flache API am realen Board zusätzlich bestätigt: S20, S1, S4 (25 Punkte) und bestätigter Takeout. Der Pfad vom aktualisierten API-Snapshot zum lokalen Spielcontroller ist regressionstestet; die installierte Browser-Erweiterung und gemischte Mensch-Bot-Partien müssen noch am Board ausprobiert werden.

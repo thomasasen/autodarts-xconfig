@@ -10,7 +10,7 @@ import { STYLE_ID, buildStyleText } from "./style.js";
 import { installAuthBridge } from "./live/auth-bridge.js";
 import { createCannonClashApiClient } from "./live/api-client.js";
 import { createCannonClashLiveAdapter } from "./live/live-adapter.js";
-import { boardEndpoint, createBoardAdapter } from "./live/board-adapter.js";
+import { boardEndpoint, createBoardAdapter, loadBoardPreference, saveBoardPreference } from "./live/board-adapter.js";
 import { BOT_PROFILES, createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { balancedTeams, currentNativeLobbyId, localPlayer, nativeLobbyCandidates, shuffleRoster } from "../../shared/party-games/player-roster.js";
 
@@ -738,29 +738,32 @@ export function initializeCannonClash(context = {}) {
     });
   }
 
-  const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
-  const startBattleButton = createButton(documentRef, "Start battle", startBattle, "xc-cc-primary", signal);
-  const lobbyEndButton = createButton(documentRef, "Main menu", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
-  [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
-  lobby.appendChild(lobbyActions);
+  // A local board is the default. Simulation is a deliberately separate
+  // secondary action, never an automatic fallback after a board error.
   const boardPanel = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const boardInput = createElement(documentRef, "input", "xc-cc-lobby-input");
   boardInput.type = "text";
   boardInput.placeholder = "192.168.x.x";
+  boardInput.value = loadBoardPreference(windowRef);
   boardInput.setAttribute("aria-label", "Private IPv4-Adresse des Board Managers");
-  const boardButton = createButton(documentRef, "Start Board (experimentell)", startBoard, "xc-cc-primary", signal);
+  const boardButton = createButton(documentRef, "Partie starten (echtes Board)", startBoard, "xc-cc-primary", signal);
   boardPanel.appendChild(boardInput);
   boardPanel.appendChild(boardButton);
   lobby.appendChild(boardPanel);
   const boardStatus = createElement(documentRef, "p", "xc-cc-lobby-note",
-    "Echtes Board: IP eingeben, Port 3180. Board Manager muss wurfbereit sein; Tampermonkey ggf. IP freigeben.");
+    "Standard: echtes Board (experimentell). LAN-IP des Board-Rechners eingeben (Port 3180); localhost bezeichnet dieses Browser-Gerät. Die Adresse bleibt auf diesem Browser gespeichert.");
   boardStatus.setAttribute("role", "status");
   lobby.appendChild(boardStatus);
+  const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
+  const startBattleButton = createButton(documentRef, "Demo starten (simuliert)", startBattle, "", signal);
+  const lobbyEndButton = createButton(documentRef, "Main menu", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
+  [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
+  lobby.appendChild(lobbyActions);
   lobby.appendChild(createElement(
     documentRef,
     "p",
     "xc-cc-lobby-note",
-    "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
+    "Demo nur zum Testen ohne echtes Board · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
   ));
   overlay.root.appendChild(lobby);
 
@@ -926,10 +929,16 @@ export function initializeCannonClash(context = {}) {
     stopBotTurn();
     boardFailed = false;
     boardAwaitClear = false;
-    if (!boardEndpoint(boardInput.value) || typeof context.gmRequest !== "function") {
-      boardStatus.textContent = "Private IPv4-Adresse (ohne URL) und Tampermonkey erforderlich.";
+    if (!boardEndpoint(boardInput.value)) {
+      boardStatus.textContent = "Bitte die private LAN-IPv4-Adresse des Board-Rechners eingeben (ohne URL, optional :3180). Keine Demo gestartet.";
+      boardInput.focus?.();
       return;
     }
+    if (typeof context.gmRequest !== "function") {
+      boardStatus.textContent = "Tampermonkey-Netzwerkzugriff fehlt. Userscript und GM_xmlhttpRequest prüfen. Keine Demo gestartet.";
+      return;
+    }
+    saveBoardPreference(windowRef, boardInput.value);
     liveAdapter.stop();
     boardMode = true;
     boardButton.disabled = true;
@@ -992,7 +1001,7 @@ export function initializeCannonClash(context = {}) {
         setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
         if (!ready) {
           stopBoard();
-          boardStatus.textContent = message;
+          boardStatus.textContent = message + " Keine Demo gestartet. Bitte prüfen und erneut auf Partie starten klicken.";
         }
         updateHud();
       },

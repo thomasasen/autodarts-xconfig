@@ -12,6 +12,15 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.10.1] - 2026-12-28
+
+### Fixed
+
+- Nutzerwirkung: Cannon Clash startet standardmäßig mit dem echten lokalen Board statt der Simulation. Die Board-Adresse muss nur einmal eingegeben werden; die Demo bleibt separat verfügbar.
+  Technik: Browserlokal gespeicherte private IPv4-Adresse, primäre Board-Startaktion und eindeutige Diagnose bei fehlender Erkennung, verweigertem Zugriff oder Timeout. Kein stiller Fallback auf simulierte Würfe.
+- Nutzerwirkung: Der lokale Board-Modus berücksichtigt zusätzlich die aufgezeichnete neuere Board-Manager-2.1-Datenstruktur; unklare Wurfdaten führen weiterhin zum sicheren Stopp.
+  Technik: Normalisierung der flachen Segment- und Koordinatenfelder, camelCase-Status/Ereignisse und expliziter Fehlwurf-Daten; Regressionstests mit veröffentlichten Beobachtungen und einem echten aktualisierten Board (20, 1, 4 Punkte sowie bestätigter Takeout). Die Browser-Berechtigung und das vollständige Spiel mit Bots bleiben separat zu prüfen.
+
 ## [3.10.0] - 2026-12-28
 
 ### Added
@@ -2551,6 +2560,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.10.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.0...v3.10.1
 [3.10.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.1...v3.9.0
 [3.8.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.0...v3.8.1

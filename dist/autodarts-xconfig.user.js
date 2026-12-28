@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.10.0
+// @version      3.10.1
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -42146,7 +42146,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.10.0",
+    version: "3.10.1",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -46980,7 +46980,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     button.type = "button";
     button.className = "xc-cc-demo-tile";
     button.setAttribute(DEMO_TILE_ATTRIBUTE, "true");
-    button.setAttribute("aria-label", "Cannon Clash (Demo) öffnen");
+    button.setAttribute("aria-label", "Cannon Clash (Lokal) öffnen");
     const art = svgEl2(documentRef, "svg", {
       class: "xc-cc-demo-tile-art",
       viewBox: "0 0 1600 900",
@@ -47030,7 +47030,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     button.appendChild(art);
     const badge = documentRef.createElement("span");
     badge.className = "xc-cc-demo-tile__badge";
-    badge.textContent = "DEMO";
+    badge.textContent = "LOKAL";
     button.appendChild(badge);
     button.addEventListener("click", (event) => {
       event.preventDefault?.();
@@ -47746,38 +47746,74 @@ xcCcAuthBridge();
     if (!(a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168)) return null;
     return `http://${octets.join(".")}:3180/api/state`;
   }
+  var BOARD_PREFERENCE_KEY = "autodarts-xconfig.cannon-clash.board-ip";
+  function loadBoardPreference(windowRef) {
+    const saved = readStorageValue(resolveLocalStorage({ windowRef }), BOARD_PREFERENCE_KEY).value;
+    return boardEndpoint(saved) ? new URL(boardEndpoint(saved)).hostname : "";
+  }
+  function saveBoardPreference(windowRef, value) {
+    const endpoint = boardEndpoint(value);
+    if (!endpoint) return false;
+    return writeStorageValue(resolveLocalStorage({ windowRef }), BOARD_PREFERENCE_KEY, new URL(endpoint).hostname).ok;
+  }
+  function boardPhrase(value) {
+    return String(value ?? "").trim().replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  }
+  function legacySegmentName(raw) {
+    return typeof raw?.segment === "string" ? raw.segment : raw?.segment?.name;
+  }
+  function isExplicitBouncer(flat, raw, segment, score) {
+    return flat && raw.bouncer === true && segment === "MISS" && score === 0;
+  }
+  function hasConsistentPhysicalPoints(raw, score) {
+    return (raw.points == null || raw.points === score) && raw.cheated !== true;
+  }
   function dart(raw) {
-    const name = typeof raw?.segment === "string" ? raw.segment : raw?.segment?.name;
+    const flat = typeof raw?.segmentName === "string" && raw.segment == null;
+    const name = flat ? raw.segmentName : legacySegmentName(raw);
     if (typeof name !== "string") return null;
     const segment = name.trim().toUpperCase();
     const match = /^([SDT])([1-9]|1\d|20)$/.exec(segment);
+    const miss = /^M([1-9]|1\d|20)$/.exec(segment);
+    const number = flat ? raw.segmentNumber : raw.segment?.number;
+    const multiplier = flat ? raw.multiplier : raw.segment?.multiplier;
     let score;
-    if (match) score = Number(match[2]) * { S: 1, D: 2, T: 3 }[match[1]];
-    else if (["BULL", "DB", "D25", "50"].includes(segment)) score = 50;
+    if (match) {
+      const expectedNumber = Number(match[2]);
+      const expectedMultiplier = { S: 1, D: 2, T: 3 }[match[1]];
+      if (number != null && number !== expectedNumber || multiplier != null && multiplier !== expectedMultiplier) return null;
+      score = expectedNumber * expectedMultiplier;
+    } else if (["BULL", "DB", "D25", "50"].includes(segment)) score = 50;
     else if (["25", "SB", "S25", "OUTER BULL"].includes(segment)) score = 25;
     else if (["MISS", "OUT", "0", "M0"].includes(segment)) score = 0;
+    else if (miss && number === Number(miss[1]) && multiplier === 0) score = 0;
     else return null;
-    const coords = raw.coords;
+    if (flat && (!Number.isInteger(number) || !Number.isInteger(multiplier) || number * multiplier !== score)) return null;
+    if (!hasConsistentPhysicalPoints(raw, score)) return null;
+    if (raw.failed === true && !isExplicitBouncer(flat, raw, segment, score)) return null;
+    const coords = flat ? { x: raw.coordsX, y: raw.coordsY } : raw.coords;
     if (coords != null && (!Number.isFinite(coords.x) || !Number.isFinite(coords.y))) return null;
-    return { score, key: JSON.stringify([segment, coords?.x ?? null, coords?.y ?? null]) };
+    const position = raw.failed === true ? null : coords;
+    return { score, key: JSON.stringify([segment, position?.x ?? null, position?.y ?? null]) };
   }
   function normalizeBoardState(raw) {
     if (raw?.connected !== true || raw.running !== true) return null;
-    const status = String(raw.status ?? "").trim().toLowerCase();
-    const event = String(raw.event ?? "").trim().toLowerCase();
-    let phase;
-    if (event === "takeout started" || status === "takeout in progress") phase = "taking";
-    else if (status === "throw" && event === "takeout finished") phase = "cleared";
-    else if (status === "throw") phase = "ready";
-    else if (status === "takeout" && event === "throw detected") phase = "ready";
-    else return null;
+    const status = boardPhrase(raw.status);
+    const event = boardPhrase(raw.event);
     const emptyThrows = raw.numThrows === 0 ? [] : null;
     const throws = Array.isArray(raw.throws) ? raw.throws : emptyThrows;
     if (!throws || throws.length > 3 || raw.numThrows != null && raw.numThrows !== throws.length) return null;
-    if (status === "takeout" && event === "throw detected" && throws.length !== 3) return null;
     const darts = throws.map(dart);
     if (darts.includes(null)) return null;
-    if (phase === "cleared" && darts.length) return null;
+    let phase;
+    if (event === "takeout started" || status === "takeout in progress") phase = "taking";
+    else if (status === "throw" && event === "takeout finished") {
+      if (!darts.length) phase = "cleared";
+      else if (raw.event === "takeoutFinished" && raw.numThrows == null && throws.every((entry) => typeof entry?.segmentName === "string" && entry.segment == null)) phase = "ready";
+      else return null;
+    } else if (status === "throw") phase = "ready";
+    else if (status === "takeout" && event === "throw detected" && darts.length === 3) phase = "ready";
+    else return null;
     return { phase, darts };
   }
   function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot }) {
@@ -47794,7 +47830,9 @@ xcCcAuthBridge();
         if (failed) return;
         const snapshot = normalizeBoardState(raw);
         if (!snapshot) {
-          fail2("Board-Zustand unbekannt oder nicht bereit.");
+          if (raw?.connected === false) fail2("Board Manager erreichbar, aber die Board-Erkennung ist nicht verbunden.");
+          else if (raw?.running === false) fail2("Board Manager erreichbar, aber die Erkennung ist angehalten. Erkennung dort starten.");
+          else fail2("Board-Zustand unbekannt oder nicht wurfbereit.");
           return;
         }
         const { phase, darts } = snapshot;
@@ -47851,7 +47889,8 @@ xcCcAuthBridge();
     schedule = setTimeout,
     unschedule = clearTimeout,
     now = Date.now,
-    intervalMs = 500
+    intervalMs = 500,
+    requestTimeoutMs = 4e3
   }) {
     const url = boardEndpoint(input);
     let active = false;
@@ -47859,12 +47898,15 @@ xcCcAuthBridge();
     let request = null;
     let initialDeadline = 0;
     let closePending = null;
+    let requestDeadline = null;
     function stop() {
       active = false;
       if (timer !== null) unschedule(timer);
       timer = null;
       closePending?.();
       closePending = null;
+      if (requestDeadline !== null) clearTimeout(requestDeadline);
+      requestDeadline = null;
       request?.abort?.();
       request = null;
     }
@@ -47880,14 +47922,18 @@ xcCcAuthBridge();
         return;
       }
       let finished = false;
-      const complete = (raw) => {
+      const complete = (raw, errorMessage = "") => {
         if (finished) return;
         finished = true;
+        const pendingRequest = request;
         request = null;
         closePending = null;
+        if (requestDeadline !== null) clearTimeout(requestDeadline);
+        requestDeadline = null;
         if (!active) return;
         if (!raw) {
-          fail2("Board-Verbindung unterbrochen. IP-Freigabe in Tampermonkey prüfen.");
+          pendingRequest?.abort?.();
+          fail2(errorMessage || "Board nicht erreichbar oder Anfrage blockiert. LAN-Verbindung, Port 3180 und IP-Freigabe in Tampermonkey prüfen.");
           return;
         }
         try {
@@ -47900,8 +47946,9 @@ xcCcAuthBridge();
       closePending = () => {
         finished = true;
       };
+      requestDeadline = setTimeout(() => complete(null, "Keine Antwort des Board Managers. LAN-IP, Port 3180, laufende Erkennung und Tampermonkey-IP-Freigabe prüfen."), requestTimeoutMs);
       try {
-        request = gmRequest({
+        const handle = gmRequest({
           method: "GET",
           url,
           anonymous: true,
@@ -47911,17 +47958,24 @@ xcCcAuthBridge();
           headers: { Accept: "application/json" },
           onload(response) {
             try {
-              if (response.status !== 200 || response.finalUrl && response.finalUrl !== url || typeof response.responseText !== "string" || response.responseText.length > 65536) {
-                complete(null);
+              if (response.finalUrl && response.finalUrl !== url) {
+                complete(null, "Board-Anfrage umgeleitet und aus Sicherheitsgründen abgebrochen.");
+              } else if (response.status === 401 || response.status === 403) {
+                complete(null, "Board-Zugriff verweigert. Board Manager und Tampermonkey-IP-Freigabe prüfen.");
+              } else if (response.status !== 200) {
+                complete(null, `Board nicht erreichbar (HTTP ${response.status || 0}). LAN-IP, Port 3180 und Tampermonkey-IP-Freigabe prüfen.`);
+              } else if (typeof response.responseText !== "string" || response.responseText.length > 65536) {
+                complete(null, "Ungültige Board-API-Antwort. Board Manager und Version prüfen.");
               } else complete(JSON.parse(response.responseText));
             } catch {
-              complete(null);
+              complete(null, "Ungültige JSON-Antwort vom Board Manager.");
             }
           },
           onerror: () => complete(null),
-          ontimeout: () => complete(null),
+          ontimeout: () => complete(null, "Keine Antwort des Board Managers. LAN-IP, Port 3180 und Tampermonkey-IP-Freigabe prüfen."),
           onabort: () => complete(null)
         });
+        if (!finished) request = handle;
       } catch {
         complete(null);
       }
@@ -48759,21 +48813,13 @@ xcCcAuthBridge();
         button.setAttribute("aria-pressed", String(Number(button.textContent) === lobbyXpPerPlayer));
       });
     }
-    const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
-    const startBattleButton = createButton(documentRef, "Start battle", startBattle, "xc-cc-primary", signal);
-    const lobbyEndButton = createButton(documentRef, "Main menu", () => {
-      nativeImportEpoch += 1;
-      stopBoard();
-      hideDemo();
-    }, "", signal);
-    [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
-    lobby.appendChild(lobbyActions);
     const boardPanel = createElement(documentRef, "div", "xc-cc-lobby-actions");
     const boardInput = createElement(documentRef, "input", "xc-cc-lobby-input");
     boardInput.type = "text";
     boardInput.placeholder = "192.168.x.x";
+    boardInput.value = loadBoardPreference(windowRef);
     boardInput.setAttribute("aria-label", "Private IPv4-Adresse des Board Managers");
-    const boardButton = createButton(documentRef, "Start Board (experimentell)", startBoard, "xc-cc-primary", signal);
+    const boardButton = createButton(documentRef, "Partie starten (echtes Board)", startBoard, "xc-cc-primary", signal);
     boardPanel.appendChild(boardInput);
     boardPanel.appendChild(boardButton);
     lobby.appendChild(boardPanel);
@@ -48781,15 +48827,24 @@ xcCcAuthBridge();
       documentRef,
       "p",
       "xc-cc-lobby-note",
-      "Echtes Board: IP eingeben, Port 3180. Board Manager muss wurfbereit sein; Tampermonkey ggf. IP freigeben."
+      "Standard: echtes Board (experimentell). LAN-IP des Board-Rechners eingeben (Port 3180); localhost bezeichnet dieses Browser-Gerät. Die Adresse bleibt auf diesem Browser gespeichert."
     );
     boardStatus.setAttribute("role", "status");
     lobby.appendChild(boardStatus);
+    const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
+    const startBattleButton = createButton(documentRef, "Demo starten (simuliert)", startBattle, "", signal);
+    const lobbyEndButton = createButton(documentRef, "Main menu", () => {
+      nativeImportEpoch += 1;
+      stopBoard();
+      hideDemo();
+    }, "", signal);
+    [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
+    lobby.appendChild(lobbyActions);
     lobby.appendChild(createElement(
       documentRef,
       "p",
       "xc-cc-lobby-note",
-      "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
+      "Demo nur zum Testen ohne echtes Board · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
     ));
     overlay.root.appendChild(lobby);
     function lobbyTeams() {
@@ -48953,10 +49008,16 @@ xcCcAuthBridge();
       stopBotTurn();
       boardFailed = false;
       boardAwaitClear = false;
-      if (!boardEndpoint(boardInput.value) || typeof context.gmRequest !== "function") {
-        boardStatus.textContent = "Private IPv4-Adresse (ohne URL) und Tampermonkey erforderlich.";
+      if (!boardEndpoint(boardInput.value)) {
+        boardStatus.textContent = "Bitte die private LAN-IPv4-Adresse des Board-Rechners eingeben (ohne URL, optional :3180). Keine Demo gestartet.";
+        boardInput.focus?.();
         return;
       }
+      if (typeof context.gmRequest !== "function") {
+        boardStatus.textContent = "Tampermonkey-Netzwerkzugriff fehlt. Userscript und GM_xmlhttpRequest prüfen. Keine Demo gestartet.";
+        return;
+      }
+      saveBoardPreference(windowRef, boardInput.value);
       liveAdapter.stop();
       boardMode = true;
       boardButton.disabled = true;
@@ -49022,7 +49083,7 @@ xcCcAuthBridge();
           setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
           if (!ready) {
             stopBoard();
-            boardStatus.textContent = message;
+            boardStatus.textContent = message + " Keine Demo gestartet. Bitte prüfen und erneut auf Partie starten klicken.";
           }
           updateHud();
         }
@@ -50538,7 +50599,7 @@ xcCcAuthBridge();
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.10.0";
+  var API_VERSION = "3.10.1";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
@@ -52466,7 +52527,7 @@ xcCcAuthBridge();
     }),
     "cannon-clash": featureCopy({
       cardDescription: "Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus.",
-      visibleDescription: "Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und mit manuellen Dartwerten oder einem lokalen Board spielen.",
+      visibleDescription: "Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und standardmäßig am echten lokalen Board spielen; die simulierte Demo ist separat.",
       visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Der experimentelle Board-Modus liest reale Darttreffer; die Demo verwendet manuelle Werte.",
       usefulWhen: "Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.",
       fields: { debug: DEBUG_FIELD }

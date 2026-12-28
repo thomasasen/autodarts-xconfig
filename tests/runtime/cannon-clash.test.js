@@ -161,7 +161,7 @@ test("tile replacer adds the demo alongside the native Cannon Clash tile", () =>
   assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
   assert.equal(original.style.getPropertyValue("display"), "");
   assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
-  assert.match(collectText(demoTiles[0]), /DEMO/);
+  assert.match(collectText(demoTiles[0]), /LOKAL/);
   demoTiles[0].click();
   assert.equal(opened, 1);
   // Idempotent: a second pass does not duplicate the demo tile.
@@ -185,7 +185,7 @@ test("tile replacer ignores tiles without the cannon-clash cover slug", () => {
 test("cannon-clash demo fires three simulated darts and ends the visit", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   assert.equal(slots.length, 4);
@@ -534,7 +534,7 @@ test("controller honours a reducedMotion getter that changes over time", () => {
 test("HUD derives the next team and player from state after a visit", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
   findButton(root, "Pfeile abgezogen").click();
@@ -545,7 +545,7 @@ test("HUD derives the next team and player from state after a visit", () => {
 test("the player who is not at bat is greyed out in the HUD", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   const panels = root.querySelectorAll(".xc-cc-hud-panel");
   const [bluePanel, , redPanel] = panels;
   assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), false);
@@ -681,14 +681,14 @@ test("mounted demo shows the lobby first and the HUD after starting a battle", (
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   assert.ok(root);
-  assert.ok(findButton(root, "Start battle"));
+  assert.ok(findButton(root, "Demo starten (simuliert)"));
   assert.ok(findButton(root, "Main menu"));
   assert.ok(findButton(root, "Teams mischen"));
   assert.match(collectText(root), /Alice/);
   assert.match(collectText(root), /Ben/);
   assert.match(collectText(root), /TEAM BLAU/);
   // Starting a battle hides the lobby and enables the HUD controls.
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   const live = findByClass(root, "xc-cc-live");
   assert.ok(live);
   assert.equal(live.getAttribute("aria-live"), "polite");
@@ -713,7 +713,7 @@ test("mounted demo shows the lobby first and the HUD after starting a battle", (
 test("correct-dart popover picks a value from the attainable grid", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
@@ -737,7 +737,7 @@ test("correct-dart popover picks a value from the attainable grid", () => {
 test("correct-dart popover shows the board-field neighbours around the current dart", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
@@ -766,7 +766,7 @@ test("correct-dart popover shows the board-field neighbours around the current d
 test("clicking outside the correction popover closes it", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
@@ -787,7 +787,7 @@ test("clicking outside the correction popover closes it", () => {
 test("correct-dart popover accepts a free two-digit value and rejects invalid ones", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
@@ -875,7 +875,7 @@ test("controller undo deletes the last dart, including a visit-ending third dart
 test("mounted Rückgängig deletes the last dart and enables/disables correctly", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   assert.equal(findButton(root, "Rückgängig").disabled, true);
   findButton(root, "Next").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
@@ -919,7 +919,7 @@ test("controller nextTurn after a completed visit announces the next player", ()
 test("mounted Next ends the current set and Beenden returns to the lobby", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   slots[0].click();
@@ -943,7 +943,7 @@ test("lobby start-XP presets and free input set the battle XP pool", () => {
   assert.equal(findButton(root, "501").getAttribute("aria-pressed"), "false");
   findButton(root, "501").click();
   assert.equal(findButton(root, "501").getAttribute("aria-pressed"), "true");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   assert.match(collectText(root), /1002 \/ 1002 XP/);
   findButton(root, "Beenden").click();
   findButton(root, "Ja, beenden").click();
@@ -951,7 +951,7 @@ test("lobby start-XP presets and free input set the battle XP pool", () => {
   assert.ok(input);
   input.value = "400";
   input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   assert.match(collectText(root), /800 \/ 800 XP/);
   cleanup();
 });
@@ -959,7 +959,7 @@ test("lobby start-XP presets and free input set the battle XP pool", () => {
 test("Beenden asks for confirmation and Abbrechen keeps the battle", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   assert.equal(findButton(root, "Reset"), null);
   findButton(root, "Beenden").click();
   assert.equal(root.querySelectorAll(".xc-cc-confirm")[0].classList.contains("xc-cc-confirm--hidden"), false);
@@ -979,7 +979,7 @@ test("lobby player names can be edited before starting a battle", () => {
   input.value = "Thomas";
   input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
   assert.match(collectText(root), /Thomas/);
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   assert.match(collectText(root), /Thomas/);
   assert.equal(findButton(root, "Cara"), null);
   cleanup();
@@ -1302,7 +1302,7 @@ test("the HUD retains a third miss, recomputes the streak on undo and clears it 
   t.after(cleanup);
   const random = t.mock.method(Math, "random", () => 0.999);
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   const total = findByClass(root, "xc-cc-hud-slot--total-value");
@@ -1335,7 +1335,7 @@ test("a winning dart stays in the visit total until undo, including overkill", (
   const xp = findByClass(root, "xc-cc-lobby-xp-input");
   xp.value = "20";
   xp.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
-  findButton(root, "Start battle").click();
+  findButton(root, "Demo starten (simuliert)").click();
   findButton(root, "Next").click();
   const total = findByClass(root, "xc-cc-hud-slot--total-value");
   findByClass(root, "xc-cc-hud-slot").click();
@@ -1362,7 +1362,7 @@ test("independent board lobby uses snapshots to score and disables simulated con
     const root = findByTestId(documentRef.body, "cannon-clash-overlay");
     assert.equal(requests.length, 0);
     const input = root.querySelectorAll(".xc-cc-lobby-input")[0];
-    const startBoard = findButton(root, "Start Board (experimentell)");
+    const startBoard = findButton(root, "Partie starten (echtes Board)");
     input.value = "8.8.8.8";
     startBoard.click();
     assert.equal(requests.length, 0);
@@ -1411,7 +1411,7 @@ test("independent board lobby uses snapshots to score and disables simulated con
     findButton(root, "Beenden").click();
     findButton(root, "Ja, beenden").click();
     assert.equal(startBoard.disabled, false);
-    assert.equal(findButton(root, "Start battle").disabled, false);
+    assert.equal(findButton(root, "Demo starten (simuliert)").disabled, false);
   } finally { cleanup(); }
 });
 
@@ -1427,7 +1427,7 @@ test("local roster adds bots and uses a bot visit after human takeout", async ()
     const speed = root.querySelectorAll("select").find((select) => select.getAttribute("aria-label") === "Bot 3: Bot-Geschwindigkeit");
     speed.value = "fast";
     speed.dispatchEvent(new FakeEvent("change"));
-    findButton(root, "Start battle").click();
+    findButton(root, "Demo starten (simuliert)").click();
     findButton(root, "Next").click();
     // Empty visit is deliberately not advanced; simulate a human dart.
     const slots = root.querySelectorAll(".xc-cc-hud-slot");
@@ -1439,7 +1439,7 @@ test("local roster adds bots and uses a bot visit after human takeout", async ()
     assert.match(slots[0].textContent, /^\d+$/);
     findButton(root, "Beenden").click();
     findButton(root, "Ja, beenden").click();
-    assert.equal(findButton(root, "Start battle").disabled, false);
+    assert.equal(findButton(root, "Demo starten (simuliert)").disabled, false);
   } finally { cleanup(); }
 });
 
@@ -1470,10 +1470,10 @@ test("native lobby import previews names and explicitly selected types without c
     findButton(root, "Auswahl übernehmen").click();
     assert.ok(findButton(root, "Gast"));
     assert.ok(findButton(root, "Bot"));
-    findButton(root, "Start battle").click();
+    findButton(root, "Demo starten (simuliert)").click();
     assert.match(collectText(root), /native Lobby zuerst/);
     windowRef.history.pushState({}, "", "/lobbies");
-    findButton(root, "Start battle").click();
+    findButton(root, "Demo starten (simuliert)").click();
     assert.match(collectText(root), /Gast/);
     assert.equal(requests.length, 1);
   } finally { cleanup(); }
@@ -1497,7 +1497,7 @@ test("board physically thrown dart during bot turn stops without scoring it", as
     root.querySelectorAll("button").find((button) => button.getAttribute("aria-label") === "Alice entfernen").click();
     // Human Ben starts, then the remaining bot takes over.
     root.querySelectorAll(".xc-cc-lobby-input")[0].value = "192.168.1.2";
-    findButton(root, "Start Board (experimentell)").click();
+    findButton(root, "Partie starten (echtes Board)").click();
     reply([], "Started");
     await new Promise((resolve) => setTimeout(resolve, 550));
     reply([{segment:{name:"S1"},coords:{x:1,y:1}}]);
@@ -1509,5 +1509,42 @@ test("board physically thrown dart during bot turn stops without scoring it", as
     assert.match(collectText(root), /360 \/ 360 XP/);
     assert.match(collectText(root), /359 \/ 360 XP/);
     assert.equal(requests.length, 0);
+  } finally { cleanup(); }
+});
+
+test("physical board is the primary start, remembers the address and never falls back to demo", () => {
+  const documentRef = new FakeDocument();
+  const windowRef = createFakeWindow({documentRef});
+  const requests = [];
+  const key = "autodarts-xconfig.cannon-clash.board-ip";
+  windowRef.localStorage.setItem(key, "192.168.9.8");
+  const cleanup = initializeCannonClash({
+    documentRef, windowRef, domGuards: createDomGuards(),
+    config: {getFeatureConfig: () => ({enabled:true})},
+    gmRequest: (req) => { requests.push(req); return {abort(){}}; },
+  });
+  try {
+    const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+    const start = findButton(root, "Partie starten (echtes Board)");
+    const demo = findButton(root, "Demo starten (simuliert)");
+    const input = root.querySelectorAll(".xc-cc-lobby-input")[0];
+    assert.equal(start.classList.contains("xc-cc-primary"), true);
+    assert.equal(demo.classList.contains("xc-cc-primary"), false);
+    assert.equal(input.value, "192.168.9.8");
+    // No implicit connection: the user starts a match.
+    assert.equal(requests.length, 0);
+    start.click();
+    assert.equal(requests[0].url, "http://192.168.9.8:3180/api/state");
+    requests[0].onload({status:403, finalUrl:requests[0].url,responseText:""});
+    assert.match(collectText(root), /Board-Zugriff verweigert/);
+    assert.match(collectText(root), /Keine Demo gestartet/);
+    assert.equal(start.disabled, false);
+    assert.equal(demo.disabled, false);
+    input.value = "192.168.9.9:3180";
+    start.click();
+    assert.equal(windowRef.localStorage.getItem(key), "192.168.9.9");
+    requests[1].onload({status:200, finalUrl:requests[1].url,responseText:JSON.stringify({connected:true,running:false,numThrows:0})});
+    assert.match(collectText(root), /Erkennung ist angehalten/);
+    assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), false);
   } finally { cleanup(); }
 });

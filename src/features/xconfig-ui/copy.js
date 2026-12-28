@@ -1181,7 +1181,7 @@ export const xconfigFeatureCopy = deepFreeze({
   }),
   "cannon-clash": featureCopy({
     cardDescription: "Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus.",
-    visibleDescription: "Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und mit manuellen Dartwerten oder einem lokalen Board spielen.",
+    visibleDescription: "Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und standardmäßig am echten lokalen Board spielen; die simulierte Demo ist separat.",
     visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Der experimentelle Board-Modus liest reale Darttreffer; die Demo verwendet manuelle Werte.",
     usefulWhen: "Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.",
     fields: { debug: DEBUG_FIELD },

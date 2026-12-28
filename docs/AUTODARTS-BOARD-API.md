@@ -54,7 +54,7 @@ Wurf- und Aufnahme-Ende-Ereignisse; er kennt keine Spielregeln.
   Das ist eine Architektur-Empfehlung, noch keine erfolgte Extraktion.
 - Im Userscript nur explizit angegebene private IPv4-Adressen (optional
   Port 3180) akzeptieren. Anonymer GET per GM_xmlhttpRequest, ohne Redirect,
-  3 s Timeout und 500 ms Poll-Intervall. Einzelne IP freigeben, niemals alle
+  3 s Transport-Timeout (4 s zusätzlicher Watchdog) und 500 ms Poll-Intervall. Einzelne IP freigeben, niemals alle
   Domains. Browser- und Tampermonkey-Freigabe noch nicht live bestätigt.
 - Erst nach einem gültigen leeren Board starten (max. 60 s). Jeden neuen
   Dart genau einmal ausgeben; Aufnahme-Ende erst nach eindeutig bestätigtem
@@ -125,6 +125,63 @@ nicht verworfen werden. Erst `Takeout finished` mit leerer Liste bestätigt
 das Aufnahme-Ende; das jeweilige Spiel entscheidet, wer als Nächstes wirft. Der vorzeitige Takeout
 nach zwei Darts funktioniert ebenfalls (hier 2 × S18 = 36).
 
+### Aktuelle flache Datenform (live nach Update am 28.12.2026)
+
+Die nach Neustart beobachtete Antwort von `GET /api/state` lautet für einen
+erkannten S20 strukturell:
+
+```json
+{
+  "connected": true,
+  "event": "throwDetected",
+  "running": true,
+  "status": "throw",
+  "throws": [
+    {
+      "bed": "singleOuter",
+      "bouncer": false,
+      "cheated": false,
+      "coordsX": -0.01364034077178828,
+      "coordsY": 0.7326887964621375,
+      "failed": false,
+      "method": "Fused",
+      "multiplier": 1,
+      "points": 20,
+      "segmentName": "S20",
+      "segmentNumber": 20
+    }
+  ]
+}
+```
+
+- Die Wurfdaten sind flach statt verschachtelt. `throws.length` beschreibt
+  die Anzahl der erkannten Darts, falls `numThrows` fehlt. Für ein leeres
+  Board muss eine leere Liste (oder im älteren Format ein expliziter
+  Nullzähler) vorhanden sein; fehlende Wurfdaten sind nicht gleich null.
+- `segmentName`, `segmentNumber`, `multiplier` und, soweit mitgeliefert,
+  `points` müssen dieselbe physische Wertung ergeben. `coordsX` und
+  `coordsY` dienen zusammen mit dem Segment der Identität im kumulativen
+  Snapshot. `method` ist Erkennungsmetadatum, kein Spielwert.
+- `cheated:true` oder widersprüchliche Punktangaben werden nicht als
+  physischer Wurf übernommen. Ein explizit dokumentierter Miss/Bouncer
+  bleibt ein gültiger Nullpunkt-Wurf, keine erfundene Feldwertung.
+- Status/Ereignisse sind camelCase; die frühere Schreibweise mit Leerzeichen
+  bleibt für ältere kompatible Board-Manager zulässig.
+
+| Status | Event | Wurfliste | Bedeutung |
+|---|---|---|---|
+| `throw` | `started` | [] | Leeres, wurfbereites Board |
+| `throw` | `throwDetected` | S20 | 20 Punkte |
+| `throw` | `throwDetected` | S20, S1 | Zweiter Wurf: 1 Punkt |
+| `takeout` | `throwDetected` | S20, S1, S4 | Dritter Wurf: 4 Punkte, Gesamt 25 |
+| `takeoutInProgress` | `takeoutStarted` | S20, S1, S4 | Darts werden entfernt; keine neue Wertung |
+| `throw` | `takeoutFinished` | [] | Aufnahme beendet; nächster Spieler |
+
+Die Folge ist am realen Board bestätigt. Der lesende Client benötigt
+ausschließlich die Board-LAN-IP und Port 3180; keine Login-Daten,
+Cloud-Schnittstelle oder schreibenden Erkennungsbefehle. Wiederholte Polls
+dürfen weder neue Dartwerte noch weitere Spielerwechsel auslösen.
+
 ## 4. Wiederholbare Regressionen ohne erneutes Werfen
 
 Die zwei live beobachteten Sequenzen sind als technische Fixtures in
@@ -157,3 +214,36 @@ sollten diese gemeinsamen Akzeptanzbedingungen sichern.
 
 - [Native Spielerauswahl und Lobby-API](AUTODARTS-PLAYER-API.md) (Cloud, getrennt vom lokalen Board).
 - [Lokales Bot-Konzept](AUTODARTS-BOT-CONCEPT.md) (lokal implementiert, kein externer Bot-Dienst).
+
+Spielclients können die private Board-IP lokal im Browser speichern. Die Adresse des Board-Rechners ist nicht zwingend die des Browser-Geräts (localhost). Bei Verbindungsfehlern niemals automatisch auf simulierte Würfe umschalten.
+
+
+### Kompatibilität zusätzlicher Board-Manager-Formate
+
+Die offizielle [Headless-Anleitung](https://docs.autodarts.com/getting-started/detection/headless-installation/)
+beschreibt weiterhin die lokale Board-Webseite auf Port 3180, aber keinen
+stabilen öffentlichen Wurf-API-Vertrag. Der Status-only-Eintrag älterer
+Community-Integrationen ist deshalb nicht als generelle Aussage für alle
+neuen Versionen geeignet. Die [aufgezeichneten Board-Manager-2.1.0-Würfe](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/fixtures/board_manager_2.1.0_frames.jsonl)
+und [Fehlwürfe](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/fixtures/board_manager_2.1.0_misses.jsonl)
+von HomeDarts zeigen lokale Wurflisten ohne `numThrows`, flache Segmente
+(`segmentName`, `segmentNumber`, `multiplier`, `coordsX`, `coordsY`)
+sowie camelCase-Status/Ereignisse. Diese dokumentierte Variante wird zusätzlich
+zum bisher getesteten verschachtelten Format normalisiert. Der alte
+Takeout-Endzustand kann beim ersten Dart einer neuen Aufnahme kurz weiter
+gemeldet werden; nur die beobachtete flache Variante mit vollständigen
+Wurfdaten wird dann akzeptiert. Ein eindeutig als Miss gemeldeter Bouncer
+oder ein ausdrücklich mit Multiplikator 0 ausgewiesenes M-Feld zählt 0,
+während unbekannte oder widersprüchliche Daten stoppen.
+
+Die [2.0.2-Aufzeichnung im gestoppten Zustand](https://github.com/Dennis-Otto/homedarts-for-autodarts/blob/main/tests/fixtures/board_manager/2.0.2/state.json)
+darf kein Spiel freigeben. Die zusätzlichen Formate sind synthetisch und anhand veröffentlichter
+Zustände regressionstestet. Nach Update und Neustart wurde am echten lokalen
+Board am 28.12.2026 die neue flache API live bestätigt: S20, S1, S4
+(25 Punkte), Takeout mit drei verbleibenden Darts und abschließendem
+leeren Board. Diese Sequenz wird einschließlich wiederholter Polls
+getestet; der jeweilige Dart und der Spielerwechsel werden genau einmal
+verarbeitet. Zusätzliche explizite Punktwerte müssen zum Segment passen;
+als unsicher markierte Würfe werden nicht gewertet. Eine vollständige
+Spielrunde mit der installierten Browser-Erweiterung und Bots ist noch
+nicht live verifiziert.

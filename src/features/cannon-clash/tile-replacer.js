@@ -72,7 +72,7 @@ export function buildDemoTile(documentRef, onOpen) {
   button.type = "button";
   button.className = "xc-cc-demo-tile";
   button.setAttribute(DEMO_TILE_ATTRIBUTE, "true");
-  button.setAttribute("aria-label", "Cannon Clash (Demo) öffnen");
+  button.setAttribute("aria-label", "Cannon Clash (Lokal) öffnen");
 
   const art = svgEl(documentRef, "svg", {
     class: "xc-cc-demo-tile-art",
@@ -111,7 +111,7 @@ export function buildDemoTile(documentRef, onOpen) {
 
   const badge = documentRef.createElement("span");
   badge.className = "xc-cc-demo-tile__badge";
-  badge.textContent = "DEMO";
+  badge.textContent = "LOKAL";
   button.appendChild(badge);
 
   button.addEventListener("click", (event) => {
@@ -152,7 +152,7 @@ export function createCannonClashTileReplacer({ documentRef, windowRef = null, o
         demoTile.setAttribute("class", `${originalClass} xc-cc-demo-tile`);
       }
       original.parentNode.insertBefore(demoTile, original);
-      // Keep the official game/upgrade tile available. The added tile is only a demo.
+      // Keep the official game/upgrade tile available. The added tile opens the independent local game lobby.
       entries.push({ demoTile });
     } finally {
       applying = false;

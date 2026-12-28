@@ -498,7 +498,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 ### Cannon Clash (Demo)
 
 - Gilt für: `alle Modi`
-- Was macht es sichtbar? Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und mit manuellen Dartwerten oder einem lokalen Board spielen.
+- Was macht es sichtbar? Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und standardmäßig am echten lokalen Board spielen; die simulierte Demo ist separat.
 - Wann sinnvoll? Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
