@@ -8,6 +8,14 @@
   `1.jpg`–`4.jpg`), UI-Dialog: `../ui/cannon-clash-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/cannon-clash/3c77aa3fbefed209/media/`
 
+## Cannon Clash: Demo-Video (22 Sekunden)
+
+[![Cannon Clash – BIG HIT! – Demo abspielen](../media/cannon-clash-demo-v3.10.3.jpg)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+
+[▶ Demo-Video mit Ton ansehen oder herunterladen (MP4, 22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+
+Die lokal gerenderte Demo zeigt die Spielerauswahl, Treffer, Fehlwurf mit Wasserspritzer, BIG HIT, gestufte Burgschäden und das Finale von xConfig 3.10.3. Für die kurze Präsentation ist die Partie verkürzt; es handelt sich nicht um einen Mitschnitt vom echten Dartboard.
+
 ## Offizielle Beschreibung (API, wörtlich)
 
 > Two castles. Three darts. One explosive battle. Join your team and

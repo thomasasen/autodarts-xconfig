@@ -21,6 +21,14 @@ Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
 
+## Cannon Clash: Demo-Video (22 Sekunden)
+
+[![Cannon Clash – BIG HIT! – Demo abspielen](docs/party-games/media/cannon-clash-demo-v3.10.3.jpg)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+
+[▶ Demo-Video mit Ton ansehen oder herunterladen (MP4, 22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+
+Die lokal gerenderte Demo zeigt die Spielerauswahl, Treffer, Fehlwurf mit Wasserspritzer, BIG HIT, gestufte Burgschäden und das Finale von xConfig 3.10.3. Für die kurze Präsentation ist die Partie verkürzt; es handelt sich nicht um einen Mitschnitt vom echten Dartboard.
+
 ## Installieren
 
 1. Installiere [Tampermonkey](https://www.tampermonkey.net/) in Chrome/Chromium 111 oder neuer beziehungsweise Firefox 121 oder neuer.
