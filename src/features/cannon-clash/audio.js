@@ -1,4 +1,5 @@
 import { SOUND_ASSETS } from "./sound-assets.js";
+import { CASTLE_COLLAPSE_MS } from "./logic.js";
 
 const STORAGE_KEY = "autodarts-xconfig.cannon-clash.audio";
 const DEFAULT = { volume: 0.65, muted: false };
@@ -105,12 +106,15 @@ export function createCannonClashAudio(windowRef, { assets = SOUND_ASSETS } = {}
         play(impact);
         if (event.fire) play("fire", { gain: 0.65 });
         if (event.won) {
-          play("collapse", { gain: 0.75 });
-          play("victory", { delay: event.reducedMotion ? 0.15 : 0.76 });
+          if (!event.reducedMotion) play("collapse", { gain: 0.75 });
+          play("victory", { delay: event.reducedMotion ? 0.15 : CASTLE_COLLAPSE_MS / 1000 });
         }
         break;
       }
-      case "miss": play("splash", { delay: event.reducedMotion ? 0 : 0.19 }); break;
+      case "miss":
+        if (event.reducedMotion) stop();
+        play("splash");
+        break;
       case "turn": play("turn"); break;
       default: break;
     }

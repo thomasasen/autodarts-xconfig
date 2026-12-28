@@ -53,7 +53,7 @@
 
 - Die sechs Munitions-Klassen und ihre Score-Schwellen
   (z. B. 20/40/60er-Treffer, „ROYAL DESTRUCTION").
-- Sichtbare Zerstörungsstufen der Burgen pro XP-Schwelle.
+- Zehn eigenständige lebende Burg-SVG-Stufen: 0–9 %, 10–19 %, …, 90–99 % XP-Verlust; bei 100 % Verlust erscheint die verkohlte Endruine. Die Mauer- und Turmoberkanten nehmen monoton ab; auf noch intakten Turmspitzen wehen kleine Teamflaggen (statisch bei reduzierter Bewegung).
 
 ## Soundeffekte (ab xConfig 3.10.2)
 
@@ -63,9 +63,26 @@ Sieg. Lautstärke und Stummschaltung sind in der Lobby und im Spiel verfügbar
 und werden browserlokal gespeichert. Ohne Browser-Audiofreigabe läuft das Spiel
 weiter; beim Rückgängigmachen oder Verlassen werden ausstehende Sounds gestoppt.
 
+Auch ein Fehlwurf (0) fliegt sichtbar von der aktiven Kanone in den Fluss.
+Der Wasserspritzer folgt erst beim Aufschlag; kein XP-Verlust und keine
+Explosion am Schloss. T20, T19, T18 und Bullseye haben einen größeren
+Ball, eine verstärkte Feuer- und Rauchspur und eine kurze BIG-HIT-Anzeige.
+Die native Dartboard-Grafik bleibt nur während der geöffneten Cannon-Clash-Anzeige
+ausgeblendet; physische Wertung und Korrekturmöglichkeiten bleiben erhalten.
+
+Beim entscheidenden Treffer brechen die oberen Turm- und Zinnenbereiche
+zeitlich versetzt in einzelne Mauerstücke. Staub und kleine Trümmer verdecken
+kurz den Übergang zur bestehenden Ruinenstufe. Die Ruine bleibt unverändert
+am gleichen Bodenanker stehen; keine gesamte Burg kippt oder verschwindet.
+Sieg-Anzeige, Konfetti und Siegesfanfare folgen nach 900 ms. Bei reduzierter
+Bewegung erscheint die Ruine sofort, ohne bewegten Zerfall und Staub. Nur die
+endgültige Ruinenstufe erhält dunkle verkohlte Mauerflächen, Rußkanten und
+kleine statische Glutreste; die Teamfarben bleiben erkennbar. Ausklingender
+Rauch endet automatisch und entfällt bei reduzierter Bewegung.
+
 ## Lokale Spielerauswahl und Bots
 
-In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Jeder Bot erhält eine eigene Stufe (1–11, Zielwerte 20–120 PPR) und Geschwindigkeit (Realistisch oder Schnell). Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
+In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Pro Spielerplatz gibt es genau eine Auswahl: Mensch oder Bot Stufe 1–11 (20+ bis 120+ PPR). Mensch zeigt das Namensfeld; Bots werfen standardmäßig im realistischen Tempo. Dieselbe Bot-Stufe kann mehrfach gewählt werden. Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
 
 ## Lokaler Board-Modus: konkrete Spielintegration
 
@@ -118,3 +135,9 @@ doppelter Treffer bei wiederholtem Poll. 124 fokussierte Tests und ESLint
 waren am 28.12.2026 grün.
 
 Nach dem Board-Manager-Update am 28.12.2026 wurde die aktuelle flache API am realen Board zusätzlich bestätigt: S20, S1, S4 (25 Punkte) und bestätigter Takeout. Der Pfad vom aktualisierten API-Snapshot zum lokalen Spielcontroller ist regressionstestet; die Verbindung der installierten Browser-Erweiterung wurde nach der gezielten IP-Freigabe bestätigt. Vollständige gemischte Mensch-Bot-Partien müssen noch am Board ausprobiert werden.
+
+Im beendeten Spiel brennen drei kleine Feuerstellen nur auf der verkohlten
+Verliererburg; bei reduzierter Bewegung bleiben sie statisch. Die Kanone der
+besiegten Seite wird durch passende, am Boden liegende Trümmer ersetzt.
+Undo/Neustart stellen die intakte Kanone wieder her; Punktelogik und Siegesaudio
+bleiben unverändert.

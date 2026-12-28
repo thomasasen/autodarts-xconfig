@@ -504,6 +504,20 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
 <!-- xconfig-generated:end -->
 
+## Cannon Clash: Spielerauswahl und Animationen
+
+Ab xConfig 3.10.3 wählst du pro Spielerplatz direkt **Mensch** oder
+**Bot Stufe 1–11** (20+ bis 120+ PPR). Menschennamen bleiben beim Wechsel
+zur Bot-Auswahl erhalten; die Team-Zuordnung bleibt unabhängig.
+
+- Fehlwürfe fliegen sichtbar von der aktiven Kanone ins Wasser, ohne der Burg Schaden zuzufügen.
+- **BIG HIT!** bei T20, T19, T18 und Bullseye: stärkere Flammen, größere Kugel, kräftigere Einschläge und eigenes Feedback.
+- Zehn lebende Burgzustände in 10%-Schadensschritten, wehende Teamflaggen auf intakten Türmen.
+- Finale: Die besiegte Burg zerfällt in einzelne Mauerstücke. Die verkohlte Ruine bleibt am Bodenanker stehen und brennt; die besiegte Kanone liegt in Teilen am Boden. Erst nach dem Zerfall folgt die Siegesanzeige.
+- Die native Dartboard-Grafik wird ausschließlich in der Partyspiel-Ansicht ausgeblendet. Die Erfassung und die Demo-Eingabe bleiben erhalten.
+
+Alle Effekte bleiben visuell, ohne Änderungen an der Punktelogik. Reduzierte Bewegung und Undo werden berücksichtigt.
+
 ## Cannon Clash: Soundeffekte
 
 Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss,

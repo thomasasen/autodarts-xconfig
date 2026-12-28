@@ -329,7 +329,7 @@ export function initializeCannonClash(context = {}) {
     liveAdapter.start();
     pendingResultDarts = null;
     controller.startMatch(
-      lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
+      lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
       lobbyTeams(),
       lobbyXpPerPlayer,
     );
@@ -654,16 +654,25 @@ export function initializeCannonClash(context = {}) {
     node.value = String(selected);
     return node;
   }
-  const levelOptions = BOT_PROFILES.map((profile) => [profile.level, `Level ${profile.level} · ${profile.label} PPR`]);
+  const levelOptions = BOT_PROFILES.map((profile) => [String(profile.level), `Bot Stufe ${profile.level} · ${profile.label} PPR`]);
+  const participantOptions = [["human", "Mensch"], ...levelOptions];
+  function selectParticipant(player, choice) {
+    if (choice === "human") {
+      player.kind = "human";
+      delete player.botLevel;
+      delete player.speed;
+      return;
+    }
+    const level = Number(choice);
+    if (!BOT_PROFILES[level - 1]) return;
+    player.kind = "bot";
+    player.botLevel = level;
+    player.speed = player.speed ?? "realistic";
+  }
   const rosterActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
-  const addPlayerButton = createButton(documentRef, "Spieler hinzufügen", () => {
+  const addPlayerButton = createButton(documentRef, "＋ Spielerplatz hinzufügen", () => {
     if (lobbyPlayers.length >= 8) return;
     lobbyPlayers.push(localPlayer(nextId(), `Spieler ${lobbyPlayers.length + 1}`));
-    renderLobby();
-  }, "", signal);
-  const addBotButton = createButton(documentRef, "Bot hinzufügen", () => {
-    if (lobbyPlayers.length >= 8) return;
-    lobbyPlayers.push(localPlayer(nextId(), `Bot ${lobbyPlayers.length + 1}`, "bot"));
     renderLobby();
   }, "", signal);
   const shuffleButton = createButton(documentRef, "Teams mischen", () => {
@@ -671,7 +680,7 @@ export function initializeCannonClash(context = {}) {
     renderLobby();
   }, "", signal);
   const nativeButton = createButton(documentRef, "Native Spieler übernehmen", previewNativeLobby, "", signal);
-  [addPlayerButton, addBotButton, shuffleButton, nativeButton].forEach((button) => rosterActions.appendChild(button));
+  [addPlayerButton, shuffleButton, nativeButton].forEach((button) => rosterActions.appendChild(button));
   lobby.appendChild(rosterActions);
   const rosterStatus = createElement(documentRef, "p", "xc-cc-lobby-note", "");
   rosterStatus.setAttribute("role", "status");
@@ -708,17 +717,16 @@ export function initializeCannonClash(context = {}) {
     const selections = candidates.map((candidate) => {
       const row = createElement(documentRef, "div", "xc-cc-lobby-actions");
       row.appendChild(createElement(documentRef, "span", "", candidate.name));
-      const kind = selectControl(`${candidate.name}: Teilnehmerart`, [["skip", "Nicht übernehmen"], ["human", "Lokal anwesend"], ["bot", "Lokaler Bot"]], "skip");
-      const level = selectControl(`${candidate.name}: Bot-Level`, levelOptions, candidate.suggestedLevel ?? 5);
-      const speed = selectControl(`${candidate.name}: Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], "realistic");
-      [kind, level, speed].forEach((control) => row.appendChild(control));
+      const kind = selectControl(`${candidate.name}: Teilnehmerart`, [["skip", "Nicht übernehmen"], ...participantOptions], "skip");
+      row.appendChild(kind);
       importPreview.appendChild(row);
-      return { candidate, kind, level, speed };
+      return { candidate, kind };
     });
     const accept = createButton(documentRef, "Auswahl übernehmen", () => {
       if (currentNativeLobbyId(windowRef?.location) !== id) { rosterStatus.textContent = "Lobby hat sich geändert. Bitte neu importieren."; return; }
       const selected = selections.filter((item) => item.kind.value !== "skip").map((item) =>
-        localPlayer(nextId(), item.candidate.name, item.kind.value, Number(item.level.value), item.speed.value, "native"));
+        localPlayer(nextId(), item.candidate.name, item.kind.value === "human" ? "human" : "bot",
+          item.kind.value === "human" ? 5 : Number(item.kind.value), "realistic", "native"));
       if (selected.length < 2) { rosterStatus.textContent = "Mindestens zwei Teilnehmer auswählen."; return; }
       lobbyPlayers = selected;
       importPreview.replaceChildren();
@@ -806,7 +814,7 @@ export function initializeCannonClash(context = {}) {
     documentRef,
     "p",
     "xc-cc-lobby-note",
-    "Demo nur zum Testen ohne echtes Board · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
+    "Demo nur zum Testen ohne echtes Board · Pro Spielerplatz Mensch oder Bot-Stufe 1–11 auswählen · 2–8 Spieler, zwei Teams · lokale Bots"
   ));
   overlay.root.appendChild(lobby);
 
@@ -814,45 +822,25 @@ export function initializeCannonClash(context = {}) {
     return balancedTeams(lobbyPlayers);
   }
 
-  function beginRename(item, player) {
-    const input = documentRef.createElement("input");
+  function renderHumanName(player, slot) {
+    const label = createElement(documentRef, "label", "xc-cc-lobby-slot-name", "Name");
+    const input = createElement(documentRef, "input", "xc-cc-lobby-rename");
     input.type = "text";
-    input.className = "xc-cc-lobby-rename";
-    input.value = player.name;
-    input.setAttribute("aria-label", "Spielername bearbeiten");
     input.maxLength = 16;
-    while (item.children.length) {
-      item.removeChild(item.children[0]);
-    }
-    item.appendChild(input);
-    input.focus?.();
-    let committed = false;
-    const commit = () => {
-      if (committed) {
-        return;
-      }
-      committed = true;
-      const value = String(input.value ?? "").trim();
-      if (value) {
-        player.name = value;
-      }
-      renderLobby();
-    };
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault?.();
-        commit();
-      } else if (event.key === "Escape") {
-        committed = true;
-        renderLobby();
-      }
+    input.value = player.name;
+    input.setAttribute("aria-label", `Spielername Spielerplatz ${slot}`);
+    input.addEventListener("input", () => {
+      const name = input.value.trim();
+      if (name) player.name = name;
     }, signal ? { signal } : undefined);
-    input.addEventListener("blur", commit, signal ? { signal } : undefined);
+    input.addEventListener("blur", () => { input.value = player.name; }, signal ? { signal } : undefined);
+    label.appendChild(input);
+    return label;
   }
 
   function renderLobby() {
+    boardButton.disabled = boardMode || !lobbyPlayers.some((player) => player.kind === "human");
     addPlayerButton.disabled = lobbyPlayers.length >= 8;
-    addBotButton.disabled = lobbyPlayers.length >= 8;
     const teams = lobbyTeams();
     for (const [target, team] of [[lobbyBlue, "blue"], [lobbyRed, "red"]]) {
       while (target.list.children.length) {
@@ -863,20 +851,9 @@ export function initializeCannonClash(context = {}) {
         if (!player) {
           continue;
         }
-        const item = documentRef.createElement("li");
-        const avatar = createElement(documentRef, "span", "xc-cc-lobby-avatar", player.name.slice(0, 1));
-        item.appendChild(avatar);
-        const nameButton = createButton(documentRef, player.name, () => beginRename(item, player), "xc-cc-lobby-name", signal);
-        item.appendChild(nameButton);
-        if (player.kind === "bot") {
-          item.appendChild(createElement(documentRef, "span", "xc-cc-bot-label", "BOT"));
-          const level = selectControl(`${player.name}: Bot-Level`, levelOptions, player.botLevel);
-          const speed = selectControl(`${player.name}: Bot-Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], player.speed);
-          level.addEventListener("change", () => { player.botLevel = Number(level.value); }, signal ? { signal } : undefined);
-          speed.addEventListener("change", () => { player.speed = speed.value; }, signal ? { signal } : undefined);
-          item.appendChild(level);
-          item.appendChild(speed);
-        }
+        const item = createElement(documentRef, "li", "xc-cc-lobby-slot");
+        const slot = lobbyPlayers.indexOf(player) + 1;
+        item.appendChild(createElement(documentRef, "span", "xc-cc-lobby-slot-caption", `Spielerplatz ${slot}`));
         const remove = createButton(documentRef, "×", () => {
           if (lobbyPlayers.length <= 2) return;
           lobbyPlayers = lobbyPlayers.filter((entry) => entry.id !== player.id);
@@ -885,6 +862,23 @@ export function initializeCannonClash(context = {}) {
         remove.setAttribute("aria-label", `${player.name} entfernen`);
         remove.disabled = lobbyPlayers.length <= 2;
         item.appendChild(remove);
+        const choice = selectControl(`Teilnehmerart Spielerplatz ${slot}`, participantOptions,
+          player.kind === "human" ? "human" : player.botLevel);
+        choice.addEventListener("change", () => {
+          selectParticipant(player, choice.value);
+          renderLobby();
+          target.list.querySelector?.(`[aria-label="Teilnehmerart Spielerplatz ${slot}"]`)?.focus?.();
+        }, signal ? { signal } : undefined);
+        item.appendChild(choice);
+        if (player.kind === "human") {
+          item.appendChild(renderHumanName(player, slot));
+        } else {
+          const profile = BOT_PROFILES[player.botLevel - 1];
+          const description = createElement(documentRef, "div", "xc-cc-lobby-slot-description",
+            `Level ${profile.level} · ${profile.label} PPR`);
+          description.appendChild(createElement(documentRef, "div", "xc-cc-lobby-note", "Lokaler Bot · Realistisch"));
+          item.appendChild(description);
+        }
         target.list.appendChild(item);
       }
     }
@@ -936,7 +930,7 @@ export function initializeCannonClash(context = {}) {
       return;
     }
     botVisit = { key: visit.visitId, playerId: player.id, visitId: visit.visitId, level: player.botLevel, speed: player.speed };
-    if (boardMode) setBoardNotice(`Board (experimentell) · ${player.name} (BOT) wirft. Bitte Board freihalten.`);
+    if (boardMode) setBoardNotice(`Board (experimentell) · Bot Stufe ${player.botLevel} wirft. Bitte Board freihalten.`);
     botCoordinator.sync();
   }
   function canStartLocal() {
@@ -997,7 +991,7 @@ export function initializeCannonClash(context = {}) {
         ready = true;
         closeCorrection();
         pendingResultDarts = null;
-        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
+        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })), lobbyTeams(), lobbyXpPerPlayer);
         controller.startVisit();
         syncBotTurn();
         hideLobby();
@@ -1063,7 +1057,7 @@ export function initializeCannonClash(context = {}) {
     pendingResultDarts = null;
     stopBotTurn();
     liveAdapter.stop();
-    const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
+    const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name }));
     controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
     if (lobbyPlayers.some((player) => player.kind === "bot")) { controller.startVisit(); syncBotTurn(); }
     hideLobby();
@@ -1132,7 +1126,7 @@ export function initializeCannonClash(context = {}) {
         hideDemo();
         // Back to a clean demo state, not the frozen live snapshot.
         controller.startMatch(
-          lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
+          lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
           lobbyTeams(),
           lobbyXpPerPlayer,
         );
@@ -1195,7 +1189,7 @@ export function initializeCannonClash(context = {}) {
       }
     });
     showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
-    renderVisitFeedback(overlay, darts, animate && !motionQuery?.matches);
+    renderVisitFeedback(overlay, darts);
     startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
     startVisitButton.disabled = liveMode || boardMode || Boolean(botVisit) || state.phase === "finished";
     undoButton.disabled = liveMode || boardMode || Boolean(botVisit) || !controller.canUndo?.();
@@ -1206,7 +1200,7 @@ export function initializeCannonClash(context = {}) {
 
   // Render the scene behind the lobby (default 2-player demo state).
   controller.startMatch(
-    lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
+    lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
     lobbyTeams(),
     lobbyXpPerPlayer
   );

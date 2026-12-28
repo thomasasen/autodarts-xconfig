@@ -18,6 +18,7 @@ import {
   randomAttainableScore,
   shakeClassForScore,
 } from "../../src/features/cannon-clash/logic.js";
+import { ART } from "../../src/features/cannon-clash/art.js";
 import { buildCannonClashOverlay, renderOverlay } from "../../src/features/cannon-clash/overlay.js";
 import {
   DEMO_TILE_ATTRIBUTE,
@@ -217,8 +218,15 @@ test("ballPositionAt follows a parabolic arc peaking above the straight line", (
   assert.equal(ballPositionAt(from, to, 0.5).y, 180);
 });
 
-test("flightForEvent only creates flights for scoring darts", () => {
-  assert.equal(flightForEvent({ type: "dartFired", score: 0, team: "blue" }), null);
+test("flightForEvent launches misses from either team into the river", () => {
+  for (const [team, from, to] of [["blue", {x:293,y:376},{x:450,y:424}],["red",{x:667,y:376},{x:510,y:424}]]) {
+    const miss = flightForEvent({type:"dartFired",score:0,team});
+    assert.deepEqual(miss.from,from);
+    assert.deepEqual(miss.to,to);
+    assert.equal(miss.durationMs,650);
+    assert.ok(ballPositionAt(miss.from,miss.to,.5,miss.lift).y<miss.from.y);
+  }
+  assert.equal(flightForEvent({type:"dartFired",score:-1,team:"blue"}),null);
   assert.equal(flightForEvent({ type: "visitStarted" }), null);
   const flight = flightForEvent({ type: "dartFired", score: 60, team: "blue", visitId: "visit-1", dartIndex: 1 });
   assert.equal(flight.from.x, 293);
@@ -329,14 +337,14 @@ test("cancelAll during an active flight prevents its completion", () => {
   assert.equal(queue.pendingCount, 0);
 });
 
-test("enqueueEvents only queues flights for scoring darts", () => {
+test("enqueueEvents queues misses and scoring darts, not visit events", () => {
   const queue = createAnimationQueue({ requestFrame: () => 1, cancelFrame: () => {} });
   queue.enqueueEvents([
     { type: "visitStarted", visitId: "visit-1" },
     { type: "dartFired", score: 0, team: "blue", visitId: "visit-1", dartIndex: 1 },
     { type: "dartFired", score: 25, team: "blue", visitId: "visit-1", dartIndex: 2 },
   ]);
-  assert.equal(queue.pendingCount, 1);
+  assert.equal(queue.pendingCount, 2);
   queue.cancelAll();
 });
 
@@ -518,6 +526,7 @@ test("controller honours a reducedMotion getter that changes over time", () => {
   let reduced = true;
   const renders = [];
   const controller = createCannonClashController({
+    requestFrame: () => 1,
     reducedMotion: () => reduced,
     onRender: (view) => renders.push(view),
   });
@@ -609,20 +618,60 @@ test("renderOverlay swaps castle artwork by XP fraction and flags critical", () 
       teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 360, maxXp: 720 } },
     }),
   });
-  assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-medium");
+  assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-damage-50");
   assert.equal(artKeyOf(overlay.elements.castleBlueArt), "castle-blue-intact");
   renderOverlay(overlay, {
     state: makeDemoState({
       teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 100, maxXp: 720 } },
     }),
   });
-  assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-critical");
+  assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-damage-80");
   renderOverlay(overlay, {
     state: makeDemoState({
       teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 0, maxXp: 720 } },
     }),
   });
   assert.equal(artKeyOf(overlay.elements.castleRedArt), "castle-red-ruin");
+});
+
+test("ten living castle stages follow each exact 10% loss boundary; zero is the separate ruin", () => {
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  for (const team of ["blue", "red"]) {
+    for (let loss = 0; loss <= 100; loss += 1) {
+      const teams = { blue: { xp: 100, maxXp: 100 }, red: { xp: 100, maxXp: 100 } };
+      teams[team].xp = 100 - loss;
+      renderOverlay(overlay, { state: makeDemoState({ teams }), reducedMotion: true });
+      const stage = loss === 100 ? "ruin" : loss < 10 ? "intact" : `damage-${Math.floor(loss / 10) * 10}`;
+      const key = `castle-${team}-${stage}`;
+      assert.equal(artKeyOf(overlay.elements.castles[team].art), key, `${team}: ${loss}% loss`);
+      assert.ok(ART[key], key);
+      assert.equal(ART[key].viewBox, "0 0 480 360");
+      assert.equal(overlay.elements.castles[team].cracks.getAttribute("clip-path"), `url(#xc-cc-art-${key}-damage)`);
+      const flagCount = [...ART[key].inner.matchAll(/class="xc-cc-tower-flag"/g)].length;
+      assert.equal(flagCount, loss < 20 ? 2 : loss < 40 ? 1 : 0);
+    }
+  }
+  assert.match(buildStyleText(), /@keyframes xc-cc-tower-flag-wave/);
+});
+
+test("damaged artwork silhouettes monotonically approach the original ruin contour", () => {
+  for (const team of ["blue", "red"]) {
+    let previous = null;
+    for (const stage of [...Array.from({ length: 9 }, (_, i) => `damage-${(i + 1) * 10}`), "ruin"]) {
+      const inner = ART[`castle-${team}-${stage}`].inner;
+      const outline = inner.match(/<clipPath id="[^"]+-damage"><path d="([^"V]+)/)[1];
+      const coordinates = outline.match(/\d+/g).map(Number);
+      if (previous) {
+        assert.equal(coordinates.length, previous.length);
+        for (let i = 0; i < coordinates.length; i += 2) {
+          assert.equal(coordinates[i], previous[i]);
+          assert.ok(coordinates[i + 1] >= previous[i + 1], `${team} ${stage} cannot restore masonry`);
+        }
+        assert.notDeepEqual(coordinates, previous, `${team} ${stage} must be a distinct damage image`);
+      }
+      previous = coordinates;
+    }
+  }
 });
 
 test("style text defines recoil, smoke, damage numbers and stage-change animations", () => {
@@ -642,7 +691,8 @@ test("banner pill is only shown while banner text is visible", () => {
   assert.equal(overlay.elements.bannerPill.style.getPropertyValue?.("display"), "none");
   renderOverlay(overlay, { state: makeDemoState(), explosion: makeExplosion(60) });
   assert.match(overlay.elements.banner.textContent, /BIG HIT · 60!/);
-  assert.equal(overlay.elements.bannerPill.style.getPropertyValue?.("display"), "inline");
+  assert.equal(overlay.elements.bannerPill.style.getPropertyValue?.("display"), "none", "dedicated BIG HIT badge replaces header");
+  assert.equal(displayOf(overlay.elements.bigBadge), "block");
   renderOverlay(overlay, { state: makeDemoState({ currentVisit: null, phase: "visit", activeTeam: "red" }) });
   assert.equal(overlay.elements.banner.textContent, "");
   assert.equal(overlay.elements.bannerPill.style.getPropertyValue?.("display"), "none");
@@ -652,7 +702,7 @@ test("renderOverlay scales the explosion core and positions it via the outer gro
   const overlay = buildCannonClashOverlay(new FakeDocument());
   renderOverlay(overlay, { state: makeDemoState(), explosion: makeExplosion(60) });
   assert.equal(overlay.elements.explosionCore.getAttribute("r"), String(explosionRadiusForScore(60)));
-  assert.equal(overlay.elements.explosionCore.getAttribute("r"), "35");
+  assert.equal(overlay.elements.explosionCore.getAttribute("r"), "49");
   renderOverlay(overlay, { state: makeDemoState(), explosion: null });
   assert.equal(overlay.elements.explosionInner.classList.contains("xc-cc-explosion--active"), false);
   assert.equal(overlay.elements.explosion.style.getPropertyValue?.("display"), "none");
@@ -972,13 +1022,12 @@ test("Beenden asks for confirmation and Abbrechen keeps the battle", () => {
 test("lobby player names can be edited before starting a battle", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-  findButton(root, "Alice").click();
   const input = root.querySelectorAll(".xc-cc-lobby-rename")[0];
   assert.ok(input);
   assert.equal(input.value, "Alice");
   input.value = "Thomas";
-  input.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
-  assert.match(collectText(root), /Thomas/);
+  input.dispatchEvent(new FakeEvent("input"));
+  assert.equal(input.value,"Thomas");
   findButton(root, "Demo starten (simuliert)").click();
   assert.match(collectText(root), /Thomas/);
   assert.equal(findButton(root, "Cara"), null);
@@ -1194,8 +1243,8 @@ test("critical castles glow and smoke, intact castles do not", () => {
     state: makeDemoState({ teams: { blue: { xp: 720, maxXp: 720 }, red: { xp: 0, maxXp: 720 } } }),
     reducedMotion: false,
   });
-  assert.equal(ruin.elements.castleRedArt.classList.contains("xc-cc-castle--glowing"), true, "ruin glows");
-  assert.ok(ruin.elements.castleSmokeRed.every((node) => displayOf(node) === "inline" && node.classList.contains("xc-cc-castle-smoke--puff")));
+  assert.equal(ruin.elements.castleRedArt.classList.contains("xc-cc-castle--glowing"), false, "ruin must not glow");
+  assert.ok(ruin.elements.castleSmokeRed.every((node) => displayOf(node) === "none"), "attaching to an existing ruin must not replay smoke");
 });
 
 test("explosions render damage numbers with tier classes and float, reduced motion omits the float", () => {
@@ -1314,7 +1363,7 @@ test("the HUD retains a third miss, recomputes the streak on undo and clears it 
   assert.equal(total.textContent, "120");
   random.mock.mockImplementation(() => 0);
   slots[2].click();
-  assert.equal(displayOf(miss), "inline");
+  assert.equal(displayOf(miss), "none", "splash waits for landing, not the HUD score");
   assert.equal(displayOf(fire), "none");
   assert.equal(total.textContent, "120");
   findButton(root, "Rückgängig").click();
@@ -1419,14 +1468,11 @@ test("local roster adds bots and uses a bot visit after human takeout", async ()
   const { documentRef, cleanup } = mount();
   try {
     const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-    findButton(root, "Bot hinzufügen").click();
-    // Remove Ben to create a two-participant human-vs-bot match.
-    const removeBen = root.querySelectorAll("button").find((button) => button.getAttribute("aria-label") === "Ben entfernen");
-    removeBen.click();
-    assert.match(collectText(root), /BOT/);
-    const speed = root.querySelectorAll("select").find((select) => select.getAttribute("aria-label") === "Bot 3: Bot-Geschwindigkeit");
-    speed.value = "fast";
-    speed.dispatchEvent(new FakeEvent("change"));
+    const select = root.querySelectorAll("select").find((node) => node.getAttribute("aria-label") === "Teilnehmerart Spielerplatz 2");
+    assert.equal(select.children.length,12);
+    select.value = "5";
+    select.dispatchEvent(new FakeEvent("change"));
+    assert.match(collectText(root), /Level 5 · 60\+ PPR/);
     findButton(root, "Demo starten (simuliert)").click();
     findButton(root, "Next").click();
     // Empty visit is deliberately not advanced; simulate a human dart.
@@ -1435,7 +1481,7 @@ test("local roster adds bots and uses a bot visit after human takeout", async ()
     findButton(root, "Next").click();
     assert.equal(findButton(root, "Next").disabled, true);
     assert.equal(slots[0].disabled, true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await new Promise((resolve) => setTimeout(resolve, 2700));
     assert.match(slots[0].textContent, /^\d+$/);
     findButton(root, "Beenden").click();
     findButton(root, "Ja, beenden").click();
@@ -1466,10 +1512,10 @@ test("native lobby import previews names and explicitly selected types without c
     assert.equal(requests[0].url, `https://api.autodarts.com/gs/v0/lobbies/${uuid}`);
     const selectors = root.querySelectorAll("select");
     selectors.find((s) => s.getAttribute("aria-label") === "Gast: Teilnehmerart").value = "human";
-    selectors.find((s) => s.getAttribute("aria-label") === "Bot: Teilnehmerart").value = "bot";
+    selectors.find((s) => s.getAttribute("aria-label") === "Bot: Teilnehmerart").value = "5";
     findButton(root, "Auswahl übernehmen").click();
-    assert.ok(findButton(root, "Gast"));
-    assert.ok(findButton(root, "Bot"));
+    assert.equal(root.querySelectorAll(".xc-cc-lobby-rename")[0].value,"Gast");
+    assert.match(collectText(root),/Level 5 · 60\+ PPR/);
     findButton(root, "Demo starten (simuliert)").click();
     assert.match(collectText(root), /native Lobby zuerst/);
     windowRef.history.pushState({}, "", "/lobbies");
@@ -1493,9 +1539,9 @@ test("board physically thrown dart during bot turn stops without scoring it", as
   };
   try {
     const root = findByTestId(documentRef.body, "cannon-clash-overlay");
-    findButton(root, "Bot hinzufügen").click();
-    root.querySelectorAll("button").find((button) => button.getAttribute("aria-label") === "Alice entfernen").click();
-    // Human Ben starts, then the remaining bot takes over.
+    const select = root.querySelectorAll("select").find((node)=>node.getAttribute("aria-label")==="Teilnehmerart Spielerplatz 2");
+    select.value="5"; select.dispatchEvent(new FakeEvent("change"));
+    // Human Alice starts, then the remaining bot takes over.
     root.querySelectorAll(".xc-cc-lobby-input")[0].value = "192.168.1.2";
     findButton(root, "Partie starten (echtes Board)").click();
     reply([], "Started");
@@ -1547,4 +1593,202 @@ test("physical board is the primary start, remembers the address and never falls
     assert.match(collectText(root), /Erkennung ist angehalten/);
     assert.equal(root.querySelectorAll(".xc-cc-lobby")[0].classList.contains("xc-cc-lobby--hidden"), false);
   } finally { cleanup(); }
+});
+
+test("miss is a normal queued flight, splashes at landing, never damages the castle", () => {
+  const rig = queueWithCallbacks();
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  const sounds = [];
+  const views = [];
+  const game = createCannonClashController({
+    requestFrame: rig.requestFrame, cancelFrame: rig.cancelFrame,
+    onSound: (event) => sounds.push(event),
+    onRender: (view) => { views.push(view); renderOverlay(overlay,view); },
+  });
+  game.startDemo();
+  game.startVisit();
+  const start = game.getState();
+  sounds.length = 0;
+  game.applyScore(0);
+  game.applyScore(20);
+  assert.equal(game.queue.pendingCount,2);
+  assert.equal(game.getState().teams.red.xp,start.teams.red.xp-20);
+  assert.equal(displayOf(overlay.elements.visitArt.miss),"none");
+  rig.fireLast(0);
+  assert.equal(overlay.elements.ball.getAttribute("cx"),"293");
+  assert.equal(overlay.elements.ball.getAttribute("cy"),"376");
+  assert.equal(overlay.elements.recoilBlue.classList.contains("xc-cc-cannon--recoil"),true);
+  rig.fireLast(325);
+  assert.ok(Number(overlay.elements.ball.getAttribute("cx"))>293);
+  assert.equal(displayOf(overlay.elements.visitArt.miss),"none");
+  rig.fireLast(650);
+  const splash=views.find(view=>view.splash);
+  assert.ok(splash);
+  assert.equal(splash.sceneState.teams.red.xp,start.teams.red.xp);
+  assert.equal(splash.explosion,null);
+  assert.equal(overlay.elements.visitArt.miss.getAttribute("transform"),"translate(450 424)");
+  assert.equal(displayOf(overlay.elements.visitArt.miss),"inline");
+  assert.deepEqual(sounds.map(event=>event.type),["shot","miss","shot"]);
+  rig.fireLast(1250);
+  assert.equal(displayOf(overlay.elements.visitArt.miss),"none");
+  assert.deepEqual(sounds.map(event=>event.type),["shot","miss","shot","impact"]);
+  game.nextTurn();
+  sounds.length=0;
+  game.applyScore(0);
+  rig.fireLast(2000);
+  assert.equal(overlay.elements.ball.getAttribute("cx"),"667");
+  rig.fireLast(2650);
+  assert.equal(overlay.elements.visitArt.miss.getAttribute("transform"),"translate(510 424)");
+  assert.equal(displayOf(overlay.elements.explosion),"none");
+  assert.deepEqual(sounds.map(event=>event.type),["shot","miss"]);
+  game.undo();
+  assert.equal(displayOf(overlay.elements.visitArt.miss),"none");
+  assert.equal(sounds.at(-1).type,"cancel");
+  game.applyScore(0);
+  rig.fireLast(3000);
+  game.reset();
+  assert.equal(displayOf(overlay.elements.ball),"none");
+  assert.equal(game.queue.pendingCount,0);
+});
+
+test("lobby one choice per slot preserves human names, duplicate bot levels and balanced roster", () => {
+  const {documentRef,cleanup}=mount();
+  try {
+    const root=findByTestId(documentRef.body,"cannon-clash-overlay");
+    const slot=(n)=>root.querySelectorAll("select").find(s=>s.getAttribute("aria-label")===`Teilnehmerart Spielerplatz ${n}`);
+    const change=(n,v)=>{const s=slot(n);s.value=v;s.dispatchEvent(new FakeEvent("change"))};
+    assert.equal(slot(1).children.length,12);
+    assert.deepEqual([...slot(1).children].map(o=>o.textContent),["Mensch",...Array.from({length:11},(_,i)=>`Bot Stufe ${i+1} · ${(i+2)*10}+ PPR`)]);
+    change(2,"6");
+    assert.equal(root.querySelectorAll(".xc-cc-lobby-slot-name input").length,1);
+    assert.match(collectText(root),/70\+ PPR/);
+    findButton(root,"＋ Spielerplatz hinzufügen").click();
+    change(3,"6");
+    assert.equal(slot(2).value,"6");
+    assert.equal(slot(3).value,"6");
+    change(2,"human");
+    assert.equal(root.querySelectorAll(".xc-cc-lobby-rename")[1].value,"Ben");
+    assert.equal(root.querySelectorAll(".xc-cc-lobby-slot").length,3);
+  } finally {cleanup()}
+});
+
+
+test("only T20, T19, T18 and Bullseye receive extra big-hit juice", () => {
+  for (const [score,segment] of [[60,"T20"],[57,"T19"],[54,"T18"],[50,"BULLSEYE"],[51,null],[48,null]]) {
+    for (const team of ["blue","red"]) {
+      const fx=buildCannonClashOverlay(new FakeDocument());
+      const state=makeDemoState();
+      const f=flightForEvent({type:"dartFired",score,team,visitId:"v",dartIndex:1});
+      renderOverlay(fx,{state,flight:{...f,progress:.1,position:ballPositionAt(f.from,f.to,.1,f.lift)},reducedMotion:false});
+      assert.equal(fx.elements.ball.classList.contains("xc-cc-ball--big"),Boolean(segment));
+      assert.equal(displayOf(fx.elements.flightFlame),segment?"inline":"none");
+      assert.ok(Number(fx.elements.ball.getAttribute("r")) >= (6+score*.14));
+      if(segment) assert.ok(Number(fx.elements.ball.getAttribute("r")) > (6+score*.14)*1.3);
+      assert.equal((team==="blue"?fx.elements.smokeBlue:fx.elements.smokeRed).classList.contains("xc-cc-smoke--big"),false,"not an initial frame");
+      renderOverlay(fx,{state,explosion:f,reducedMotion:false});
+      assert.equal(displayOf(fx.elements.bigBadge),segment?"block":"none");
+      assert.equal(fx.elements.scene.classList.contains("xc-cc-scene--big-hit"),Boolean(segment));
+      if(segment) assert.match(fx.elements.bigDetail.textContent,new RegExp(segment));
+      renderOverlay(fx,{state,undo:true});
+      assert.equal(displayOf(fx.elements.bigBadge),"none");
+      assert.equal(fx.elements.scene.classList.contains("xc-cc-scene--big-hit"),false);
+      assert.equal(displayOf(fx.elements.flightFlame),"none");
+      renderOverlay(fx,{state,explosion:f,reducedMotion:true});
+      assert.equal(fx.elements.bigBadge.classList.contains("xc-cc-big-hit--active"),false);
+      assert.equal(displayOf(fx.elements.flash),"none");
+    }
+  }
+});
+
+test("castle collapse uses independent clipped pieces and delays win presentation only for an animated loss", () => {
+  for (const winner of ["blue","red"]) {
+    const other=winner==="blue"?"red":"blue";
+    const overlay=buildCannonClashOverlay(new FakeDocument());
+    const before=makeDemoState();
+    const after={...before,phase:"finished",winner,teams:{...before.teams,[other]:{xp:0,maxXp:720}}};
+    const loser=overlay.elements.castles[other], anchor=loser.group.getAttribute("transform");
+    renderOverlay(overlay,{state:before});
+    renderOverlay(overlay,{state:after,explosion:flightForEvent({type:"dartFired",score:60,team:winner})});
+    assert.equal(artKeyOf(loser.art),`castle-${other}-ruin`);
+    assert.equal(loser.group.getAttribute("transform"),anchor);
+    assert.equal(loser.falling.querySelectorAll(".xc-cc-collapse-fragment").length,5);
+    assert.equal(loser.falling.querySelectorAll(".xc-cc-collapse-block").length,9);
+    assert.equal(loser.falling.querySelectorAll(".xc-cc-collapse-dust-puff").length,8);
+    assert.equal(overlay.elements.castles[winner].falling.children.length,0);
+    assert.ok(overlay.root.classList.contains("xc-cc-win-delayed"));
+    assert.equal(overlay.elements.confetti.children[0].style.getPropertyValue("animation-delay"),"900ms");
+    renderOverlay(overlay,{state:before,undo:true});
+    assert.equal(loser.falling.children.length,0);
+    assert.equal(overlay.root.classList.contains("xc-cc-win-delayed"),false);
+    assert.equal(artKeyOf(loser.art),`castle-${other}-intact`);
+    renderOverlay(overlay,{state:after,reducedMotion:true});
+    assert.equal(loser.falling.children.length,0);
+    assert.equal(overlay.root.classList.contains("xc-cc-win-delayed"),false);
+    assert.equal(overlay.elements.confetti.children.length,0);
+  }
+  const styles=buildStyleText();
+  assert.match(styles,/xc-cc-collapse-fragment var\(--xc-duration\)/);
+  assert.doesNotMatch(styles,/xc-cc-falling:not\(:empty\)/);
+  assert.doesNotMatch(styles,/@keyframes xc-cc-collapse\{/);
+});
+test("only final ruin SVGs contain char and dying smoke; team colors remain", () => {
+  for (const [team, color] of [["blue", "#2e8bef"], ["red", "#ed494d"]]) {
+    const key=`castle-${team}-ruin`;
+    assert.match(ART[key].inner,/class="xc-cc-ruin-char"/);
+    assert.ok(ART[key].inner.includes(color));
+    assert.match(ART[key].inner,/stop-color="#615b52"/);
+    for(const stage of ["intact", ...Array.from({ length: 9 }, (_, i) => `damage-${(i + 1) * 10}`)]) assert.doesNotMatch(ART[`castle-${team}-${stage}`].inner,/xc-cc-ruin-char/);
+    const overlay=buildCannonClashOverlay(new FakeDocument());
+    const before=makeDemoState();
+    const winner=team==="blue"?"red":"blue";
+    const after={...before,phase:"finished",winner,teams:{...before.teams,[team]:{xp:0,maxXp:720}}};
+    renderOverlay(overlay,{state:before});
+    const anchor=overlay.elements.castles[team].group.getAttribute("transform");
+    renderOverlay(overlay,{state:after});
+    const smoke=team==="blue"?overlay.elements.castleSmokeBlue:overlay.elements.castleSmokeRed;
+    assert.equal(overlay.elements.castles[team].group.getAttribute("transform"),anchor);
+    assert.ok(smoke.every(n=>n.classList.contains("xc-cc-castle-smoke--dying")&&!n.classList.contains("xc-cc-castle-smoke--puff")&&n.getAttribute("cy")==="345"));
+    assert.equal(overlay.elements.castles[team].art.classList.contains("xc-cc-castle--glowing"),false);
+    renderOverlay(overlay,{state:after,reducedMotion:true});
+    assert.ok(smoke.every(n=>displayOf(n)==="none"));
+    renderOverlay(overlay,{state:before,undo:true});
+    assert.equal(artKeyOf(overlay.elements.castles[team].art),`castle-${team}-intact`);
+  }
+});
+
+
+test("finished loser alone shows burning ruins and scattered cannon wreckage; undo and reset restore intact view", () => {
+  for (const [team, suffix, winner, other] of [["blue","Blue","red","Red"],["red","Red","blue","Blue"]]) {
+    const overlay = buildCannonClashOverlay(new FakeDocument());
+    const initial = makeDemoState();
+    const lost = {...initial, phase:"finished", winner, teams:{...initial.teams, [team]:{xp:0,maxXp:720}}};
+    const view = overlay.elements;
+    const art = view.castles[team].art;
+    const intactTransform = view[`cannon${suffix}`].getAttribute("transform");
+    renderOverlay(overlay,{state:initial});
+    assert.equal(displayOf(view[`wreck${suffix}`]),"none");
+    for (const reducedMotion of [false,true]) {
+      renderOverlay(overlay,{state:lost,reducedMotion});
+      assert.equal(art.classList.contains("xc-cc-castle-art--defeated"),true);
+      assert.equal(view.castles[winner].art.classList.contains("xc-cc-castle-art--defeated"),false);
+      assert.equal(displayOf(view[`wreck${suffix}`]),"inline");
+      assert.equal(displayOf(view[`recoil${suffix}`]),"none");
+      assert.equal(displayOf(view[`wreck${other}`]),"none");
+      assert.equal(displayOf(view[`recoil${other}`]),"inline");
+      assert.equal(view[`cannon${suffix}`].getAttribute("transform"),intactTransform);
+      renderOverlay(overlay,{state:initial,reducedMotion,undo:true});
+      assert.equal(art.classList.contains("xc-cc-castle-art--defeated"),false);
+      assert.equal(displayOf(view[`wreck${suffix}`]),"none");
+      assert.equal(displayOf(view[`recoil${suffix}`]),"inline");
+    }
+    renderOverlay(overlay,{state:lost});
+    renderOverlay(overlay,{state:null});
+    assert.equal(art.classList.contains("xc-cc-castle-art--defeated"),false);
+    assert.equal(displayOf(view[`wreck${suffix}`]),"none");
+    assert.equal(displayOf(view[`recoil${suffix}`]),"inline");
+    assert.match(ART[`castle-${team}-ruin`].inner,/class="xc-cc-ruin-fire"/);
+    assert.equal(ART[`cannon-ruin-${team}`].viewBox,"0 0 320 240");
+    assert.doesNotMatch(ART[`castle-${team}-damage-90`].inner,/xc-cc-ruin-fire/);
+  }
+  assert.match(buildStyleText(), /@keyframes xc-cc-ruin-flame/);
 });

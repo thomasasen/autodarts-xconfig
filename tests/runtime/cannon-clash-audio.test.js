@@ -40,7 +40,7 @@ test("sound unlock, flight scaling, hit-stop timing, mute and preference persist
   assert.ok(Math.abs(f.starts[1].rate - 4/3)<1e-8);
   audio.handle({type:"impact",score:60,fire:true,won:true});
   assert.deepEqual(f.starts.slice(2).map(s=>s.code),[4,7,6,9]);
-  assert.equal(f.starts.at(-1).at,8.76);
+  assert.equal(f.starts.at(-1).at,8.9);
   assert.ok(f.nodes.slice(0,2).every(n=>n.stopped));
   audio.update({volume:.35,muted:true});
   assert.ok(f.nodes.every(n=>n.stopped));
@@ -55,12 +55,13 @@ test("reduced motion immediate impacts and splash, cancellation stops scheduled 
   const audio=createCannonClashAudio(f.windowRef,{assets:f.assets});
   await audio.unlock();
   audio.handle({type:"miss",reducedMotion:false});
-  assert.equal(f.starts[0].at,8.19);
+  assert.equal(f.starts[0].at,8);
   audio.handle({type:"impact",score:20,reducedMotion:true});
   assert.ok(f.nodes[0].stopped);
   assert.equal(f.starts[1].code,3);
   audio.handle({type:"impact",score:60,won:true,reducedMotion:true});
   assert.equal(f.starts.at(-1).at,8.15);
+  assert.equal(f.starts.some(s=>s.code===6),false,"reduced motion omits collapse sound");
   audio.handle({type:"cancel"});
   assert.ok(f.nodes.every(n=>n.stopped));
   audio.dispose();
@@ -100,7 +101,7 @@ test("controller emits no shot under reduced motion, miss and win are distinct",
   game.startVisit();
   sounds.length=0;
   game.applyScore(0);
-  assert.deepEqual(sounds.map(e=>e.type),["cancel","miss"]);
+  assert.deepEqual(sounds.map(e=>e.type),["miss"]);
   game.applyScore(60);
   game.applyScore(60);
   assert.equal(sounds.at(-1).type,"impact");

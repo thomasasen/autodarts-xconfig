@@ -82,11 +82,15 @@ export function ballPositionAt(from, to, progress, lift = 120) {
 }
 
 export function flightForEvent(event) {
-  if (!event || event.type !== "dartFired" || !(event.score > 0)) {
+  if (!event || event.type !== "dartFired" || !cannonClashRules.isAttainableDartScore(event.score)) {
     return null;
   }
   const from = CANNON_POSITIONS[event.team] || CANNON_POSITIONS.blue;
-  const to = CASTLE_TARGETS[event.team === "blue" ? "red" : "blue"] || CASTLE_TARGETS.red;
+  const miss = event.score === 0;
+  // The river lies between the two cartoon castles. Mirror each landing.
+  const riverLanding = { x: event.team === "red" ? 510 : 450, y: 424 };
+  const targetTeam = event.team === "blue" ? "red" : "blue";
+  const to = miss ? riverLanding : CASTLE_TARGETS[targetTeam];
   return {
     visitId: event.visitId,
     dartIndex: event.dartIndex,
@@ -95,9 +99,15 @@ export function flightForEvent(event) {
     score: event.score,
     from: { ...from },
     to: { ...to },
-    durationMs: 500 + event.score * 5,
-    lift: 110 + event.score * 0.8,
+    durationMs: miss ? 650 : 500 + event.score * 5,
+    lift: miss ? 105 : 110 + event.score * 0.8,
   };
+}
+
+// These four attainable scores uniquely identify T20/T19/T18 and center bull.
+const BIG_HIT_SEGMENTS = Object.freeze({ 60: "T20", 57: "T19", 54: "T18", 50: "BULLSEYE" });
+export function bigHitSegment(score) {
+  return Object.hasOwn(BIG_HIT_SEGMENTS, score) ? BIG_HIT_SEGMENTS[score] : null;
 }
 
 export function explosionRadiusForScore(score) {
@@ -105,7 +115,8 @@ export function explosionRadiusForScore(score) {
   if (!Number.isFinite(value) || value <= 0) {
     return 14;
   }
-  return Math.round(14 + Math.min(60, value) * 0.35);
+  const radius = 14 + Math.min(60, value) * 0.35;
+  return Math.round(radius * (bigHitSegment(value) ? 1.4 : 1));
 }
 
 export function shakeClassForScore(score) {
@@ -140,6 +151,7 @@ export function createConfettiPieces(count = 28) {
 // Big hits freeze the flight frame briefly before the explosion lands.
 export const HIT_STOP_MIN_SCORE = 50;
 export const HIT_STOP_MS = 90;
+export const CASTLE_COLLAPSE_MS = 900;
 
 export function createAnimationQueue({
   requestFrame,
@@ -186,7 +198,7 @@ export function createAnimationQueue({
       if (progress >= 1) {
         // Hit-stop: big hits freeze the frame briefly before the
         // explosion lands. Skipped for reduced motion.
-        if (!isReduced() && active.score >= HIT_STOP_MIN_SCORE) {
+        if (!isReduced() && bigHitSegment(active.score)) {
           if (active.freezeDeadline === undefined) {
             active.freezeDeadline = timestamp + HIT_STOP_MS;
           }
@@ -322,7 +334,7 @@ function liveDartDelta(previous, next) {
         teams: { ...next.teams, [opponent]: { ...next.teams[opponent], xp } },
         currentVisit: { ...after, darts, visitTotal: darts.reduce((sum, value) => sum + value, 0) },
       };
-      const fire = dartIndex > 1 && darts.at(-2) > 0;
+      const fire = score > 0 && dartIndex > 1 && darts.at(-2) > 0;
       flights.push({ ...flight, fire, appliedDamage, resultState });
     }
   });
@@ -352,7 +364,7 @@ export function createCannonClashController({
   const queue = createAnimationQueue({
     requestFrame,
     cancelFrame,
-    reducedMotion: isReduced,
+    reducedMotion: () => isReduced() || typeof requestFrame !== "function",
     onFlightStart: (flight, progress) => {
       if (progress === 0 && !isReduced() && !soundedFlights.has(flight)) {
         soundedFlights.add(flight);
@@ -362,8 +374,10 @@ export function createCannonClashController({
     },
     onFlightComplete: (flight) => {
       landedState = flight.resultState;
-      onSound({ type: "impact", score: flight.score, fire: flight.fire, won: landedState?.phase === "finished", reducedMotion: isReduced() });
-      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
+      const missed = flight.score === 0;
+      if (missed) onSound({ type: "miss", reducedMotion: isReduced() });
+      else onSound({ type: "impact", score: flight.score, fire: flight.fire, won: landedState?.phase === "finished", reducedMotion: isReduced() });
+      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: missed ? null : flight, splash: missed ? flight : null, reducedMotion: isReduced() });
     },
   });
 
@@ -382,20 +396,20 @@ export function createCannonClashController({
     const dart = result.events.find((event) => event.type === "dartFired");
     const flight = flightForEvent(dart);
     const previousDarts = state?.currentVisit?.darts ?? [];
-    if (!flight && result.state !== state) {
-      // A correction, miss or turn change supersedes outstanding visuals.
+    const effectsCancelled = !flight && result.state !== state;
+    if (effectsCancelled) {
+      // Corrections and turn changes supersede outstanding visuals.
       cancelEffects();
     }
     if (flight && !queue.pendingCount) landedState = state;
     state = result.state;
     if (flight) {
       const damage = result.events.find((event) => event.type === "castleDamaged");
-      const fire = previousDarts.length > 0 && previousDarts.at(-1) > 0;
+      const fire = flight.score > 0 && previousDarts.length > 0 && previousDarts.at(-1) > 0;
       queue.enqueue({ ...flight, fire, appliedDamage: damage?.appliedDamage, resultState: state });
     }
-    if (dart?.score === 0) onSound({ type: "miss", reducedMotion: isReduced() });
     if (result.events.some((event) => event.type === "visitStarted")) onSound({ type: "turn" });
-    render(extra);
+    render({ effectsCancelled, ...extra });
     return result;
   }
 
@@ -415,7 +429,7 @@ export function createCannonClashController({
     undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
-    render();
+    render({ effectsCancelled: true });
     return result;
   }
 
@@ -426,7 +440,7 @@ export function createCannonClashController({
     undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
-    render();
+    render({ effectsCancelled: true });
     return result;
   }
 
@@ -553,7 +567,7 @@ export function createCannonClashController({
     state = liveState;
     lastLiveState = liveState;
     delta?.flights.forEach((flight) => queue.enqueue(flight));
-    render({ live: true, liveSnapshot: true, liveDartAdded: Boolean(delta), ...extra });
+    render({ live: true, liveSnapshot: true, liveDartAdded: Boolean(delta), effectsCancelled: !delta, ...extra });
     return { state, events: [] };
   }
 
@@ -594,6 +608,7 @@ export function createCannonClashController({
     reset,
     cancelAll() {
       cancelEffects();
+      if (state) render({ effectsCancelled: true });
     },
     getState() {
       return state;

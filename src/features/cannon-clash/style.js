@@ -1,3 +1,5 @@
+import { CASTLE_COLLAPSE_MS } from "./logic.js";
+
 export const STYLE_ID = "ad-xconfig-cannon-clash-style";
 export const ROOT_CLASS = "xc-cannon-clash-root";
 
@@ -145,15 +147,17 @@ export function buildStyleText() {
   display:flex;
   flex-direction:column;
   align-items:center;
-  justify-content:center;
-  gap:14px;
+  justify-content:safe center;
+  gap:10px;
   overflow-y:auto;
-  padding:24px;
+  padding:18px;
   background:rgba(2,6,23,.55);
   text-align:center;
 }
 .${ROOT_CLASS} .xc-cc-lobby--hidden{display:none}
-.${ROOT_CLASS} .xc-cc-lobby-title{margin:0;font-size:clamp(40px,7vw,72px);font-weight:900;letter-spacing:.04em;color:#fde68a;text-shadow:0 4px 0 rgba(69,26,3,.45),0 10px 28px rgba(0,0,0,.5)}
+.${ROOT_CLASS}:has(.xc-cc-lobby:not(.xc-cc-lobby--hidden)) .xc-cc-hud{display:none}
+.${ROOT_CLASS} .xc-cc-lobby-note:empty,.${ROOT_CLASS} .xc-cc-lobby-import:empty{display:none}
+.${ROOT_CLASS} .xc-cc-lobby-title{margin:0;font-size:clamp(35px,5.5vw,62px);font-weight:900;letter-spacing:.04em;color:#fde68a;text-shadow:0 4px 0 rgba(69,26,3,.45),0 10px 28px rgba(0,0,0,.5)}
 .${ROOT_CLASS} .xc-cc-lobby-subtitle{margin:0;font-size:13px;font-weight:800;letter-spacing:.22em;color:#f8fafc}
 .${ROOT_CLASS} .xc-cc-lobby-count{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}
 .${ROOT_CLASS} .xc-cc-lobby-count button{padding:6px 12px;min-width:38px}
@@ -171,11 +175,19 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-lobby-rename{font:inherit;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid #fbbf24;background:rgba(2,6,23,.7);color:#f8fafc;width:150px}
 .${ROOT_CLASS} .xc-cc-lobby-vs{display:flex;align-items:center;font-size:44px;font-weight:900;color:#fde68a;text-shadow:0 3px 0 rgba(69,26,3,.4)}
 .${ROOT_CLASS} .xc-cc-lobby-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.${ROOT_CLASS} .xc-cc-lobby-xp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:14px 0 0}
+.${ROOT_CLASS} .xc-cc-lobby-xp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:4px 0 0}
 .${ROOT_CLASS} .xc-cc-lobby-xp-label{font-size:14px;font-weight:800}
 .${ROOT_CLASS} .xc-cc-lobby-xp-button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS} .xc-cc-lobby-xp-input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center;font-variant-numeric:tabular-nums}
 .${ROOT_CLASS} .xc-cc-lobby-input{width:160px;max-width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center}
+.${ROOT_CLASS} .xc-cc-lobby-team{box-sizing:border-box;width:min(460px,42vw);max-width:100%}
+.${ROOT_CLASS} .xc-cc-lobby-team .xc-cc-lobby-slot{display:grid;grid-template-columns:1fr auto;gap:8px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(2,6,23,.66);margin:7px 0}
+.${ROOT_CLASS} .xc-cc-lobby-slot-caption{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#b7c8d8;align-self:center}
+.${ROOT_CLASS} .xc-cc-lobby-slot .xc-cc-lobby-select{grid-column:1/-1;width:100%;padding:10px;font-size:15px;font-weight:700}
+.${ROOT_CLASS} .xc-cc-lobby-slot-name{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:12px}
+.${ROOT_CLASS} .xc-cc-lobby-slot-name input{flex:1;min-width:0;width:100%}
+.${ROOT_CLASS} .xc-cc-lobby-slot-description{grid-column:1/-1;font-size:12px;color:#fde68a;min-height:28px}
+@media (max-width:760px){.${ROOT_CLASS} .xc-cc-lobby{padding:12px;gap:8px}.${ROOT_CLASS} .xc-cc-lobby-teams{width:100%;gap:8px}.${ROOT_CLASS} .xc-cc-lobby-team{width:min(420px,100%);min-width:0;padding:10px 12px}.${ROOT_CLASS} .xc-cc-lobby-team h3{margin-bottom:5px}.${ROOT_CLASS} .xc-cc-lobby-team .xc-cc-lobby-slot{padding:8px;gap:6px;margin:3px 0}.${ROOT_CLASS} .xc-cc-lobby-slot button{padding:3px 8px}.${ROOT_CLASS} .xc-cc-lobby-vs{width:100%;justify-content:center}}
 .${ROOT_CLASS} .xc-cc-lobby-select{max-width:100%;padding:5px;border:1px solid #64748b;border-radius:6px;color:#f8fafc;background:#0f172a;font:inherit}
 .${ROOT_CLASS} .xc-cc-bot-label{font-size:11px;color:#fde68a}
 .${ROOT_CLASS} .xc-cc-lobby-import{max-width:100%;max-height:30vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
@@ -190,6 +202,11 @@ export function buildStyleText() {
   .${ROOT_CLASS} .xc-cc-hud-panels{grid-template-columns:1fr}
   .${ROOT_CLASS} .xc-cc-lobby-vs{font-size:28px}
 }
+.${ROOT_CLASS} .xc-cc-big-hit{position:absolute;z-index:3;top:15%;left:50%;transform:translateX(-50%);min-width:170px;padding:8px 18px;text-align:center;border:2px solid #ffdb78;border-radius:12px;background:linear-gradient(180deg,#722c15f5,#24150df0);box-shadow:0 3px 0 #5f3019,0 0 20px #fb923c66;pointer-events:none;color:#fff4ce;font-variant-numeric:tabular-nums}
+.${ROOT_CLASS} .xc-cc-big-hit strong{display:block;font-size:clamp(23px,4vw,47px);font-weight:950;line-height:1;text-shadow:0 2px #8d3719;letter-spacing:.04em}
+.${ROOT_CLASS} .xc-cc-big-hit span{display:block;font-size:clamp(10px,1.3vw,15px);font-weight:800;letter-spacing:.09em;margin-top:5px;color:#ffdd93}
+.${ROOT_CLASS} .xc-cc-big-hit--active{animation:xc-cc-big-hit-pop 940ms ease-out both}
+@keyframes xc-cc-big-hit-pop{0%{opacity:0;transform:translateX(-50%) scale(.8)}18%{opacity:1;transform:translateX(-50%) scale(1.04)}36%,75%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) scale(.96)}}
 .${ROOT_CLASS} .xc-cc-banner-layer{position:absolute;top:3%;left:50%;transform:translateX(-50%);width:min(100%,78vw,95vh);height:auto;pointer-events:none;overflow:visible}
 .${ROOT_CLASS} .xc-cc-banner{font-size:36px;font-weight:900;letter-spacing:.05em;fill:#fff7cc;stroke:#451a03;stroke-width:4px;paint-order:stroke;filter:drop-shadow(0 4px 0 rgba(69,26,3,.35));transform-box:fill-box;transform-origin:50% 50%}
 .${ROOT_CLASS} .xc-cc-banner:not(:empty){animation:xc-cc-banner-in 320ms cubic-bezier(.16,1.4,.36,1) both}
@@ -208,8 +225,17 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-shockwave--active{animation:xc-cc-shockwave 480ms ease-out both;transform-box:fill-box;transform-origin:50% 50%}
 .${ROOT_CLASS} .xc-cc-flash{opacity:0}
 .${ROOT_CLASS} .xc-cc-flash--active{animation:xc-cc-flash 140ms ease-out both}
+.${ROOT_CLASS} .xc-cc-tower-flag{transform-box:fill-box;transform-origin:left center;animation:xc-cc-tower-flag-wave 2.2s ease-in-out infinite alternate}
+.${ROOT_CLASS} .xc-cc-tower-flag[data-flag="right"]{animation-delay:-.8s}
+@keyframes xc-cc-tower-flag-wave{0%{transform:skewY(-7deg) scaleX(.86)}100%{transform:skewY(7deg) scaleX(1)}}
 .${ROOT_CLASS} .xc-cc-castle--glowing{filter:brightness(1.25) saturate(1.4) drop-shadow(0 0 6px rgba(249,115,22,.8))}
+.${ROOT_CLASS} .xc-cc-ruin-fire{display:none}
+.${ROOT_CLASS} .xc-cc-castle-art--defeated .xc-cc-ruin-fire{display:inline}
+.${ROOT_CLASS} .xc-cc-ruin-flame{transform-box:fill-box;transform-origin:center bottom;animation:xc-cc-ruin-flame 1.7s var(--xc-flame-delay,0s) ease-in-out infinite alternate}
+@keyframes xc-cc-ruin-flame{0%{transform:scale(.92,.85) skewX(-4deg);opacity:.86}100%{transform:scale(1,1.04) skewX(4deg);opacity:1}}
 .${ROOT_CLASS} .xc-cc-castle-smoke{opacity:.4}
+.${ROOT_CLASS} .xc-cc-castle-smoke--dying{animation:xc-cc-castle-smoke-dying 2.8s var(--xc-smoke-delay,0ms) ease-out both;transform-box:fill-box;transform-origin:center}
+@keyframes xc-cc-castle-smoke-dying{0%{opacity:0;transform:scale(.75)}24%{opacity:.33;transform:translateY(-8px) scale(1.05)}100%{opacity:0;transform:translateY(-42px) scale(1.8)}}
 .${ROOT_CLASS} .xc-cc-castle-smoke--puff{animation:xc-cc-castle-smoke-puff 2.6s ease-in-out infinite;animation-delay:var(--xc-smoke-delay,0ms);transform-box:fill-box;transform-origin:50% 50%}
 .${ROOT_CLASS} .xc-cc-explosion--active .xc-cc-explosion-ring{animation:xc-cc-ring 420ms ease-out both;transform-box:fill-box}
 .${ROOT_CLASS} .xc-cc-explosion--active .xc-cc-explosion-core{animation:xc-cc-core 420ms ease-out both;transform-box:fill-box}
@@ -220,6 +246,13 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-scene--shake{animation:xc-cc-shake 300ms linear}
 .${ROOT_CLASS} .xc-cc-scene--shake-light{animation:xc-cc-shake-light 220ms linear}
 .${ROOT_CLASS} .xc-cc-scene--shake-strong{animation:xc-cc-shake-strong 380ms linear}
+.${ROOT_CLASS} .xc-cc-scene--big-hit{animation:xc-cc-shake-big 480ms ease-out}
+@keyframes xc-cc-shake-big{0%,100%{transform:translate(0,0)}12%{transform:translate(8px,-5px)}28%{transform:translate(-8px,5px)}45%{transform:translate(6px,-3px)}65%{transform:translate(-4px,2px)}82%{transform:translate(2px,-1px)}}
+.${ROOT_CLASS} .xc-cc-ball--big{stroke:#fff4ac;stroke-width:3.5;filter:drop-shadow(0 0 8px #fbbf24) drop-shadow(0 0 10px #f97316)}
+.${ROOT_CLASS} .xc-cc-flight-flame{filter:drop-shadow(0 0 5px #f97316);pointer-events:none}
+.${ROOT_CLASS} .xc-cc-flight-smoke{filter:blur(.6px);pointer-events:none}
+.${ROOT_CLASS} .xc-cc-smoke--big.xc-cc-smoke--puff{animation:xc-cc-smoke-big 760ms ease-out both;transform-box:fill-box;transform-origin:center}
+@keyframes xc-cc-smoke-big{0%{opacity:0;transform:scale(.7)}18%{opacity:.95;transform:scale(1.35)}100%{opacity:0;transform:translateY(-21px) scale(2.1)}}
 .${ROOT_CLASS} .xc-cc-castle--hit{animation:xc-cc-castle-hit 320ms ease-out;transform-box:fill-box;transform-origin:50% 100%}
 .${ROOT_CLASS} .xc-cc-banner--hit{animation:xc-cc-banner-hit 380ms cubic-bezier(.16,1.4,.36,1) both}
 .${ROOT_CLASS} .xc-cc-banner--win{animation:xc-cc-banner-win 650ms cubic-bezier(.16,1.4,.36,1) both}
@@ -247,20 +280,24 @@ export function buildStyleText() {
   .${ROOT_CLASS} .xc-cc-miss .xc-cc-callout{font-size:28px}
 }
 .${ROOT_CLASS} .xc-cc-flame{animation:xc-cc-flicker 540ms ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
-.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-sinker{animation:xc-cc-sink 260ms ease-in both}
-.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-wake{animation:xc-cc-wake 790ms 210ms ease-out both}
-.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-splash{animation:xc-cc-splash 580ms 190ms ease-out both}
-.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-callout{animation:xc-cc-banner-hit 380ms 200ms ease-out both;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-wake{animation:xc-cc-wake 790ms ease-out both}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-splash{animation:xc-cc-splash 580ms ease-out both}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-callout{animation:xc-cc-banner-hit 380ms ease-out both;transform-box:fill-box;transform-origin:center}
 .${ROOT_CLASS} .xc-cc-cracks{filter:drop-shadow(1px 1px 0 #e9c498)}
 .${ROOT_CLASS} .xc-cc-cracks--growing path{transition:stroke-dashoffset 480ms cubic-bezier(.15,.55,.3,1)}
-.${ROOT_CLASS} .xc-cc-falling:not(:empty){animation:xc-cc-collapse 760ms ease-in both;transform-box:fill-box;transform-origin:50% 96%}
+.${ROOT_CLASS} .xc-cc-collapse-sequence{animation:xc-cc-collapse-sequence ${CASTLE_COLLAPSE_MS}ms linear both;pointer-events:none}
+.${ROOT_CLASS} .xc-cc-collapse-fragment,.${ROOT_CLASS} .xc-cc-collapse-block{animation:xc-cc-collapse-fragment var(--xc-duration) var(--xc-delay) cubic-bezier(.36,.05,.78,.9) both}
+.${ROOT_CLASS} .xc-cc-collapse-dust-puff{animation:xc-cc-collapse-dust 700ms var(--xc-dust-delay) ease-out both;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS}.xc-cc-win-delayed .xc-cc-banner-layer,.${ROOT_CLASS}.xc-cc-win-delayed .xc-cc-outcome{animation:xc-cc-victory-reveal 250ms ${CASTLE_COLLAPSE_MS}ms ease-out both}
 @keyframes xc-cc-ripple{from{opacity:.12;transform:translateX(-8px) scaleX(.8)}to{opacity:.62;transform:translateX(10px) scaleX(1.13)}}
 @keyframes xc-cc-glide{0%{transform:translate(-23px,9px)}55%{transform:translate(78px,-21px)}100%{transform:translate(152px,2px)}}
 @keyframes xc-cc-flicker{from{transform:scale(.94,.88) skewX(5deg)}to{transform:scale(1.06,1.08) skewX(-5deg);fill:#fcd34d}}
-@keyframes xc-cc-sink{from{transform:translateY(-79px)}80%{opacity:1}to{transform:translateY(7px);opacity:0}}
 @keyframes xc-cc-wake{from{transform:scale(.2);opacity:1}to{transform:scale(1.85,.85);opacity:0}}
 @keyframes xc-cc-splash{0%{transform:scale(.25,0)}42%{transform:scale(1,1.12);opacity:1}100%{transform:scale(1.28,.25);opacity:0}}
-@keyframes xc-cc-collapse{0%{transform:rotate(0)}24%{transform:rotate(-4deg)}54%{transform:rotate(6deg) scaleY(.86);opacity:1}85%{transform:scaleY(.28) skewX(-9deg);opacity:.7}100%{transform:scaleY(.22);opacity:0}}
+@keyframes xc-cc-collapse-sequence{0%,90%{opacity:1}100%{opacity:0}}
+@keyframes xc-cc-collapse-fragment{0%{transform:translate(0,0);opacity:1}18%{transform:translate(0,4px);opacity:1}65%{opacity:1}100%{transform:translate(var(--xc-drift),var(--xc-drop));opacity:0}}
+@keyframes xc-cc-collapse-dust{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.05);opacity:.86}58%{transform:translateY(-13px) scale(1.23);opacity:.7}100%{transform:translateY(-24px) scale(1.4);opacity:0}}
+@keyframes xc-cc-victory-reveal{from{opacity:0}to{opacity:1}}
 .${ROOT_CLASS} .xc-cc-cloud--slow{animation:xc-cc-cloud-drift-slow 46s ease-in-out infinite alternate}
 .${ROOT_CLASS} .xc-cc-cloud--fast{animation:xc-cc-cloud-drift-slow 32s ease-in-out infinite alternate-reverse}
 .${ROOT_CLASS} .xc-cc-cannon--active{filter:drop-shadow(0 0 10px rgba(253,230,138,.85))}
@@ -289,6 +326,7 @@ export function buildStyleText() {
 @keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
 @keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
 .${ROOT_CLASS}.xc-cc-hidden{display:none!important}
+body:has(.${ROOT_CLASS}:not(.xc-cc-hidden)) [role="img"][aria-label="Dartboard"]{visibility:hidden!important}
 .xc-cc-live-launch{position:fixed;bottom:1rem;left:1rem;z-index:9998;padding:.7rem 1rem;border:1px solid #38bdf8;border-radius:.5rem;background:#0f172a;color:#f8fafc;cursor:pointer;font:inherit}
 .xc-cc-native-launch{left:auto;right:1rem}
 .xc-cc-live-launch--hidden{display:none!important}

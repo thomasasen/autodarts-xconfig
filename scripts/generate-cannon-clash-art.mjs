@@ -1,6 +1,7 @@
 // Generates src/features/cannon-clash/art.js from the checked-in SVG artwork
 // in src/features/cannon-clash/assets/. Gradient ids are namespaced per asset
 // so inlined fragments can coexist in one SVG document. Run with:
+//   node scripts/generate-cannon-clash-damage.mjs  (after editing intact/ruin art)
 //   node scripts/generate-cannon-clash-art.mjs
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -13,9 +14,13 @@ const outFile = path.join(repoRoot, "src", "features", "cannon-clash", "art.js")
 const USED = new Set([
   "arena-background",
   "cloud-layer",
-  "castle-blue-intact", "castle-blue-light", "castle-blue-medium", "castle-blue-critical", "castle-blue-ruin",
-  "castle-red-intact", "castle-red-light", "castle-red-medium", "castle-red-critical", "castle-red-ruin",
+  ...["blue", "red"].flatMap((team) => [
+    `castle-${team}-intact`,
+    ...Array.from({ length: 9 }, (_, i) => `castle-${team}-damage-${(i + 1) * 10}`),
+    `castle-${team}-ruin`,
+  ]),
   "cannon-base-blue", "cannon-base-red", "cannon-barrel", "cannon-foreground",
+  "cannon-ruin-blue", "cannon-ruin-red",
   "crest-blue", "crest-red",
   "dart-ready", "dart-used", "dart-miss",
   "victory-crown", "defeat-emblem",

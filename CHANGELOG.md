@@ -12,6 +12,22 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.10.3] - 2026-12-28
+
+### Added
+
+- Nutzerwirkung: Cannon Clash vereinfacht die Spielerauswahl: Mensch oder eine der elf Bot-Stufen pro Spielerplatz, weiterhin frei wählbare Teams und wiederholbare Bot-Stufen.
+  Technik: Ein gemeinsames Auswahlfeld mit unveränderten PPR-Beschreibungen, realistischem Bot-Tempo, gespeicherten Menschennamen und weiterhin explizitem, schreibgeschütztem Import aus der nativen Lobby.
+- Nutzerwirkung: T20, T19, T18 und Bullseye erhalten besonders eindrucksvolle BIG-HIT-Effekte; Fehlwürfe fliegen sichtbar von der Kanone bis ins Wasser.
+  Technik: Pro Wurf koordinierte Flug- und Trefferanimationen samt bestehenden Soundeffekten, stärkerer visueller Effekt nur bei den vier exakten Segmentwerten; Fehlwürfe verursachen keine XP-Schäden. Die native Dartboard-Grafik bleibt nur während der Partyspiel-Ansicht ausgeblendet.
+- Nutzerwirkung: Beide Burgen haben zehn erkennbare lebende Schadensstufen mit wehenden Fahnen auf intakten Turmspitzen; die besiegte Burg zerfällt in einzelne Mauerstücke und bleibt als brennende, verkohlte Ruine stehen. Die besiegte Kanone liegt sichtbar zerbrochen am Boden.
+  Technik: Reproduzierbar erzeugte, skalierbare SVG-Stufen an exakten 10%-XP-Verlust-Grenzen, separate Endruine, monotone Bruchkonturen, begrenzte Feueranimationen und unabhängig gerenderte Wrack-SVGs. Die Siegesanzeige und Fanfare folgen der 900-ms-Zerfallsequenz. Undo, Neustart und reduzierte Bewegung werden berücksichtigt; die Spielregeln bleiben unverändert.
+
+### Documentation
+
+- Nutzerwirkung: Die Cannon-Clash-Anleitung erklärt Spielerauswahl, Trefferanimationen, Schadensstufen und das Finale.
+  Technik: Die README und die Spielanleitung beschreiben die neue Darstellung; das lokale Board wurde bereits in 3.10.1 verifiziert, aber eine vollständige gemischte Mensch-Bot-Partie mit dieser Version am echten Board steht noch aus.
+
 ## [3.10.2] - 2026-12-28
 
 ### Added
@@ -2572,6 +2588,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.10.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.2...v3.10.3
 [3.10.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.1...v3.10.2
 [3.10.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.0...v3.10.1
 [3.10.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.9.0...v3.10.0
