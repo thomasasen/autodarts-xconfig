@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  buildUserscriptHeader,
+  buildUserscriptBanner,
   USERSCRIPT_ASSET_LOADERS,
   USERSCRIPT_BROWSER_TARGETS,
 } from "./userscript-build-config.mjs";
@@ -27,7 +27,7 @@ await build({
   legalComments: "none",
   loader: USERSCRIPT_ASSET_LOADERS,
   banner: {
-    js: buildUserscriptHeader(packageJson.version),
+    js: buildUserscriptBanner(packageJson.version),
   },
 });
 

@@ -21,6 +21,7 @@ export const XCONFIG_PREVIEW_ASSET_FILES = Object.freeze({
   "single-bull-hit-sound": "single-bull-hit-sound.webp",
   "turn-score-counter": "turn-score-counter.webp",
   "cannon-clash": "cannon-clash.webp",
+  "vault-cracker": "vault-cracker.webp",
 });
 
 // Card previews are all static captures; live animation happens in the settings

@@ -75,7 +75,7 @@ Wurf- und Aufnahme-Ende-Ereignisse; er kennt keine Spielregeln.
   derzeit in [board-adapter.js](../src/features/cannon-clash/live/board-adapter.js).
   Vor einer zweiten Integration den spielneutralen Anteil gezielt in ein
   gemeinsam genutztes Modul extrahieren, statt die Erkennungslogik zu kopieren.
-  Das ist eine Architektur-Empfehlung, noch keine erfolgte Extraktion.
+  Der gemeinsame Transport, Snapshot-Cursor und Wurfnormalisierung liegen jetzt in `src/shared/party-games/board-adapter.js`. Cannon Clash verwendet einen kompatiblen Adapter; sein bisheriges Fail-stop-Verhalten bleibt unverändert. Für weitere Spiele ist ein begrenzter Reconnect nach identischem, akzeptiertem Snapshot optional; Abweichungen bleiben pausiert und erzeugen keine abgeleiteten Würfe.
 - Im Userscript nur explizit angegebene private IPv4-Adressen (optional
   Port 3180) akzeptieren. Anonymer GET per GM_xmlhttpRequest, ohne Redirect,
   3 s Transport-Timeout (4 s zusätzlicher Watchdog) und 500 ms Poll-Intervall. Einzelne IP freigeben, niemals alle
@@ -206,6 +206,10 @@ Die Folge ist am realen Board bestätigt. Der lesende Client benötigt
 ausschließlich die Board-LAN-IP und Port 3180; keine Login-Daten,
 Cloud-Schnittstelle oder schreibenden Erkennungsbefehle. Wiederholte Polls
 dürfen weder neue Dartwerte noch weitere Spielerwechsel auslösen.
+
+### Zusätzlicher spielübergreifender Praxistest (28.12.2026)
+
+Bei einem gemischten lokalen Spiel wurden physisch 12, 5, 0 Punkte erkannt, gefolgt von `takeoutInProgress` / `takeoutStarted` und `throw` / `takeoutFinished` mit leerer Wurfliste. Ein lokaler Bot warf anschließend simuliert 8, 0, 0; die Übergabe an den menschlichen Spieler erfolgte erst nach einem frisch abgefragten leeren Board. Eine vorherige ungültige als manipuliert markierte Meldung wurde nicht gewertet. Im bestätigten Durchlauf wurden 134 anonyme GET-Abfragen ohne Schreibzugriff protokolliert. Das belegt einen realen gemischten Aufnahme-/Übergabedurchlauf, nicht die Vollständigkeit sämtlicher realer Spielvarianten. Weitere synthetische Regressionen prüfen die Fehler- und Zeitpfade.
 
 ## 4. Wiederholbare Regressionen ohne erneutes Werfen
 

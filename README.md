@@ -69,7 +69,7 @@ Alles wird direkt im Spiel über **xConfig** eingestellt. Du findest den Eintrag
 
 ## Im Überblick
 
-- Insgesamt `20` Module: `16` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `21` Module: `17` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -242,6 +242,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | [Ton bei Single Bull](#animation-autodarts-animate-single-bull-hit-sound) | Funktion | `alle Modi` | Spielt bei Single Bull einen kurzen Ton zur akustischen Rückmeldung ab. |
 | [Wurfanzeige](#animation-autodarts-animate-turn-score-counter) | Funktion | `alle Modi` | Gestaltet Dart-Symbole, Trefferfeedback und die animierte Wurfsumme in einer gemeinsamen Kachel. |
 | [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus. |
+| [Vault Cracker (Lokal)](#vault-cracker-lokal) | Funktion | `alle Modi` | Vault Cracker mit lokalen Spielern, Bots, Battle und Collab. |
 
 ## Empfohlene Standards
 
@@ -510,7 +511,33 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 - Wann sinnvoll? Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
+
+<a id="vault-cracker-lokal"></a>
+
+### Vault Cracker (Lokal)
+
+- Gilt für: `alle Modi`
+- Was macht es sichtbar? Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.
+- Wann sinnvoll? Wenn du auf dem Dartboard oder in der Simulation gemeinsam oder im Wettkampf Zielcodes knacken möchtest.
+
+[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#vault-cracker-lokal)
 <!-- xconfig-generated:end -->
+
+## Vault Cracker: Fünf Codes, fünf Minuten
+
+Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Die lokale Partie braucht kein natives Cloud-Match.
+
+![Vault Cracker – lokaler Tresor](docs/screenshots/vault-cracker.png)
+
+- **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung.
+- 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat.
+- Fünf sichtbare Schlösser, großer Restcode, Timer und beständige Abzieh-Aufforderung. Eigene kurze Effekte und originaler „Code Red“-Soundtrack mit unabhängig einstellbarer Lautstärke.
+- Für das echte Board wird eine private LAN-IPv4-Adresse eingegeben; falls nötig in Tampermonkey ausschließlich diese Adresse für XHR freigeben. Native Lobby oder Match vor Spielbeginn verlassen.
+- Ein realer Mensch-Bot-Durchlauf mit tatsächlichen Würfen, Takeout und bestätigter Bot-Übergabe ist geprüft. Die vollständigen Partien und Fehlerpfade wurden synthetisch im Testbrowser geprüft; eine vollständige physische Partie bleibt Praxisprüfung.
+
+[Spielanleitung und lokale Board-Anbindung](docs/party-games/games/vault-cracker.md) · [Code Red: Medienlizenz und vollständige Quelle](docs/party-games/music/code-red/README.md).
+
+**Lizenz:** Der Programmcode bleibt [MIT](LICENSE). Der separate Code-Red-Soundtrack (Ogg und eingebettete Audiodaten) wird unter GPL-2.0-only mit [vollständigem entsprechenden Quellarchiv](docs/party-games/music/code-red/Code-Red-Complete-Source.zip) angeboten. Das SoundFont-Instrument ist nicht im Userscript enthalten.
 
 ## Cannon Clash: Spielerauswahl und Animationen
 
@@ -586,6 +613,7 @@ Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und
 - [Änderungen / Changelog](CHANGELOG.md)
 - [Feature-Übersicht](docs/FEATURES.md)
 - [Cannon Clash: lokale Spieler, Bots und Board-Modus](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration)
+- [Vault Cracker: Spielanleitung und Board-Modus](docs/party-games/games/vault-cracker.md)
 - [Party-Spiele und gemeinsame Schnittstellen](docs/party-games/README.md)
 
 ### Für Entwicklung und Maintenance

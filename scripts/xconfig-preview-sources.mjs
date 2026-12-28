@@ -24,6 +24,7 @@ export const XCONFIG_PREVIEW_SOURCE_FILES = Object.freeze({
   "single-bull-hit-sound": "animation-single-bull-sound.png",
   "turn-score-counter": "animation-turn-points-count.png",
   "cannon-clash": "cannon-clash.png",
+  "vault-cracker": "vault-cracker.png",
 });
 
 export const XCONFIG_PREVIEW_SOURCE_START_SECONDS = Object.freeze({});

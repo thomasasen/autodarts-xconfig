@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export const USERSCRIPT_ASSET_LOADERS = Object.freeze({
   ".png": "dataurl",
   ".jpg": "dataurl",
@@ -59,4 +61,12 @@ export function buildUserscriptHeader(packageVersion) {
 // @updateURL    ${USERSCRIPT_UPDATE_URL}
 // ==/UserScript==
 `;
+}
+
+// Keep update metadata byte-compatible while attaching the separate media
+// notice to every full runtime payload (never to the lightweight meta file).
+export function buildUserscriptBanner(version) {
+  const sourceBase = `https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/docs/party-games/music/code-red`;
+  const license = readFileSync(new URL("../docs/party-games/music/code-red/CODE-RED-GPL-2.txt", import.meta.url), "utf8").replaceAll("\r\n", "\n");
+  return `${buildUserscriptHeader(version)}// MIT applies to project code. Separate Code Red soundtrack / embedded audio data: GPL-2.0-only (TimGM6mb samples: Tim Brechbill / David Bolton).\n// Separate media source and notices: ${sourceBase}/README.md\n// Complete corresponding source: ${sourceBase}/Code-Red-Complete-Source.zip\n/* Separate Code Red media license (not the MIT program code):\n${license}\n*/\n`;
 }

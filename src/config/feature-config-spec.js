@@ -445,6 +445,7 @@ const DEFAULT_FEATURE_CONFIGS = Object.freeze({
   "themes.globalPresets": { enabled: false, includeSurround: false, includeGlow: false },
   turnDartDisplay: DEFAULT_TURN_DART_DISPLAY_CONFIG,
   cannonClash: { enabled: false, debug: false },
+  vaultCracker: { enabled: false, debug: false },
 });
 
 const RECOMMENDED_FEATURE_CONFIGS = Object.freeze({
@@ -854,6 +855,9 @@ const FEATURE_NORMALIZERS = Object.freeze({
     };
   },
   cannonClash(rawConfig = {}) {
+    return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
+  },
+  vaultCracker(rawConfig = {}) {
     return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
   },
 });

@@ -12,6 +12,22 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.11.0] - 2026-12-28
+
+### Added
+
+- Nutzerwirkung: Vault Cracker (Lokal) erhält eine eigene Tresor-Menükachel, einen großen orangefarbenen Zielcode, fünf Schlösser, Restzeit und eine animierte Tresoröffnung. Ein bis acht Menschen und Bots können in Battle oder Collab spielen; drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation sind verfügbar.
+  Technik: Eigenständiger, standardmäßig deaktivierter Reducer mit legalen Dartwerten, exakt erreichbaren Codes, Zeit- und Gleichstandsregeln; responsive SVG- und DOM-Darstellung, dauerhafte Abzieh-Aufforderung, reduzierte Bewegung und saubere Spiel-/UI-Lebenszyklen.
+- Nutzerwirkung: Echte Darts können über den lokalen Board Manager gewertet werden, Bots spielen eigenständig; die native Autodarts-Kachel bleibt unverändert. Technische Ausfälle pausieren bzw. stoppen sicher, statt Würfe zu erfinden.
+  Technik: Wiederverwendbarer schreibgeschützter Board-Adapter, exakte Snapshot-/Takeout-Zuordnung, Bot-Übergabe nur nach bestätigtem leerem Board, strikte private IPv4 und Native-Route-Isolation. Ein realer gemischter Mensch-Bot-Durchlauf (12, 5, 0 Punkte, bestätigter Takeout, Bot Stufe 5 mit 8, 0, 0, erneute Übergabe) wurde verifiziert; vollständige Partien und Fehlerwege sind mit synthetischen Testdaten geprüft.
+- Nutzerwirkung: Eigene kurze Treffer-/Schloss-/Alarm-/Siegesgeräusche und der separat einstellbare Original-Soundtrack „Code Red“ begleiten Vault Cracker; Musik ist ohne Internetabruf verfügbar.
+  Technik: Getrennte lokale WebAudio-Einstellungen, abgesicherte Start-/Pause-/Stop-Lebenszyklen und byte-identisch eingebettete Ogg-Datei; das separat lizenzierte Medium steht unter GPL-2.0-only mit vollständiger entsprechender Quelle und Lizenz-/Herkunftshinweisen. Der Programmcode bleibt MIT.
+
+### Documentation
+
+- Nutzerwirkung: Die README und Partyspiel-Referenz erklären Aktivierung, lokales Board, Modi, Audio und die Grenzen der Live-Abnahme.
+  Technik: Aktuelle Feature-Referenz, Board-Vertrag und überprüfbare, vom Programmcode abgegrenzte Medienquellen; keine private Netzwerkadresse oder personenbezogenen Testdaten veröffentlicht.
+
 ## [3.10.4] - 2026-12-28
 
 ### Changed
@@ -2595,6 +2611,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.11.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.4...v3.11.0
 [3.10.4]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.3...v3.10.4
 [3.10.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.2...v3.10.3
 [3.10.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.1...v3.10.2

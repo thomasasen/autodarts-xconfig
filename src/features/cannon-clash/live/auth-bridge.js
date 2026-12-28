@@ -179,9 +179,13 @@ export function buildAuthBridgeScriptText() {
   return `(() => {\n${xcCcAuthBridge.toString()}\nxcCcAuthBridge();\n})();\n`;
 }
 
-// Injects the bridge into the page and forwards captures to onCapture.
-// Returns an unsubscribe function that also unwraps fetch/XHR in the
-// page. No-op when there is no usable DOM or the signal already aborted.
+// A single page-context bridge serves every local party-game subscriber.
+// Tokens remain exclusively in subscriber memory; no cross-page cache.
+const activeBridges = new WeakMap();
+
+// Injects the bridge once per page window and forwards captures to onCapture.
+// Only the last unsubscribe unwraps fetch/XHR. No-op when the DOM is unavailable
+// or the signal already aborted.
 export function installAuthBridge({ documentRef, windowRef, signal, onCapture } = {}) {
   if (signal?.aborted) {
     return () => {};
@@ -196,14 +200,20 @@ export function installAuthBridge({ documentRef, windowRef, signal, onCapture } 
     }
   };
   windowRef.addEventListener?.(AUTH_BRIDGE_EVENT, handler);
-  let script = null;
-  try {
-    script = documentRef.createElement("script");
-    script.textContent = buildAuthBridgeScriptText();
-    script.setAttribute?.("data-xc-cc-auth-bridge", "true");
-    documentRef.body.appendChild(script);
-  } catch {
-    script = null;
+  let bridge = activeBridges.get(windowRef);
+  if (!bridge) {
+    bridge = { count: 0, script: null };
+    activeBridges.set(windowRef, bridge);
+  }
+  bridge.count += 1;
+  if (!bridge.script) {
+    try {
+      const script = documentRef.createElement("script");
+      script.textContent = buildAuthBridgeScriptText();
+      script.setAttribute?.("data-xc-cc-auth-bridge", "true");
+      documentRef.body.appendChild(script);
+      bridge.script = script;
+    } catch { /* a later subscriber can retry injection */ }
   }
   let unsubscribed = false;
   const onAbort = () => unsubscribe();
@@ -215,6 +225,9 @@ export function installAuthBridge({ documentRef, windowRef, signal, onCapture } 
     unsubscribed = true;
     signal?.removeEventListener?.("abort", onAbort);
     windowRef.removeEventListener?.(AUTH_BRIDGE_EVENT, handler);
+    bridge.count -= 1;
+    if (bridge.count !== 0) return;
+    activeBridges.delete(windowRef);
     try {
       if (typeof windowRef.CustomEvent === "function") {
         windowRef.dispatchEvent?.(new windowRef.CustomEvent(AUTH_BRIDGE_TEARDOWN_EVENT));
@@ -222,9 +235,7 @@ export function installAuthBridge({ documentRef, windowRef, signal, onCapture } 
         windowRef.dispatchEvent?.({ type: AUTH_BRIDGE_TEARDOWN_EVENT });
       }
     } catch { /* ignore */ }
-    if (script && script.remove) {
-      try { script.remove(); } catch { /* ignore */ }
-    }
+    try { bridge.script?.remove?.(); } catch { /* ignore */ }
   }
   return unsubscribe;
 }

@@ -44,12 +44,12 @@ const dialogs = [
   ["xconfig-settings-dartboard-design", "bot-board-style"],
 ];
 const expectedCardCounts = Object.freeze({
-  total: 20,
+  total: 21,
   design: 4,
   allModes: 8,
   x01: 5,
   cricketTactics: 2,
-  partyGames: 1,
+  partyGames: 2,
 });
 
 // Capture each scrollable dialog up to the next complete setting block.

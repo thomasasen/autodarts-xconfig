@@ -25,6 +25,7 @@ import { mountThemeGlobalTypography } from "./themes/global-typography/index.js"
 import { mountThemeGameLayout } from "./themes/game-layout/index.js";
 import { mountTurnDartDisplay } from "./turn-dart-display/index.js";
 import { mountCannonClash } from "./cannon-clash/index.js";
+import { mountVaultCracker } from "./vault-cracker/index.js";
 import { normalizeFeatureIdentity, normalizeFeatureKey } from "./feature-metadata.js";
 import {
   featureCatalog,
@@ -169,6 +170,7 @@ const featureInitializers = Object.freeze({
   "bot-board-style": mountBotBoardStyle,
   "turn-dart-display": mountTurnDartDisplay,
   "cannon-clash": mountCannonClash,
+  "vault-cracker": mountVaultCracker,
 });
 
 const featureActions = Object.freeze({

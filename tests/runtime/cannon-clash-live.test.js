@@ -486,3 +486,44 @@ test("live adapter retains a stable synthetic visit ID, and animates a new dart 
   assert.equal(renders.filter((view) => view.explosion).length, 1);
   adapter.stop();
 });
+
+test("auth bridge subscribers share one page hook and only last unsubscribe tears it down", () => {
+  const documentRef = new FakeDocument();
+  const windowRef = createFakeWindow();
+  const first = [], second = [], teardown = [];
+  const controller = new AbortController();
+  windowRef.addEventListener(AUTH_BRIDGE_TEARDOWN_EVENT, () => teardown.push(true));
+  const a = installAuthBridge({ documentRef, windowRef, signal: controller.signal, onCapture: detail => first.push(detail) });
+  const b = installAuthBridge({ documentRef, windowRef, onCapture: detail => second.push(detail) });
+  assert.equal(documentRef.body.children.filter(node => node.tagName === "SCRIPT").length, 1);
+  windowRef.dispatchEvent({ type: AUTH_BRIDGE_EVENT, detail: { token: "mock-one" } });
+  controller.abort(); a();
+  assert.equal(teardown.length, 0);
+  assert.equal(documentRef.body.children.filter(node => node.tagName === "SCRIPT").length, 1);
+  windowRef.dispatchEvent({ type: AUTH_BRIDGE_EVENT, detail: { token: "mock-two" } });
+  assert.deepEqual(first, [{ token: "mock-one" }]);
+  assert.deepEqual(second, [{ token: "mock-one" }, { token: "mock-two" }]);
+  b(); b();
+  assert.equal(teardown.length, 1);
+  assert.equal(documentRef.body.children.filter(node => node.tagName === "SCRIPT").length, 0);
+  const c = installAuthBridge({ documentRef, windowRef });
+  assert.equal(documentRef.body.children.filter(node => node.tagName === "SCRIPT").length, 1);
+  c();
+  assert.equal(teardown.length, 2);
+});
+
+test("auth bridge lifecycle is independent across page windows", () => {
+  const docA = new FakeDocument(), docB = new FakeDocument();
+  const winA = createFakeWindow(), winB = createFakeWindow();
+  const teardownA = [], teardownB = [];
+  winA.addEventListener(AUTH_BRIDGE_TEARDOWN_EVENT, () => teardownA.push(true));
+  winB.addEventListener(AUTH_BRIDGE_TEARDOWN_EVENT, () => teardownB.push(true));
+  const a = installAuthBridge({ documentRef: docA, windowRef: winA });
+  const b = installAuthBridge({ documentRef: docB, windowRef: winB });
+  a();
+  assert.equal(teardownA.length, 1);
+  assert.equal(teardownB.length, 0);
+  assert.ok(docB.body.children.some(node => node.tagName === "SCRIPT"));
+  b();
+  assert.equal(teardownB.length, 1);
+});

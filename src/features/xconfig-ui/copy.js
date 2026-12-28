@@ -1186,6 +1186,13 @@ export const xconfigFeatureCopy = deepFreeze({
     usefulWhen: "Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.",
     fields: { debug: DEBUG_FIELD },
   }),
+  "vault-cracker": featureCopy({
+    cardDescription: "Vault Cracker mit lokalen Spielern, Bots, Battle und Collab.",
+    visibleDescription: "Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.",
+    visualDescription: "Rechteckiger Tresor mit großem orangefarbenem Zielcode, fünf Schlossanzeigen, Restzeit und Spielstand.",
+    usefulWhen: "Wenn du auf dem Dartboard oder in der Simulation gemeinsam oder im Wettkampf Zielcodes knacken möchtest.",
+    fields: { debug: DEBUG_FIELD },
+  }),
 });
 
 const THEME_BACKGROUND_DISPLAY_OPTION_COPY = deepFreeze({

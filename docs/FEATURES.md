@@ -1,9 +1,9 @@
 <!-- xconfig-generated:start -->
 # Feature-Übersicht
 
-`autodarts-xconfig` bündelt `20` Module in einem Userscript:
+`autodarts-xconfig` bündelt `21` Module in einem Userscript:
 
-- `16` Anzeigen und Komfortfunktionen
+- `17` Anzeigen und Komfortfunktionen
 - `4` Designmodule
 
 Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln stehen gemeinsam auf einer Seite in den Bereichen **Design**, **Alle Modi**, **X01**, **Cricket / Tactics** und **Party-Spiele**. Die schnelle Benutzer-Einführung findest du in der [README](../README.md).
@@ -20,7 +20,7 @@ Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln 
 
 ## Hinweise zur Konfiguration
 
-- Insgesamt `20` Module: `16` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `21` Module: `17` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -1149,6 +1149,16 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - Kurz: Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und standardmäßig am echten lokalen Board spielen; die simulierte Demo ist separat.
 - Grafisch: Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Der experimentelle Board-Modus liest reale Darttreffer; die Demo verwendet manuelle Werte.
 - Wann sinnvoll? Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.
+- `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
+
+<a id="vault-cracker-lokal"></a>
+
+### Vault Cracker (Lokal)
+
+- Gilt für: `alle Modi`
+- Kurz: Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.
+- Grafisch: Rechteckiger Tresor mit großem orangefarbenem Zielcode, fünf Schlossanzeigen, Restzeit und Spielstand.
+- Wann sinnvoll? Wenn du auf dem Dartboard oder in der Simulation gemeinsam oder im Wettkampf Zielcodes knacken möchtest.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 <!-- xconfig-generated:end -->
 ## Weitere Hinweise zur Konfiguration

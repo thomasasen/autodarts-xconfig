@@ -834,6 +834,12 @@ export const xconfigDescriptors = Object.freeze([
     description: "Zeigt eine spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
     fields: [],
   }),
+  animationDescriptorEntry({
+    featureKey: "vault-cracker",
+    readmeAnchor: "vault-cracker-lokal",
+    description: "Fünf Zielcodes in fünf Minuten knacken: lokales Spiel mit Battle, Collab und Bots.",
+    fields: [],
+  }),
 ]);
 
 export const xconfigDescriptorOrder = buildFeatureIndex(

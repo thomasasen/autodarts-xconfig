@@ -1780,7 +1780,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
     "cricket-layout",
     "cricket-target-highlighter",
   ]);
-  assert.deepEqual(readSectionCards("party-games"), ["cannon-clash"]);
+  assert.deepEqual(readSectionCards("party-games"), ["cannon-clash", "vault-cracker"]);
 
   const allCardFeatureKeys = documentRef.querySelectorAll(".ad-xconfig-card")
     .map((cardNode) => String(cardNode.getAttribute("data-feature-key") || ""));
@@ -1788,7 +1788,7 @@ test("xConfig shell renders each visible card once in ordered domain sections", 
   assert.equal(new Set(allCardFeatureKeys).size, xconfigDescriptors.length - PRESENTATION_GROUPS.reduce((count, group) => count + group.members.length - 1, 0));
   assert.deepEqual(
     sectionNodes.map((sectionNode) => sectionNode.querySelector(".ad-xconfig-section-count")?.textContent),
-    ["4 Kacheln", "8 Kacheln", "5 Kacheln", "2 Kacheln", "1 Kachel"]
+    ["4 Kacheln", "8 Kacheln", "5 Kacheln", "2 Kacheln", "2 Kacheln"]
   );
 
   runtime.stop();

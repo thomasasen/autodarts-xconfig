@@ -17,6 +17,10 @@ Spiele nachgebaut oder eigene Varianten entworfen werden können.
 
 Ab xConfig 3.10.0 stehen eine lokale Auswahl für 2–8 Teilnehmer, 11 Bot-Stufen (20–120 PPR), zwei Bot-Geschwindigkeiten und ein experimenteller, rein lesender Board-Modus bereit. Der Import aus einer eigenen nativen Lobby ist ebenfalls experimentell; das aktuelle Live-Antwortschema und die Browser-/Board-Integration sind noch nicht vollständig bestätigt. Details: [Cannon Clash](games/cannon-clash.md), [Board-API](../AUTODARTS-BOARD-API.md), [Spielerauswahl](../AUTODARTS-PLAYER-API.md), [Bot-Konzept](../AUTODARTS-BOT-CONCEPT.md).
 
+## Eigener lokaler Vault-Cracker-Modus
+
+Ab xConfig 3.11.0 bietet die separate lokale Kachel 1–8 Menschen und Bots, Battle/Collab, drei Schwierigkeitsstufen sowie elf Bot-Stufen. Echtes Board ist der Standard, Simulation bleibt separat; keine native Cloud-Partie wird gestartet. Ein echter gemischter Aufnahme-/Übergabedurchlauf (Mensch, bestätigtes Abziehen, Bot, bestätigtes leeres Board) ist verifiziert, vollständige physische Partien bleiben Praxisprüfung. [Spielanleitung](games/vault-cracker.md). Der separate Code-Red-Soundtrack ist unter GPL-2.0-only mit [vollständiger entsprechender Quelle](music/code-red/README.md) veröffentlicht; der Programmcode bleibt MIT.
+
 ## Inhalt
 
 | Spiel | Typ | Spieler | Version | Doku |
