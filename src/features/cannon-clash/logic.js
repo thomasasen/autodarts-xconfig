@@ -283,6 +283,52 @@ export function createAnimationQueue({
   };
 }
 
+// Only animate newly observed darts within the same visit and match. Never
+// replay historical darts on attach, guess through a correction, or project
+// unobserved damage when the authoritative snapshots disagree.
+function liveDartDelta(previous, next) {
+  const before = previous?.currentVisit;
+  const after = next?.currentVisit;
+  if (!before || !after || previous.gameId !== next.gameId ||
+      before.visitId !== after.visitId || before.playerId !== after.playerId ||
+      before.team !== after.team || previous.visitSequence !== next.visitSequence ||
+      previous.phase === "finished" || !["blue", "red"].includes(after.team) ||
+      after.darts.length <= before.darts.length ||
+      !before.darts.every((score, index) => score === after.darts[index])) {
+    return null;
+  }
+  const opponent = after.team === "blue" ? "red" : "blue";
+  const oldXp = previous.teams[opponent].xp;
+  const added = after.darts.slice(before.darts.length);
+  if (!added.every(cannonClashRules.isAttainableDartScore) ||
+      previous.teams[after.team].xp !== next.teams[after.team].xp ||
+      previous.teams.blue.maxXp !== next.teams.blue.maxXp ||
+      previous.teams.red.maxXp !== next.teams.red.maxXp ||
+      Math.max(0, oldXp - added.reduce((sum, score) => sum + score, 0)) !== next.teams[opponent].xp) {
+    return null;
+  }
+  let xp = oldXp;
+  const flights = [];
+  added.forEach((score, offset) => {
+    const dartIndex = before.darts.length + offset + 1;
+    const appliedDamage = Math.min(xp, score);
+    xp -= appliedDamage;
+    const flight = flightForEvent({ type: "dartFired", visitId: after.visitId,
+      dartIndex, playerId: after.playerId, team: after.team, score });
+    if (flight) {
+      const darts = after.darts.slice(0, dartIndex);
+      const resultState = {
+        ...next, phase: "visit", winner: null,
+        teams: { ...next.teams, [opponent]: { ...next.teams[opponent], xp } },
+        currentVisit: { ...after, darts, visitTotal: darts.reduce((sum, value) => sum + value, 0) },
+      };
+      flights.push({ ...flight, appliedDamage, resultState });
+    }
+  });
+  if (flights.length) flights.at(-1).resultState = next;
+  return { flights };
+}
+
 export function createCannonClashController({
   requestFrame,
   cancelFrame,
@@ -291,6 +337,7 @@ export function createCannonClashController({
   domain = cannonClashRules,
 } = {}) {
   let state = null;
+  let lastLiveState = null;
   // Previous states before each dart throw / correction, so "Rückgängig"
   // can delete the last dart (including a 3rd dart that ended the visit).
   let undoStack = [];
@@ -304,11 +351,11 @@ export function createCannonClashController({
     cancelFrame,
     reducedMotion: isReduced,
     onFlightStart: (flight, progress) => {
-      onRender({ state, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
     },
     onFlightComplete: (flight) => {
       landedState = flight.resultState;
-      onRender({ state, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
+      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
     },
   });
 
@@ -318,6 +365,7 @@ export function createCannonClashController({
   }
 
   function dispatch(result, extra = {}) {
+    lastLiveState = null;
     const flight = flightForEvent(result.events.find((event) => event.type === "dartFired"));
     if (!flight && result.state !== state) {
       // A correction, miss or turn change supersedes outstanding visuals.
@@ -340,6 +388,7 @@ export function createCannonClashController({
   }
 
   function startDemo() {
+    lastLiveState = null;
     const result = domain.createInitialState({
       players: DEMO_PLAYERS.map((player) => ({ id: player.id, name: player.name })),
       teams: createAlternatingDemoTeams(DEMO_PLAYERS),
@@ -353,6 +402,7 @@ export function createCannonClashController({
   }
 
   function startMatch(players, teams, xpPerPlayer = 180) {
+    lastLiveState = null;
     const result = domain.createInitialState({ players, teams, config: { xpPerPlayer } });
     queue.cancelAll();
     undoStack = [];
@@ -464,18 +514,28 @@ export function createCannonClashController({
     return dispatch(started, { announcement: `Nächster Spieler: ${nextPlayer?.name ?? "Spieler"}` });
   }
 
-  // Live mode: replace the state with a domain-shaped snapshot from the
-  // Autodarts API. Read-only: no events are enqueued and the undo stack
-  // is cleared, so demo actions (darts, Next, Rückgängig) cannot mutate
-  // a real match.
+  // The API is read-only. Only confirmed snapshot deltas trigger visuals;
+  // no game-rules mutations or undo history are generated by live playback.
   function setLiveState(liveState, extra = {}) {
     if (!liveState) {
       return { state, events: [] };
     }
-    queue.cancelAll();
+    const previous = lastLiveState;
     undoStack = [];
+    if (previous && JSON.stringify(previous) === JSON.stringify(liveState)) {
+      return { state, events: [] };
+    }
+    const delta = liveDartDelta(previous, liveState);
+    if (!delta) {
+      queue.cancelAll();
+      landedState = liveState;
+    } else if (!queue.pendingCount) {
+      landedState = previous;
+    }
     state = liveState;
-    render({ live: true, ...extra });
+    lastLiveState = liveState;
+    delta?.flights.forEach((flight) => queue.enqueue(flight));
+    render({ live: true, liveSnapshot: true, liveDartAdded: Boolean(delta), ...extra });
     return { state, events: [] };
   }
 

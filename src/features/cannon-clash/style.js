@@ -145,6 +145,7 @@ export function buildStyleText() {
   align-items:center;
   justify-content:center;
   gap:14px;
+  overflow-y:auto;
   padding:24px;
   background:rgba(2,6,23,.55);
   text-align:center;
@@ -161,7 +162,7 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-lobby-team--red{border-color:#fb923c;color:#fdba74}
 .${ROOT_CLASS} .xc-cc-lobby-team h3{margin:0 0 10px;font-size:18px;letter-spacing:.1em}
 .${ROOT_CLASS} .xc-cc-lobby-team ul{margin:0;padding:0;list-style:none}
-.${ROOT_CLASS} .xc-cc-lobby-team li{display:flex;align-items:center;gap:10px;margin:6px 0;color:#f8fafc;font-weight:700;text-align:left}
+.${ROOT_CLASS} .xc-cc-lobby-team li{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 0;color:#f8fafc;font-weight:700;text-align:left}
 .${ROOT_CLASS} .xc-cc-lobby-avatar{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.14);font-size:13px;font-weight:800}
 .${ROOT_CLASS} .xc-cc-lobby-name{padding:4px 8px;background:transparent;border-color:transparent;box-shadow:none;color:#f8fafc;text-align:left}
 .${ROOT_CLASS} .xc-cc-lobby-name:hover:not(:disabled){filter:brightness(1.15);transform:none}
@@ -172,6 +173,10 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-lobby-xp-label{font-size:14px;font-weight:800}
 .${ROOT_CLASS} .xc-cc-lobby-xp-button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS} .xc-cc-lobby-xp-input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center;font-variant-numeric:tabular-nums}
+.${ROOT_CLASS} .xc-cc-lobby-input{width:160px;max-width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center}
+.${ROOT_CLASS} .xc-cc-lobby-select{max-width:100%;padding:5px;border:1px solid #64748b;border-radius:6px;color:#f8fafc;background:#0f172a;font:inherit}
+.${ROOT_CLASS} .xc-cc-bot-label{font-size:11px;color:#fde68a}
+.${ROOT_CLASS} .xc-cc-lobby-import{max-width:100%;max-height:30vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .${ROOT_CLASS} .xc-cc-lobby-note{margin:0;font-size:12px;color:#fde68a}
 @media (max-width:1100px){
   .${ROOT_CLASS} .xc-cc-hud-slots{gap:5px}
@@ -282,6 +287,9 @@ export function buildStyleText() {
 @keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
 @keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
 .${ROOT_CLASS}.xc-cc-hidden{display:none!important}
+.xc-cc-live-launch{position:fixed;bottom:1rem;left:1rem;z-index:9998;padding:.7rem 1rem;border:1px solid #38bdf8;border-radius:.5rem;background:#0f172a;color:#f8fafc;cursor:pointer;font:inherit}
+.xc-cc-native-launch{left:auto;right:1rem}
+.xc-cc-live-launch--hidden{display:none!important}
 .xc-cc-demo-tile{position:relative;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:16/9;background:#0f172a;cursor:pointer;font:inherit;text-align:left}
 .xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
 .xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}

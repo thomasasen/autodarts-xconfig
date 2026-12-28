@@ -10,6 +10,9 @@ import { STYLE_ID, buildStyleText } from "./style.js";
 import { installAuthBridge } from "./live/auth-bridge.js";
 import { createCannonClashApiClient } from "./live/api-client.js";
 import { createCannonClashLiveAdapter } from "./live/live-adapter.js";
+import { boardEndpoint, createBoardAdapter } from "./live/board-adapter.js";
+import { BOT_PROFILES, createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
+import { balancedTeams, currentNativeLobbyId, localPlayer, nativeLobbyCandidates, shuffleRoster } from "../../shared/party-games/player-roster.js";
 
 const DEMO_INFO_TEXT = "Cannon Clash · Demo – kein Live-Spiel · Klick auf einen freien Dart-Slot wirft einen simulierten Dartwert";
 const LIVE_INFO_TEXT = "Cannon Clash · Live – Stand aus dem echten Autodarts-Match (nur Anzeige)";
@@ -99,12 +102,19 @@ export function initializeCannonClash(context = {}) {
   documentRef.body.appendChild(overlay.root);
   const showDemo = () => {
     overlay.root.classList.remove("xc-cc-hidden");
+    liveLaunchButton.classList.add("xc-cc-live-launch--hidden");
     // In live mode the lobby is meaningless; only reveal the overlay.
-    if (!liveMode) {
+    if (!liveMode && !boardMode) {
       showLobby();
     }
   };
-  const hideDemo = () => overlay.root.classList.add("xc-cc-hidden");
+  const hideDemo = () => {
+    overlay.root.classList.add("xc-cc-hidden");
+    liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
+  };
+  const liveLaunchButton = createButton(documentRef, "Cannon Clash · Live-Ansicht", showDemo,
+    "xc-cc-live-launch xc-cc-live-launch--hidden", signal);
+  documentRef.body.appendChild(liveLaunchButton);
 
   const motionQuery = typeof windowRef?.matchMedia === "function"
     ? windowRef.matchMedia("(prefers-reduced-motion: reduce)")
@@ -137,13 +147,19 @@ export function initializeCannonClash(context = {}) {
   // True while a real Autodarts match is being mirrored read-only; demo
   // actions (slot darts, Next, Rückgängig) are disabled in that case.
   let liveMode = false;
+  let boardMode = false;
+  let boardAdapter = null;
+  let boardNotice = "";
+  let boardFailed = false;
+  let boardAwaitClear = false;
+  let botVisit = null;
   // Darts of a completed visit, kept on display until "Next" simulates
   // pulling the darts out of the board (the real take-out wait).
   let pendingResultDarts = null;
   const slotButtons = [];
   for (let index = 0; index < 3; index += 1) {
     const slot = createButton(documentRef, "—", () => {
-      if (liveMode) {
+      if (liveMode || boardMode || botVisit) {
         return;
       }
       const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -169,6 +185,13 @@ export function initializeCannonClash(context = {}) {
     if (visit && !result.state?.currentVisit) {
       // The domain closes the visit on a win too, including a corrected dart.
       pendingResultDarts = [...(correcting ? visit.darts.slice(0, -1) : visit.darts), score];
+    }
+    if (result.state?.phase === "finished") {
+      stopBotTurn();
+      if (boardMode) {
+        boardAdapter?.stop();
+        setBoardNotice("Board (experimentell) · Partie beendet.");
+      }
     }
     updateHud(true);
   }
@@ -219,22 +242,25 @@ export function initializeCannonClash(context = {}) {
   // and returns to the pre-battle lobby. Dart correction happens by
   // clicking the last dart slot; there is no Reset button.
   const startVisitButton = createButton(documentRef, "Next", () => {
-    if (liveMode) {
+    if (liveMode || boardMode || botVisit) {
       return;
     }
     pendingResultDarts = null;
     controller.nextTurn();
+    syncBotTurn();
     updateHud();
   }, "xc-cc-primary", signal);
   const undoButton = createButton(documentRef, "Rückgängig", () => {
-    if (liveMode) {
+    if (liveMode || boardMode || botVisit) {
       return;
     }
     pendingResultDarts = null;
+    botCoordinator.stop();
     controller.undo();
+    syncBotTurn();
     updateHud();
   }, "", signal);
-  const endBattleButton = createButton(documentRef, "Beenden", showEndConfirm, "", signal);
+  const endBattleButton = createButton(documentRef, "Beenden", () => liveMode ? hideDemo() : showEndConfirm(), "", signal);
   [startVisitButton, undoButton, endBattleButton].forEach((button) => actions.appendChild(button));
   hud.appendChild(actions);
 
@@ -257,6 +283,9 @@ export function initializeCannonClash(context = {}) {
       hideDemo();
       return;
     }
+    stopBotTurn();
+    stopBoard();
+    liveAdapter.start();
     pendingResultDarts = null;
     controller.startMatch(
       lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
@@ -266,7 +295,7 @@ export function initializeCannonClash(context = {}) {
     showLobby();
     updateHud();
   }, "xc-cc-primary", signal);
-  const endConfirmNo = createButton(documentRef, "Abbrechen", hideEndConfirm, "", signal);
+  const endConfirmNo = createButton(documentRef, "Abbrechen", () => { hideEndConfirm(); botCoordinator.sync(); }, "", signal);
   endConfirmActions.appendChild(endConfirmYes);
   endConfirmActions.appendChild(endConfirmNo);
   endConfirmCard.appendChild(endConfirmActions);
@@ -274,6 +303,7 @@ export function initializeCannonClash(context = {}) {
   overlay.root.appendChild(endConfirm);
 
   function showEndConfirm() {
+    botCoordinator.stop();
     endConfirm.classList.remove("xc-cc-confirm--hidden");
   }
 
@@ -451,7 +481,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function applyCorrection(score) {
-    if (liveMode) {
+    if (liveMode || boardMode || botVisit) {
       closeCorrection();
       return;
     }
@@ -513,7 +543,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function openCorrection(index) {
-    if (liveMode) {
+    if (liveMode || boardMode || botVisit) {
       return;
     }
     const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -551,8 +581,10 @@ export function initializeCannonClash(context = {}) {
   lobby.appendChild(createElement(documentRef, "h2", "xc-cc-lobby-title", "CANNON CLASH"));
   lobby.appendChild(createElement(documentRef, "p", "xc-cc-lobby-subtitle", "TWO CASTLES · THREE DARTS · ONE BATTLE"));
 
-  // Always exactly two players: one per castle, no teams, no shuffle.
-  const lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => ({ id: player.id, name: player.name }));
+  // Two default players; local games support two to eight participants.
+  let localSequence = 0;
+  let lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => localPlayer(player.id, player.name));
+  const nextId = () => `local-${++localSequence}`;
 
   const teamsRow = createElement(documentRef, "div", "xc-cc-lobby-teams");
   function lobbyPlayerPanel(team, title) {
@@ -562,12 +594,101 @@ export function initializeCannonClash(context = {}) {
     panel.appendChild(list);
     return { panel, list };
   }
-  const lobbyBlue = lobbyPlayerPanel("blue", "SPIELER 1");
-  const lobbyRed = lobbyPlayerPanel("red", "SPIELER 2");
+  const lobbyBlue = lobbyPlayerPanel("blue", "TEAM BLAU");
+  const lobbyRed = lobbyPlayerPanel("red", "TEAM ROT");
   teamsRow.appendChild(lobbyBlue.panel);
   teamsRow.appendChild(createElement(documentRef, "div", "xc-cc-lobby-vs", "VS"));
   teamsRow.appendChild(lobbyRed.panel);
   lobby.appendChild(teamsRow);
+  function selectControl(label, items, selected) {
+    const node = createElement(documentRef, "select", "xc-cc-lobby-select");
+    node.setAttribute("aria-label", label);
+    for (const [value, text] of items) {
+      const option = createElement(documentRef, "option", "", text);
+      option.value = String(value);
+      node.appendChild(option);
+    }
+    node.value = String(selected);
+    return node;
+  }
+  const levelOptions = BOT_PROFILES.map((profile) => [profile.level, `Level ${profile.level} · ${profile.label} PPR`]);
+  const rosterActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
+  const addPlayerButton = createButton(documentRef, "Spieler hinzufügen", () => {
+    if (lobbyPlayers.length >= 8) return;
+    lobbyPlayers.push(localPlayer(nextId(), `Spieler ${lobbyPlayers.length + 1}`));
+    renderLobby();
+  }, "", signal);
+  const addBotButton = createButton(documentRef, "Bot hinzufügen", () => {
+    if (lobbyPlayers.length >= 8) return;
+    lobbyPlayers.push(localPlayer(nextId(), `Bot ${lobbyPlayers.length + 1}`, "bot"));
+    renderLobby();
+  }, "", signal);
+  const shuffleButton = createButton(documentRef, "Teams mischen", () => {
+    lobbyPlayers = shuffleRoster(lobbyPlayers);
+    renderLobby();
+  }, "", signal);
+  const nativeButton = createButton(documentRef, "Native Spieler übernehmen", previewNativeLobby, "", signal);
+  [addPlayerButton, addBotButton, shuffleButton, nativeButton].forEach((button) => rosterActions.appendChild(button));
+  lobby.appendChild(rosterActions);
+  const rosterStatus = createElement(documentRef, "p", "xc-cc-lobby-note", "");
+  rosterStatus.setAttribute("role", "status");
+  lobby.appendChild(rosterStatus);
+  const importPreview = createElement(documentRef, "div", "xc-cc-lobby-import");
+  lobby.appendChild(importPreview);
+
+  // The button is only shown inside the actual native lobby route. It opens
+  // a local preview; the standard Autodarts UI remains the selection UI.
+  const nativeLauncher = createButton(documentRef, "Cannon Clash · Native Spieler übernehmen", () => {
+    if (boardMode || liveMode || botVisit) return;
+    showDemo();
+    void previewNativeLobby();
+  }, "xc-cc-live-launch xc-cc-native-launch xc-cc-live-launch--hidden", signal);
+  documentRef.body.appendChild(nativeLauncher);
+  let nativeImportEpoch = 0;
+  async function previewNativeLobby() {
+    const id = currentNativeLobbyId(windowRef?.location);
+    if (!id) {
+      rosterStatus.textContent = "Eine private native Autodarts-Lobby öffnen, Spieler wählen und dort Cannon Clash · Native Spieler übernehmen anklicken.";
+      return;
+    }
+    const epoch = ++nativeImportEpoch;
+    importPreview.replaceChildren();
+    rosterStatus.textContent = "Lese die aktuelle native Lobby …";
+    const raw = await apiClient.fetchLobby(id);
+    if (signal?.aborted || epoch !== nativeImportEpoch || currentNativeLobbyId(windowRef?.location) !== id) return;
+    const candidates = nativeLobbyCandidates(raw);
+    if (!candidates) {
+      rosterStatus.textContent = "Native Lobby nicht lesbar oder unbekanntes Teilnehmerformat. Bitte lokal auswählen.";
+      return;
+    }
+    rosterStatus.textContent = "Import-Vorschau: Typ und lokale Anwesenheit bestätigen. Nicht ausgewählte Teilnehmer werden ausgelassen.";
+    const selections = candidates.map((candidate) => {
+      const row = createElement(documentRef, "div", "xc-cc-lobby-actions");
+      row.appendChild(createElement(documentRef, "span", "", candidate.name));
+      const kind = selectControl(`${candidate.name}: Teilnehmerart`, [["skip", "Nicht übernehmen"], ["human", "Lokal anwesend"], ["bot", "Lokaler Bot"]], "skip");
+      const level = selectControl(`${candidate.name}: Bot-Level`, levelOptions, candidate.suggestedLevel ?? 5);
+      const speed = selectControl(`${candidate.name}: Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], "realistic");
+      [kind, level, speed].forEach((control) => row.appendChild(control));
+      importPreview.appendChild(row);
+      return { candidate, kind, level, speed };
+    });
+    const accept = createButton(documentRef, "Auswahl übernehmen", () => {
+      if (currentNativeLobbyId(windowRef?.location) !== id) { rosterStatus.textContent = "Lobby hat sich geändert. Bitte neu importieren."; return; }
+      const selected = selections.filter((item) => item.kind.value !== "skip").map((item) =>
+        localPlayer(nextId(), item.candidate.name, item.kind.value, Number(item.level.value), item.speed.value, "native"));
+      if (selected.length < 2) { rosterStatus.textContent = "Mindestens zwei Teilnehmer auswählen."; return; }
+      lobbyPlayers = selected;
+      importPreview.replaceChildren();
+      rosterStatus.textContent = "Teilnehmer übernommen. Native Lobby normal verlassen (kein Spiel starten), dann Cannon Clash starten.";
+      renderLobby();
+    }, "xc-cc-primary", signal);
+    const cancel = createButton(documentRef, "Import abbrechen", () => {
+      importPreview.replaceChildren();
+      rosterStatus.textContent = "Import abgebrochen.";
+    }, "", signal);
+    importPreview.appendChild(accept);
+    importPreview.appendChild(cancel);
+  }
 
   // Starting points per player: X01-style presets (180 = the real
   // Cannon Clash value) plus a free numeric input.
@@ -619,19 +740,32 @@ export function initializeCannonClash(context = {}) {
 
   const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const startBattleButton = createButton(documentRef, "Start battle", startBattle, "xc-cc-primary", signal);
-  const lobbyEndButton = createButton(documentRef, "Main menu", hideDemo, "", signal);
+  const lobbyEndButton = createButton(documentRef, "Main menu", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
   [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
   lobby.appendChild(lobbyActions);
+  const boardPanel = createElement(documentRef, "div", "xc-cc-lobby-actions");
+  const boardInput = createElement(documentRef, "input", "xc-cc-lobby-input");
+  boardInput.type = "text";
+  boardInput.placeholder = "192.168.x.x";
+  boardInput.setAttribute("aria-label", "Private IPv4-Adresse des Board Managers");
+  const boardButton = createButton(documentRef, "Start Board (experimentell)", startBoard, "xc-cc-primary", signal);
+  boardPanel.appendChild(boardInput);
+  boardPanel.appendChild(boardButton);
+  lobby.appendChild(boardPanel);
+  const boardStatus = createElement(documentRef, "p", "xc-cc-lobby-note",
+    "Echtes Board: IP eingeben, Port 3180. Board Manager muss wurfbereit sein; Tampermonkey ggf. IP freigeben.");
+  boardStatus.setAttribute("role", "status");
+  lobby.appendChild(boardStatus);
   lobby.appendChild(createElement(
     documentRef,
     "p",
     "xc-cc-lobby-note",
-    "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2 Spieler, je eine Burg"
+    "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
   ));
   overlay.root.appendChild(lobby);
 
   function lobbyTeams() {
-    return { blue: [lobbyPlayers[0].id], red: [lobbyPlayers[1].id] };
+    return balancedTeams(lobbyPlayers);
   }
 
   function beginRename(item, player) {
@@ -671,24 +805,43 @@ export function initializeCannonClash(context = {}) {
   }
 
   function renderLobby() {
+    addPlayerButton.disabled = lobbyPlayers.length >= 8;
+    addBotButton.disabled = lobbyPlayers.length >= 8;
     const teams = lobbyTeams();
-    [[lobbyBlue, "blue"], [lobbyRed, "red"]].forEach(([target, team]) => {
+    for (const [target, team] of [[lobbyBlue, "blue"], [lobbyRed, "red"]]) {
       while (target.list.children.length) {
         target.list.removeChild(target.list.children[0]);
       }
-      teams[team].forEach((playerId) => {
+      for (const playerId of teams[team]) {
         const player = lobbyPlayers.find((entry) => entry.id === playerId);
         if (!player) {
-          return;
+          continue;
         }
         const item = documentRef.createElement("li");
         const avatar = createElement(documentRef, "span", "xc-cc-lobby-avatar", player.name.slice(0, 1));
         item.appendChild(avatar);
         const nameButton = createButton(documentRef, player.name, () => beginRename(item, player), "xc-cc-lobby-name", signal);
         item.appendChild(nameButton);
+        if (player.kind === "bot") {
+          item.appendChild(createElement(documentRef, "span", "xc-cc-bot-label", "BOT"));
+          const level = selectControl(`${player.name}: Bot-Level`, levelOptions, player.botLevel);
+          const speed = selectControl(`${player.name}: Bot-Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], player.speed);
+          level.addEventListener("change", () => { player.botLevel = Number(level.value); }, signal ? { signal } : undefined);
+          speed.addEventListener("change", () => { player.speed = speed.value; }, signal ? { signal } : undefined);
+          item.appendChild(level);
+          item.appendChild(speed);
+        }
+        const remove = createButton(documentRef, "×", () => {
+          if (lobbyPlayers.length <= 2) return;
+          lobbyPlayers = lobbyPlayers.filter((entry) => entry.id !== player.id);
+          renderLobby();
+        }, "", signal);
+        remove.setAttribute("aria-label", `${player.name} entfernen`);
+        remove.disabled = lobbyPlayers.length <= 2;
+        item.appendChild(remove);
         target.list.appendChild(item);
-      });
-    });
+      }
+    }
   }
 
   function showLobby() {
@@ -700,13 +853,163 @@ export function initializeCannonClash(context = {}) {
     lobby.classList.add("xc-cc-lobby--hidden");
   }
 
+  function getBotTurn() {
+    if (!botVisit || liveMode || boardFailed) return null;
+    const state = controller.getState();
+    if (!state || state.phase === "finished") return null;
+    const visit = state.currentVisit;
+    if (visit && visit.visitId !== botVisit.visitId) return null;
+    return { ...botVisit, kind: "bot", ended: !visit, dartIndex: visit?.darts.length ?? 3 };
+  }
+  const botCoordinator = createBotTurnCoordinator({
+    getTurn: getBotTurn,
+    isAnimating: () => controller.queue.pendingCount > 0,
+    onDart(event) { submitDart(event.score); },
+    onEnd() {
+      if (boardMode) boardAwaitClear = true;
+      botVisit = null;
+      pendingResultDarts = null;
+      controller.nextTurn();
+      syncBotTurn();
+      updateHud();
+    },
+  });
+  function stopBotTurn() {
+    botCoordinator.stop();
+    botVisit = null;
+  }
+  function syncBotTurn() {
+    const visit = controller.getState()?.currentVisit;
+    const player = lobbyPlayers.find((entry) => entry.id === visit?.playerId);
+    if (player?.kind !== "bot") {
+      stopBotTurn();
+      if (boardMode && !boardFailed) setBoardNotice(boardAwaitClear
+        ? "Board (experimentell) · Warte auf leeres Board nach Bot-Aufnahme."
+        : "Board (experimentell) · Wirf und ziehe die Darts am Board ab.");
+      return;
+    }
+    botVisit = { key: visit.visitId, playerId: player.id, visitId: visit.visitId, level: player.botLevel, speed: player.speed };
+    if (boardMode) setBoardNotice(`Board (experimentell) · ${player.name} (BOT) wirft. Bitte Board freihalten.`);
+    botCoordinator.sync();
+  }
+  function canStartLocal() {
+    if (currentNativeLobbyId(windowRef?.location)) {
+      rosterStatus.textContent = "Bitte die native Lobby zuerst ohne Spielstart verlassen.";
+      return false;
+    }
+    return true;
+  }
+
+  function stopBoard() {
+    if (!boardMode) return;
+    boardAdapter?.stop();
+    boardAdapter = null;
+    boardMode = false;
+    boardFailed = false;
+    boardAwaitClear = false;
+    boardNotice = "";
+    boardButton.disabled = false;
+    startBattleButton.disabled = false;
+    boardInput.disabled = false;
+    liveAdapter.start();
+  }
+
+  function setBoardNotice(message) {
+    boardNotice = message;
+    boardStatus.textContent = message;
+    demoInfo.textContent = message;
+  }
+
+  function startBoard() {
+    if (liveMode || boardMode || !canStartLocal()) return;
+    if (!lobbyPlayers.some((player) => player.kind === "human")) { boardStatus.textContent = "Board-Modus benötigt mindestens einen Menschen."; return; }
+    stopBotTurn();
+    boardFailed = false;
+    boardAwaitClear = false;
+    if (!boardEndpoint(boardInput.value) || typeof context.gmRequest !== "function") {
+      boardStatus.textContent = "Private IPv4-Adresse (ohne URL) und Tampermonkey erforderlich.";
+      return;
+    }
+    liveAdapter.stop();
+    boardMode = true;
+    boardButton.disabled = true;
+    startBattleButton.disabled = true;
+    boardInput.disabled = true;
+    setBoardNotice("Board (experimentell) · Warte auf leeres, wurfbereites Board …");
+    let ready = false;
+    boardAdapter = createBoardAdapter({
+      input: boardInput.value,
+      gmRequest: context.gmRequest,
+      onReady() {
+        ready = true;
+        closeCorrection();
+        pendingResultDarts = null;
+        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
+        controller.startVisit();
+        syncBotTurn();
+        hideLobby();
+        updateHud();
+      },
+      onSnapshot(snapshot) {
+        if ((botVisit || boardAwaitClear) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
+          boardFailed = true;
+          boardAdapter?.stop();
+          stopBotTurn();
+          setBoardNotice("Board gestoppt: unerwartete physische Board-Aktivität während Bot-Aufnahme oder Übergabe. Board leeren und Partie neu starten.");
+          updateHud();
+          return false;
+        }
+        if (boardAwaitClear && !botVisit) { boardAwaitClear = false; setBoardNotice("Board (experimentell) · Wirf und ziehe die Darts am Board ab."); }
+        return true;
+      },
+      onDart(score) {
+        if (botVisit || boardAwaitClear) {
+          boardFailed = true;
+          boardAdapter?.stop();
+          stopBotTurn();
+          setBoardNotice("Board gestoppt: unerwarteter physischer Dart während Bot-Aufnahme. Board leeren und Partie neu starten.");
+          updateHud();
+          return false;
+        }
+        if (!controller.getState()?.currentVisit) throw new Error("Kein aktiver Wurf");
+        submitDart(score);
+        if (controller.getState()?.phase === "finished") {
+          boardAdapter?.stop();
+          setBoardNotice("Board (experimentell) · Partie beendet.");
+          return false;
+        }
+        return true;
+      },
+      onTakeout() {
+        pendingResultDarts = null;
+        controller.nextTurn();
+        syncBotTurn();
+        updateHud();
+      },
+      onFault(message) {
+        boardFailed = true;
+        stopBotTurn();
+        setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
+        if (!ready) {
+          stopBoard();
+          boardStatus.textContent = message;
+        }
+        updateHud();
+      },
+    });
+    boardAdapter.start();
+  }
+
   function startBattle() {
-    if (liveMode) {
+    if (liveMode || boardMode || !canStartLocal()) {
       return;
     }
     pendingResultDarts = null;
+    stopBotTurn();
+    liveAdapter.stop();
     const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
     controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
+    if (lobbyPlayers.some((player) => player.kind === "bot")) { controller.startVisit(); syncBotTurn(); }
     hideLobby();
     updateHud();
   }
@@ -719,8 +1022,9 @@ export function initializeCannonClash(context = {}) {
       renderOverlay(overlay, view);
       // The live adapter reports mode changes only once, but each snapshot
       // can carry new darts and XP.
-      if (view.live && liveMode) updateHud();
-      demoInfo.textContent = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
+      if (view.liveSnapshot && liveMode) updateHud(view.liveDartAdded);
+      const modeInfo = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
+      demoInfo.textContent = boardMode ? boardNotice : modeInfo;
       live.textContent = view.announcement || liveTextFor(view);
     },
   });
@@ -757,9 +1061,16 @@ export function initializeCannonClash(context = {}) {
       const wasLive = liveMode;
       liveMode = active;
       pendingResultDarts = null;
+      endBattleButton.textContent = active ? "Originalansicht" : "Beenden";
       if (active) {
+        stopBotTurn();
+        closeCorrection();
         hideLobby();
+        if (overlay.root.classList.contains("xc-cc-hidden")) {
+          liveLaunchButton.classList.remove("xc-cc-live-launch--hidden");
+        }
       } else if (wasLive) {
+        hideDemo();
         // Back to a clean demo state, not the frozen live snapshot.
         controller.startMatch(
           lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
@@ -788,9 +1099,12 @@ export function initializeCannonClash(context = {}) {
       if (!side) {
         return;
       }
-      const player = state.players?.find((entry) => entry.id === side.playerIds[0]);
-      const isActive = currentPlayerId === side.playerIds[0];
-      target.name.textContent = isActive ? `▶ ${player?.name ?? side.playerIds[0]}` : (player?.name ?? side.playerIds[0]);
+      const id = side.playerIds.includes(currentPlayerId) ? currentPlayerId : side.playerIds[side.nextPlayerIndex] ?? side.playerIds[0];
+      const player = state.players?.find((entry) => entry.id === id);
+      const isActive = side.playerIds.includes(currentPlayerId);
+      const kind = lobbyPlayers.find((entry) => entry.id === id)?.kind;
+      const name = `${player?.name ?? id}${!liveMode && kind === "bot" ? " · BOT" : ""}`;
+      target.name.textContent = isActive ? `▶ ${name}` : name;
       target.name.classList?.toggle("xc-cc-hud-team--active", isActive);
       target.panel.classList?.toggle("xc-cc-hud-panel--inactive", !isActive);
       const fraction = side.maxXp > 0 ? Math.max(0, Math.min(1, side.xp / side.maxXp)) : 0;
@@ -824,9 +1138,9 @@ export function initializeCannonClash(context = {}) {
     showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
     renderVisitFeedback(overlay, darts, animate && !motionQuery?.matches);
     startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
-    startVisitButton.disabled = liveMode || state.phase === "finished";
-    undoButton.disabled = liveMode || !controller.canUndo?.();
-    if (liveMode) {
+    startVisitButton.disabled = liveMode || boardMode || Boolean(botVisit) || state.phase === "finished";
+    undoButton.disabled = liveMode || boardMode || Boolean(botVisit) || !controller.canUndo?.();
+    if (liveMode || boardMode || botVisit) {
       slotButtons.forEach((slot) => { slot.disabled = true; });
     }
   }
@@ -840,12 +1154,19 @@ export function initializeCannonClash(context = {}) {
   updateHud();
   showLobby();
 
-  // Replace the native Cannon Clash tile in the game menu with our demo
-  // tile; its click opens this overlay instead of starting the real game.
+  // Add the demo alongside the real Autodarts tile; never hide the original.
   const tileReplacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: showDemo });
   tileReplacer.start();
+  function updateNativeLauncher() {
+    nativeLauncher.classList.toggle("xc-cc-live-launch--hidden", !currentNativeLobbyId(windowRef?.location) ||
+      !overlay.root.classList.contains("xc-cc-hidden") || boardMode || liveMode || Boolean(botVisit));
+  }
+  updateNativeLauncher();
+  const nativeTimer = windowRef?.setInterval?.(updateNativeLauncher, 500) ?? null;
 
   return () => {
+    boardAdapter?.stop();
+    stopBotTurn();
     liveAdapter.stop();
     unsubscribeBridge();
     tileReplacer.disconnect();
@@ -853,6 +1174,9 @@ export function initializeCannonClash(context = {}) {
     controller.cancelAll();
     if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
     overlay.root.remove?.();
+    liveLaunchButton.remove?.();
+    nativeLauncher.remove?.();
+    if (nativeTimer !== null) windowRef?.clearInterval?.(nativeTimer);
     domGuards.removeNodeById?.(STYLE_ID);
     mountedDocuments.delete(documentRef);
   };

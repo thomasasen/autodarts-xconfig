@@ -12,6 +12,20 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.10.0] - 2026-12-28
+
+### Added
+
+- Nutzerwirkung: Cannon Clash unterstützt lokale Partien mit 2–8 Teilnehmern, bearbeitbaren Namen, Team-Mischung und Bots mit 11 Schwierigkeitsstufen sowie realistischer oder schneller Wurfgeschwindigkeit.
+  Technik: Wiederverwendbare Teilnehmer- und Bot-Module, segmentbasierte Wurfsimulation und kalibrierte Zielwerte von 20–120 PPR.
+- Nutzerwirkung: Experimenteller lokaler Board-Modus für echte Würfe, zusätzlich optionaler Import der Teilnehmer aus der eigenen nativen Lobby. Das eigenständige lokale Spiel startet kein Cloud-Match.
+  Technik: Schreibgeschütztes Polling des Board Managers, bestätigter Takeout und sichere Abschaltung bei uneindeutigen Zuständen; Lobby-Import per autorisiertem GET mit manueller Typbestätigung. Live-Browser-Berechtigung und aktuelles Lobby-Schema bleiben unbestätigt.
+
+### Fixed
+
+- Nutzerwirkung: Reale und gespiegelte Treffer werden nicht doppelt dargestellt; Spielerwechsel folgen dem bestätigten Entfernen der Darts.
+  Technik: Zustands- und Ereignisnormalisierung mit Regressionstests auf real erfassten Board-Sequenzen und sicheren Abbruchpfaden.
+
 ## [3.9.0] - 2026-12-28
 
 ### Added
@@ -2537,6 +2551,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.10.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.1...v3.9.0
 [3.8.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.7.0...v3.8.0

@@ -419,3 +419,70 @@ test("live adapter stop/start does not create duplicate polling chains", async (
   assert.equal(calls, 1);
   adapter.stop();
 });
+
+test("live controller animates only confirmed new darts, never duplicate polls or corrections", () => {
+  const renders = [];
+  const controller = createCannonClashController({ reducedMotion: true, onRender: (view) => renders.push(view) });
+  const snapshot = (darts, xp, overrides = {}) => mapMatchStateToDomainState(cannonClashRawState({
+    teams: { blue: { playerIds: ["u1"], xp: 360 }, red: { playerIds: ["u2"], xp } },
+    currentVisit: { playerId: "u1", visitId: "v1", darts },
+    ...overrides,
+  }));
+  const explosionCount = () => renders.filter((view) => view.explosion).length;
+  controller.setLiveState(snapshot([20], 340));
+  assert.equal(explosionCount(), 0, "joining a running match is not a new dart");
+  controller.setLiveState(snapshot([20, 5], 335));
+  assert.equal(explosionCount(), 1);
+  assert.equal(renders.find((view) => view.explosion).explosion.appliedDamage, 5);
+  assert.ok(renders.filter((view) => view.explosion).every((view) => view.live));
+  controller.setLiveState(snapshot([20, 5], 335));
+  assert.equal(explosionCount(), 1, "identical poll does not replay");
+  controller.setLiveState(snapshot([20, 0], 340));
+  assert.equal(explosionCount(), 1, "correction does not invent an impact");
+  controller.setLiveState(snapshot([20, 0, 60], 280));
+  assert.equal(explosionCount(), 2);
+  assert.equal(controller.canUndo(), false);
+  controller.setLiveState(snapshot([20, 0, 60], 280, { matchId: "match-2" }));
+  assert.equal(explosionCount(), 2, "new match is never retroactively animated");
+});
+
+test("live controller rejects inconsistent damage and handles a confirmed winning dart", () => {
+  const renders = [];
+  const controller = createCannonClashController({ reducedMotion: true, onRender: (view) => renders.push(view) });
+  const snapshot = (darts, xp, other = {}) => mapMatchStateToDomainState(cannonClashRawState({
+    teams: { blue: { playerIds: ["u1"], xp: 360 }, red: { playerIds: ["u2"], xp } },
+    currentVisit: { playerId: "u1", visitId: "v1", darts }, ...other,
+  }));
+  controller.setLiveState(snapshot([], 90));
+  controller.setLiveState(snapshot([20], 30)); // inconsistent delta
+  assert.equal(renders.filter((view) => view.explosion).length, 0);
+  const final = snapshot([20, 60], 0, { finished: true, winner: "u1" });
+  assert.equal(final.currentVisit.visitTotal, 80);
+  controller.setLiveState(final);
+  const explosions = renders.filter((view) => view.explosion);
+  assert.equal(explosions.length, 1);
+  assert.equal(explosions[0].explosion.appliedDamage, 30);
+  assert.equal(explosions[0].sceneState.winner, "blue");
+});
+
+test("live adapter retains a stable synthetic visit ID, and animates a new dart once", async () => {
+  const renders = [];
+  const controller = createCannonClashController({ reducedMotion: true, onRender: (view) => renders.push(view) });
+  const scheduler = manualScheduler();
+  const snapshots = [
+    cannonClashRawState({ currentVisit: { playerId: "u1", darts: [20] }, teams: { blue: { playerIds: ["u1"], xp: 360 }, red: { playerIds: ["u2"], xp: 340 } } }),
+    cannonClashRawState({ currentVisit: { playerId: "u1", darts: [20, 5] }, teams: { blue: { playerIds: ["u1"], xp: 360 }, red: { playerIds: ["u2"], xp: 335 } } }),
+  ];
+  let index = 0;
+  const adapter = createCannonClashLiveAdapter({ controller, apiClient: { fetchMatchState: async () => snapshots[Math.min(index++, 1)] },
+    getToken: () => "tok", getMatchId: () => "actual-match", schedule: scheduler.schedule, unschedule: scheduler.unschedule });
+  adapter.start();
+  await scheduler.runNext();
+  const visitId = controller.getState().currentVisit.visitId;
+  await scheduler.runNext();
+  await scheduler.runNext();
+  assert.equal(controller.getState().gameId, "actual-match");
+  assert.equal(controller.getState().currentVisit.visitId, visitId);
+  assert.equal(renders.filter((view) => view.explosion).length, 1);
+  adapter.stop();
+});

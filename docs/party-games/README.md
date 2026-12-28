@@ -13,6 +13,10 @@ Spiele nachgebaut oder eigene Varianten entworfen werden können.
 > Detail-Dialogen, der Lobby („Spielregeln") bzw. der `experiences`-API.
 > Nicht verifizierte Details sind je Dokument als *Offen* markiert.
 
+## Eigener lokaler Cannon-Clash-Modus
+
+Ab xConfig 3.10.0 stehen eine lokale Auswahl für 2–8 Teilnehmer, 11 Bot-Stufen (20–120 PPR), zwei Bot-Geschwindigkeiten und ein experimenteller, rein lesender Board-Modus bereit. Der Import aus einer eigenen nativen Lobby ist ebenfalls experimentell; das aktuelle Live-Antwortschema und die Browser-/Board-Integration sind noch nicht vollständig bestätigt. Details: [Cannon Clash](games/cannon-clash.md), [Board-API](../AUTODARTS-BOARD-API.md), [Spielerauswahl](../AUTODARTS-PLAYER-API.md), [Bot-Konzept](../AUTODARTS-BOT-CONCEPT.md).
+
 ## Inhalt
 
 | Spiel | Typ | Spieler | Version | Doku |
@@ -42,6 +46,15 @@ Detail-/Regel-Dialoge unter `ui/`:
 
 Die Killer-Bilder (`slide_killer_de.webp`, `mobile_killer_de.webp`)
 liegen unter `screenshots/killer/`.
+
+## Gemeinsame Board-Anbindung
+
+[Spielübergreifender lokaler Autodarts Board-API-Vertrag](../AUTODARTS-BOARD-API.md):
+verifizierter HTTP-Zugriff, Wurfdaten, Takeout-Zustände, Fehlerbehandlung und
+wiederverwendbare Regressionen für eigene Spiele.
+
+[Native Spielerauswahl und Lobby-API](../AUTODARTS-PLAYER-API.md) sowie
+[gemeinsames Bot-Konzept](../AUTODARTS-BOT-CONCEPT.md) ergänzen die Board-Anbindung.
 
 ## Gemeinsames Spielgerüst (aus allen Gameplay-Screenshots)
 

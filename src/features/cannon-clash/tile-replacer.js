@@ -1,33 +1,11 @@
 import { mountArtFragment } from "./overlay.js";
 
 export const DEMO_TILE_ATTRIBUTE = "data-xc-cc-demo-tile";
-export const ORIGINAL_HIDDEN_ATTRIBUTE = "data-xc-cc-original-hidden";
 
 function svgEl(documentRef, tagName, attrs = {}) {
   const node = documentRef.createElementNS("http://www.w3.org/2000/svg", tagName);
   Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
   return node;
-}
-
-function setDisplay(node, display) {
-  if (!node?.style) {
-    return;
-  }
-  if (typeof node.style.setProperty === "function") {
-    node.style.setProperty("display", display);
-  } else {
-    node.style.display = display;
-  }
-}
-
-function hideOriginal(original) {
-  original.setAttribute(ORIGINAL_HIDDEN_ATTRIBUTE, "true");
-  setDisplay(original, "none");
-}
-
-function showOriginal(original) {
-  original.removeAttribute?.(ORIGINAL_HIDDEN_ATTRIBUTE);
-  setDisplay(original, "");
 }
 
 // The native tile is a <button> wrapping <img alt="Cannon Clash"> whose
@@ -174,20 +152,15 @@ export function createCannonClashTileReplacer({ documentRef, windowRef = null, o
         demoTile.setAttribute("class", `${originalClass} xc-cc-demo-tile`);
       }
       original.parentNode.insertBefore(demoTile, original);
-      hideOriginal(original);
-      entries.push({ original, demoTile });
+      // Keep the official game/upgrade tile available. The added tile is only a demo.
+      entries.push({ demoTile });
     } finally {
       applying = false;
     }
   }
 
   function restore() {
-    entries.splice(0).forEach(({ original, demoTile }) => {
-      demoTile?.remove?.();
-      if (original?.parentNode) {
-        showOriginal(original);
-      }
-    });
+    entries.splice(0).forEach(({ demoTile }) => demoTile?.remove?.());
     // Safety net for tiles inserted after the last apply pass.
     (documentRef.querySelectorAll?.(`[${DEMO_TILE_ATTRIBUTE}="true"]`) || []).forEach((tile) => {
       tile.remove?.();

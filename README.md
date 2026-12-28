@@ -233,7 +233,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | [Hinweis: Darts entfernen](#animation-autodarts-animate-take-out-darts-alert) | Funktion | `alle Modi` | Macht den Hinweis zum Entfernen der Darts mit einer großen Grafik auffälliger. |
 | [Ton bei Single Bull](#animation-autodarts-animate-single-bull-hit-sound) | Funktion | `alle Modi` | Spielt bei Single Bull einen kurzen Ton zur akustischen Rückmeldung ab. |
 | [Wurfanzeige](#animation-autodarts-animate-turn-score-counter) | Funktion | `alle Modi` | Gestaltet Dart-Symbole, Trefferfeedback und die animierte Wurfsumme in einer gemeinsamen Kachel. |
-| [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken. |
+| [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus. |
 
 ## Empfohlene Standards
 
@@ -498,8 +498,8 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 ### Cannon Clash (Demo)
 
 - Gilt für: `alle Modi`
-- Was macht es sichtbar? Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.
-- Wann sinnvoll? Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.
+- Was macht es sichtbar? Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und mit manuellen Dartwerten oder einem lokalen Board spielen.
+- Wann sinnvoll? Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
 <!-- xconfig-generated:end -->
@@ -509,6 +509,8 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 - [Änderungen / Changelog](CHANGELOG.md)
 - [Feature-Übersicht](docs/FEATURES.md)
+- [Cannon Clash: lokale Spieler, Bots und Board-Modus](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration)
+- [Party-Spiele und gemeinsame Schnittstellen](docs/party-games/README.md)
 
 ### Für Entwicklung und Maintenance
 

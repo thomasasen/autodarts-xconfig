@@ -18,6 +18,8 @@ export function createCannonClashApiClient({ fetchImpl, gmRequest, getToken, tim
       gmRequest({
         method,
         url,
+        redirect: "error",
+        anonymous: true,
         headers,
         data: body === undefined ? "" : JSON.stringify(body),
         responseType: "json",
@@ -26,7 +28,7 @@ export function createCannonClashApiClient({ fetchImpl, gmRequest, getToken, tim
         onload(response) {
           try {
             const status = response?.status ?? 0;
-            if (status < 200 || status >= 300) {
+            if (status < 200 || status >= 300 || (response.finalUrl && response.finalUrl !== url)) {
               resolve(null);
               return;
             }
@@ -61,6 +63,8 @@ export function createCannonClashApiClient({ fetchImpl, gmRequest, getToken, tim
       try {
         const response = await doFetch(url, {
           method,
+          redirect: "error",
+          credentials: "omit",
           headers,
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: abortController?.signal,
@@ -83,6 +87,11 @@ export function createCannonClashApiClient({ fetchImpl, gmRequest, getToken, tim
   };
 
   return {
+    async fetchLobby(lobbyId) {
+      const token = getToken?.() || "";
+      if (!token || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lobbyId)) return null;
+      return requestJson("GET", `/gs/v0/lobbies/${lobbyId}`, token);
+    },
     async fetchMatchState(matchId) {
       if (!matchId) {
         return null;

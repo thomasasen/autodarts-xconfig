@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.9.0
+// @version      3.10.0
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -33163,8 +33163,8 @@ main .grid[data-ad-cricket-layout="true"][data-ad-cricket-indicator="tint"]>[dat
     return hash >>> 0;
   }
   function sample(seed, channel, range) {
-    const unit = hashString(`${seed}|${channel}`) / 4294967295;
-    return range[0] + (range[1] - range[0]) * unit;
+    const unit2 = hashString(`${seed}|${channel}`) / 4294967295;
+    return range[0] + (range[1] - range[0]) * unit2;
   }
   function resolveDartImpactPose(options = {}) {
     const impactStyle = normalizeDartImpactStyle(options.impactStyle);
@@ -42146,7 +42146,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.9.0",
+    version: "3.10.0",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -45595,6 +45595,47 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       }
     };
   }
+  function liveDartDelta(previous, next) {
+    const before = previous?.currentVisit;
+    const after = next?.currentVisit;
+    if (!before || !after || previous.gameId !== next.gameId || before.visitId !== after.visitId || before.playerId !== after.playerId || before.team !== after.team || previous.visitSequence !== next.visitSequence || previous.phase === "finished" || !["blue", "red"].includes(after.team) || after.darts.length <= before.darts.length || !before.darts.every((score, index) => score === after.darts[index])) {
+      return null;
+    }
+    const opponent2 = after.team === "blue" ? "red" : "blue";
+    const oldXp = previous.teams[opponent2].xp;
+    const added = after.darts.slice(before.darts.length);
+    if (!added.every(isAttainableDartScore) || previous.teams[after.team].xp !== next.teams[after.team].xp || previous.teams.blue.maxXp !== next.teams.blue.maxXp || previous.teams.red.maxXp !== next.teams.red.maxXp || Math.max(0, oldXp - added.reduce((sum, score) => sum + score, 0)) !== next.teams[opponent2].xp) {
+      return null;
+    }
+    let xp = oldXp;
+    const flights = [];
+    added.forEach((score, offset) => {
+      const dartIndex = before.darts.length + offset + 1;
+      const appliedDamage = Math.min(xp, score);
+      xp -= appliedDamage;
+      const flight = flightForEvent({
+        type: "dartFired",
+        visitId: after.visitId,
+        dartIndex,
+        playerId: after.playerId,
+        team: after.team,
+        score
+      });
+      if (flight) {
+        const darts = after.darts.slice(0, dartIndex);
+        const resultState = {
+          ...next,
+          phase: "visit",
+          winner: null,
+          teams: { ...next.teams, [opponent2]: { ...next.teams[opponent2], xp } },
+          currentVisit: { ...after, darts, visitTotal: darts.reduce((sum, value) => sum + value, 0) }
+        };
+        flights.push({ ...flight, appliedDamage, resultState });
+      }
+    });
+    if (flights.length) flights.at(-1).resultState = next;
+    return { flights };
+  }
   function createCannonClashController({
     requestFrame: requestFrame2,
     cancelFrame,
@@ -45604,6 +45645,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     domain = cannon_clash_rules_exports
   } = {}) {
     let state = null;
+    let lastLiveState = null;
     let undoStack = [];
     const cloneState = (snapshot) => JSON.parse(JSON.stringify(snapshot));
     const isReduced = () => typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion);
@@ -45613,11 +45655,11 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       cancelFrame,
       reducedMotion: isReduced,
       onFlightStart: (flight, progress) => {
-        onRender({ state, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+        onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
       },
       onFlightComplete: (flight) => {
         landedState = flight.resultState;
-        onRender({ state, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
+        onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
       }
     });
     function render(extra = {}) {
@@ -45625,6 +45667,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       onRender({ state, sceneState, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
     }
     function dispatch(result, extra = {}) {
+      lastLiveState = null;
       const flight = flightForEvent(result.events.find((event) => event.type === "dartFired"));
       if (!flight && result.state !== state) {
         queue.cancelAll();
@@ -45644,6 +45687,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       return { state, events: [], error: message };
     }
     function startDemo() {
+      lastLiveState = null;
       const result = domain.createInitialState({
         players: DEMO_PLAYERS.map((player) => ({ id: player.id, name: player.name })),
         teams: createAlternatingDemoTeams(DEMO_PLAYERS)
@@ -45656,6 +45700,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       return result;
     }
     function startMatch(players, teams, xpPerPlayer = 180) {
+      lastLiveState = null;
       const result = domain.createInitialState({ players, teams, config: { xpPerPlayer } });
       queue.cancelAll();
       undoStack = [];
@@ -45761,10 +45806,22 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       if (!liveState) {
         return { state, events: [] };
       }
-      queue.cancelAll();
+      const previous = lastLiveState;
       undoStack = [];
+      if (previous && JSON.stringify(previous) === JSON.stringify(liveState)) {
+        return { state, events: [] };
+      }
+      const delta = liveDartDelta(previous, liveState);
+      if (!delta) {
+        queue.cancelAll();
+        landedState = liveState;
+      } else if (!queue.pendingCount) {
+        landedState = previous;
+      }
       state = liveState;
-      render({ live: true, ...extra });
+      lastLiveState = liveState;
+      delta?.flights.forEach((flight) => queue.enqueue(flight));
+      render({ live: true, liveSnapshot: true, liveDartAdded: Boolean(delta), ...extra });
       return { state, events: [] };
     }
     function undo() {
@@ -45958,6 +46015,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
   align-items:center;
   justify-content:center;
   gap:14px;
+  overflow-y:auto;
   padding:24px;
   background:rgba(2,6,23,.55);
   text-align:center;
@@ -45974,7 +46032,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 .${ROOT_CLASS2} .xc-cc-lobby-team--red{border-color:#fb923c;color:#fdba74}
 .${ROOT_CLASS2} .xc-cc-lobby-team h3{margin:0 0 10px;font-size:18px;letter-spacing:.1em}
 .${ROOT_CLASS2} .xc-cc-lobby-team ul{margin:0;padding:0;list-style:none}
-.${ROOT_CLASS2} .xc-cc-lobby-team li{display:flex;align-items:center;gap:10px;margin:6px 0;color:#f8fafc;font-weight:700;text-align:left}
+.${ROOT_CLASS2} .xc-cc-lobby-team li{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 0;color:#f8fafc;font-weight:700;text-align:left}
 .${ROOT_CLASS2} .xc-cc-lobby-avatar{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.14);font-size:13px;font-weight:800}
 .${ROOT_CLASS2} .xc-cc-lobby-name{padding:4px 8px;background:transparent;border-color:transparent;box-shadow:none;color:#f8fafc;text-align:left}
 .${ROOT_CLASS2} .xc-cc-lobby-name:hover:not(:disabled){filter:brightness(1.15);transform:none}
@@ -45985,6 +46043,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 .${ROOT_CLASS2} .xc-cc-lobby-xp-label{font-size:14px;font-weight:800}
 .${ROOT_CLASS2} .xc-cc-lobby-xp-button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS2} .xc-cc-lobby-xp-input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center;font-variant-numeric:tabular-nums}
+.${ROOT_CLASS2} .xc-cc-lobby-input{width:160px;max-width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center}
+.${ROOT_CLASS2} .xc-cc-lobby-select{max-width:100%;padding:5px;border:1px solid #64748b;border-radius:6px;color:#f8fafc;background:#0f172a;font:inherit}
+.${ROOT_CLASS2} .xc-cc-bot-label{font-size:11px;color:#fde68a}
+.${ROOT_CLASS2} .xc-cc-lobby-import{max-width:100%;max-height:30vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .${ROOT_CLASS2} .xc-cc-lobby-note{margin:0;font-size:12px;color:#fde68a}
 @media (max-width:1100px){
   .${ROOT_CLASS2} .xc-cc-hud-slots{gap:5px}
@@ -46095,6 +46157,9 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 @keyframes xc-cc-xp-critical-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7) saturate(1.3)}}
 @keyframes xc-cc-cloud-drift-slow{from{transform:translateX(0)}to{transform:translateX(26px)}}
 .${ROOT_CLASS2}.xc-cc-hidden{display:none!important}
+.xc-cc-live-launch{position:fixed;bottom:1rem;left:1rem;z-index:9998;padding:.7rem 1rem;border:1px solid #38bdf8;border-radius:.5rem;background:#0f172a;color:#f8fafc;cursor:pointer;font:inherit}
+.xc-cc-native-launch{left:auto;right:1rem}
+.xc-cc-live-launch--hidden{display:none!important}
 .xc-cc-demo-tile{position:relative;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:16/9;background:#0f172a;cursor:pointer;font:inherit;text-align:left}
 .xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
 .xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
@@ -46857,29 +46922,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 
   // src/features/cannon-clash/tile-replacer.js
   var DEMO_TILE_ATTRIBUTE = "data-xc-cc-demo-tile";
-  var ORIGINAL_HIDDEN_ATTRIBUTE = "data-xc-cc-original-hidden";
   function svgEl2(documentRef, tagName, attrs = {}) {
     const node = documentRef.createElementNS("http://www.w3.org/2000/svg", tagName);
     Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, String(value)));
     return node;
-  }
-  function setDisplay2(node, display) {
-    if (!node?.style) {
-      return;
-    }
-    if (typeof node.style.setProperty === "function") {
-      node.style.setProperty("display", display);
-    } else {
-      node.style.display = display;
-    }
-  }
-  function hideOriginal(original) {
-    original.setAttribute(ORIGINAL_HIDDEN_ATTRIBUTE, "true");
-    setDisplay2(original, "none");
-  }
-  function showOriginal(original) {
-    original.removeAttribute?.(ORIGINAL_HIDDEN_ATTRIBUTE);
-    setDisplay2(original, "");
   }
   function findCannonClashTileButton(documentRef) {
     const images = documentRef.querySelectorAll?.("img") || [];
@@ -47021,19 +47067,13 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
           demoTile.setAttribute("class", `${originalClass} xc-cc-demo-tile`);
         }
         original.parentNode.insertBefore(demoTile, original);
-        hideOriginal(original);
-        entries.push({ original, demoTile });
+        entries.push({ demoTile });
       } finally {
         applying = false;
       }
     }
     function restore() {
-      entries.splice(0).forEach(({ original, demoTile }) => {
-        demoTile?.remove?.();
-        if (original?.parentNode) {
-          showOriginal(original);
-        }
-      });
+      entries.splice(0).forEach(({ demoTile }) => demoTile?.remove?.());
       (documentRef.querySelectorAll?.(`[${DEMO_TILE_ATTRIBUTE}="true"]`) || []).forEach((tile) => {
         tile.remove?.();
       });
@@ -47255,6 +47295,8 @@ xcCcAuthBridge();
         gmRequest({
           method,
           url,
+          redirect: "error",
+          anonymous: true,
           headers,
           data: body === void 0 ? "" : JSON.stringify(body),
           responseType: "json",
@@ -47265,7 +47307,7 @@ xcCcAuthBridge();
           onload(response) {
             try {
               const status = response?.status ?? 0;
-              if (status < 200 || status >= 300) {
+              if (status < 200 || status >= 300 || response.finalUrl && response.finalUrl !== url) {
                 resolve(null);
                 return;
               }
@@ -47301,6 +47343,8 @@ xcCcAuthBridge();
         try {
           const response = await doFetch(url, {
             method,
+            redirect: "error",
+            credentials: "omit",
             headers,
             body: body === void 0 ? void 0 : JSON.stringify(body),
             signal: abortController?.signal
@@ -47321,6 +47365,11 @@ xcCcAuthBridge();
       return null;
     };
     return {
+      async fetchLobby(lobbyId) {
+        const token = getToken?.() || "";
+        if (!token || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(lobbyId)) return null;
+        return requestJson("GET", `/gs/v0/lobbies/${lobbyId}`, token);
+      },
       async fetchMatchState(matchId) {
         if (!matchId) {
           return null;
@@ -47429,13 +47478,13 @@ xcCcAuthBridge();
     }
     return xp;
   }
-  function currentVisitOf(raw, teams, dartsPerVisit) {
+  function currentVisitOf(raw, teams, dartsPerVisit, visitSequence) {
     const visit = raw?.currentVisit ?? raw?.visit ?? raw?.currentTurn ?? null;
     if (!isRecord(visit)) {
       return void 0;
     }
     const dartsRaw = Array.isArray(visit.darts) ? visit.darts : Array.isArray(visit.throws) ? visit.throws : [];
-    const darts = dartsRaw.map((dart) => typeof dart === "number" ? dart : Number(dart?.score ?? dart?.value ?? NaN));
+    const darts = dartsRaw.map((dart2) => typeof dart2 === "number" ? dart2 : Number(dart2?.score ?? dart2?.value ?? NaN));
     if (darts.length > dartsPerVisit || !darts.every((score) => isAttainableDartScore(score))) {
       return null;
     }
@@ -47445,7 +47494,7 @@ xcCcAuthBridge();
     }
     const team = teams.blue.includes(playerId) ? "blue" : "red";
     return {
-      visitId: typeof visit.visitId === "string" ? visit.visitId : `live-visit-${darts.length}`,
+      visitId: typeof visit.visitId === "string" ? visit.visitId : `live-visit-${visitSequence}`,
       team,
       playerId,
       darts,
@@ -47480,13 +47529,14 @@ xcCcAuthBridge();
     }
     const dartsPerVisit = Number.isInteger(raw.dartsPerVisit) && raw.dartsPerVisit > 0 ? raw.dartsPerVisit : DEFAULT_DARTS_PER_VISIT;
     const finished = Boolean(raw.finished) || raw.phase === "finished" || Boolean(raw.winner);
-    const visitResult = finished ? void 0 : currentVisitOf(raw, teamIds, dartsPerVisit);
-    if (visitResult === null) {
+    const visitResult = currentVisitOf(raw, teamIds, dartsPerVisit, visitSequence);
+    if (visitResult === null && !finished) {
       return null;
     }
-    const currentVisit = visitResult ?? null;
     const winnerId = typeof raw.winner === "string" ? raw.winner : isRecord(raw.winner) ? raw.winner.id ?? raw.winner.playerId : null;
     const winnerTeam = winnerId && teamIds.blue.includes(winnerId) ? "blue" : winnerId && teamIds.red.includes(winnerId) ? "red" : null;
+    const finalVisitConfirmed = finished && visitResult?.team === winnerTeam && (winnerTeam === "blue" ? redXp === 0 : winnerTeam === "red" && blueXp === 0);
+    const currentVisit = !finished || finalVisitConfirmed ? visitResult ?? null : null;
     const currentPlayerId = currentVisit?.playerId ?? raw.currentPlayerId ?? (isRecord(raw.currentPlayer) ? raw.currentPlayer.id ?? raw.currentPlayer.userId : null) ?? null;
     const currentTeam = currentPlayerId && teamIds.blue.includes(currentPlayerId) ? "blue" : currentPlayerId && teamIds.red.includes(currentPlayerId) ? "red" : null;
     const nextPlayerIndexFor = (ids, team) => {
@@ -47605,6 +47655,7 @@ xcCcAuthBridge();
         return;
       }
       if (matchId !== lastMatchId) {
+        setLive(false);
         lastMatchId = matchId;
         lastState = null;
         visitSequence = 0;
@@ -47626,7 +47677,6 @@ xcCcAuthBridge();
         scheduleNext(currentEpoch);
         return;
       }
-      consecutiveFailures = 0;
       const mapState = () => {
         try {
           return mapMatchStateToDomainState(raw, { visitSequence });
@@ -47640,12 +47690,16 @@ xcCcAuthBridge();
         scheduleNext(currentEpoch);
         return;
       }
+      consecutiveFailures = 0;
       try {
         const previous = lastState;
         const announcement = previous ? liveAnnouncementForPlayerChange(previous, mapped) : "Live-Match erkannt";
-        if (mapped.currentVisit && (!previous || !previous.currentVisit || previous.currentVisit.playerId !== mapped.currentVisit.playerId)) {
+        mapped.gameId = matchId;
+        if (mapped.currentVisit && (!previous || !previous.currentVisit || previous.currentVisit.playerId !== mapped.currentVisit.playerId || previous.currentVisit.visitId !== mapped.currentVisit.visitId || mapped.currentVisit.darts.length < previous.currentVisit.darts.length)) {
+          const syntheticId = mapped.currentVisit.visitId === `live-visit-${visitSequence}`;
           visitSequence += 1;
           mapped.visitSequence = visitSequence;
+          if (syntheticId) mapped.currentVisit.visitId = `live-visit-${visitSequence}`;
         }
         lastState = mapped;
         controller?.setLiveState?.(mapped, announcement ? { announcement } : {});
@@ -47680,6 +47734,356 @@ xcCcAuthBridge();
         return live;
       }
     };
+  }
+
+  // src/features/cannon-clash/live/board-adapter.js
+  function boardEndpoint(input) {
+    const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::3180)?$/.exec(String(input).trim());
+    if (!match) return null;
+    const octets = match.slice(1).map(Number);
+    if (octets.some((n, i2) => n > 255 || String(n) !== match[i2 + 1])) return null;
+    const [a, b] = octets;
+    if (!(a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168)) return null;
+    return `http://${octets.join(".")}:3180/api/state`;
+  }
+  function dart(raw) {
+    const name = typeof raw?.segment === "string" ? raw.segment : raw?.segment?.name;
+    if (typeof name !== "string") return null;
+    const segment = name.trim().toUpperCase();
+    const match = /^([SDT])([1-9]|1\d|20)$/.exec(segment);
+    let score;
+    if (match) score = Number(match[2]) * { S: 1, D: 2, T: 3 }[match[1]];
+    else if (["BULL", "DB", "D25", "50"].includes(segment)) score = 50;
+    else if (["25", "SB", "S25", "OUTER BULL"].includes(segment)) score = 25;
+    else if (["MISS", "OUT", "0", "M0"].includes(segment)) score = 0;
+    else return null;
+    const coords = raw.coords;
+    if (coords != null && (!Number.isFinite(coords.x) || !Number.isFinite(coords.y))) return null;
+    return { score, key: JSON.stringify([segment, coords?.x ?? null, coords?.y ?? null]) };
+  }
+  function normalizeBoardState(raw) {
+    if (raw?.connected !== true || raw.running !== true) return null;
+    const status = String(raw.status ?? "").trim().toLowerCase();
+    const event = String(raw.event ?? "").trim().toLowerCase();
+    let phase;
+    if (event === "takeout started" || status === "takeout in progress") phase = "taking";
+    else if (status === "throw" && event === "takeout finished") phase = "cleared";
+    else if (status === "throw") phase = "ready";
+    else if (status === "takeout" && event === "throw detected") phase = "ready";
+    else return null;
+    const emptyThrows = raw.numThrows === 0 ? [] : null;
+    const throws = Array.isArray(raw.throws) ? raw.throws : emptyThrows;
+    if (!throws || throws.length > 3 || raw.numThrows != null && raw.numThrows !== throws.length) return null;
+    if (status === "takeout" && event === "throw detected" && throws.length !== 3) return null;
+    const darts = throws.map(dart);
+    if (darts.includes(null)) return null;
+    if (phase === "cleared" && darts.length) return null;
+    return { phase, darts };
+  }
+  function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot }) {
+    let started = false;
+    let failed = false;
+    let taking = false;
+    let accepted = [];
+    const fail2 = (message) => {
+      failed = true;
+      onFault(message);
+    };
+    return {
+      accept(raw) {
+        if (failed) return;
+        const snapshot = normalizeBoardState(raw);
+        if (!snapshot) {
+          fail2("Board-Zustand unbekannt oder nicht bereit.");
+          return;
+        }
+        const { phase, darts } = snapshot;
+        if (!started) {
+          if (phase !== "taking" && darts.length === 0) {
+            started = true;
+            onReady();
+          }
+          return;
+        }
+        if (onSnapshot?.(snapshot) === false) {
+          failed = true;
+          return;
+        }
+        if (phase === "taking") {
+          if (darts.length > accepted.length || darts.some((d) => !accepted.some((a) => a.key === d.key))) {
+            fail2("Nicht eindeutig erfasster Dart beim Abziehen.");
+            return;
+          }
+          taking = true;
+          return;
+        }
+        if (phase === "cleared") {
+          if (accepted.length) {
+            accepted = [];
+            taking = false;
+            onTakeout();
+          } else taking = false;
+          return;
+        }
+        if (taking || darts.length < accepted.length || accepted.some((d, index) => d.key !== darts[index]?.key)) {
+          fail2("Wurfkorrektur oder Abziehen nicht eindeutig erkannt.");
+          return;
+        }
+        for (const entry of darts.slice(accepted.length)) {
+          accepted.push(entry);
+          if (onDart(entry.score) === false) {
+            failed = true;
+            break;
+          }
+        }
+      },
+      hasStarted: () => started
+    };
+  }
+  function createBoardAdapter({
+    input,
+    gmRequest,
+    onReady,
+    onDart,
+    onTakeout,
+    onFault,
+    onSnapshot,
+    schedule = setTimeout,
+    unschedule = clearTimeout,
+    now = Date.now,
+    intervalMs = 500
+  }) {
+    const url = boardEndpoint(input);
+    let active = false;
+    let timer = null;
+    let request = null;
+    let initialDeadline = 0;
+    let closePending = null;
+    function stop() {
+      active = false;
+      if (timer !== null) unschedule(timer);
+      timer = null;
+      closePending?.();
+      closePending = null;
+      request?.abort?.();
+      request = null;
+    }
+    function fail2(message) {
+      stop();
+      onFault(message);
+    }
+    const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail2, onSnapshot });
+    function poll() {
+      if (!active) return;
+      if (!cursor.hasStarted() && now() >= initialDeadline) {
+        fail2("Board nicht innerhalb 60 Sekunden leer und wurfbereit.");
+        return;
+      }
+      let finished = false;
+      const complete = (raw) => {
+        if (finished) return;
+        finished = true;
+        request = null;
+        closePending = null;
+        if (!active) return;
+        if (!raw) {
+          fail2("Board-Verbindung unterbrochen. IP-Freigabe in Tampermonkey prüfen.");
+          return;
+        }
+        try {
+          cursor.accept(raw);
+        } catch {
+          fail2("Board-Verarbeitung abgebrochen.");
+        }
+        if (active) timer = schedule(poll, intervalMs);
+      };
+      closePending = () => {
+        finished = true;
+      };
+      try {
+        request = gmRequest({
+          method: "GET",
+          url,
+          anonymous: true,
+          redirect: "error",
+          timeout: 3e3,
+          responseType: "text",
+          headers: { Accept: "application/json" },
+          onload(response) {
+            try {
+              if (response.status !== 200 || response.finalUrl && response.finalUrl !== url || typeof response.responseText !== "string" || response.responseText.length > 65536) {
+                complete(null);
+              } else complete(JSON.parse(response.responseText));
+            } catch {
+              complete(null);
+            }
+          },
+          onerror: () => complete(null),
+          ontimeout: () => complete(null),
+          onabort: () => complete(null)
+        });
+      } catch {
+        complete(null);
+      }
+    }
+    return {
+      start() {
+        if (active) return;
+        if (!url || typeof gmRequest !== "function") {
+          onFault("Private IPv4-Adresse des Boards (Port 3180) und Tampermonkey-Zugriff erforderlich.");
+          return;
+        }
+        initialDeadline = now() + 6e4;
+        active = true;
+        poll();
+      },
+      stop
+    };
+  }
+
+  // src/shared/party-games/bot-engine.js
+  var SIGMAS = [0.5385, 0.30575, 0.15742, 0.10083, 0.07893, 0.06575, 0.0561, 0.04831, 0.04199, 0.03643, 0.03146];
+  var BOT_PROFILES = Object.freeze(SIGMAS.map((sigma, index) => Object.freeze({ level: index + 1, targetPpr: (index + 2) * 10, label: `${(index + 2) * 10}+`, sigma })));
+  var BOT_SPEEDS = Object.freeze(["fast", "realistic"]);
+  function unit(random) {
+    return Math.max(Number.EPSILON, Math.min(1 - Number.EPSILON, Number(random()) || Number.EPSILON));
+  }
+  function targetPoint(target) {
+    if (target === "D25") return { x: 0, y: 0 };
+    if (target === "S25") return { x: 0, y: -0.053334 };
+    const match = /^([SDT])([1-9]|1\d|20)$/.exec(target);
+    if (!match) throw new RangeError("Invalid bot target");
+    const ring = RING_RATIOS;
+    const singleOrDoubleRadius = match[1] === "D" ? (ring.doubleInner + ring.doubleOuter) / 2 : (ring.tripleOuter + ring.doubleInner) / 2;
+    const radius = match[1] === "T" ? (ring.tripleInner + ring.tripleOuter) / 2 : singleOrDoubleRadius;
+    return polar(radius, SEGMENT_ORDER.indexOf(Number(match[2])) * 18);
+  }
+  function classifyBotPoint(x, y) {
+    const ring = RING_RATIOS;
+    const radius = Math.hypot(x, y);
+    if (radius > ring.doubleOuter) return { segment: "MISS", score: 0 };
+    if (radius < ring.outerBullInner) return { segment: "D25", score: 50 };
+    if (radius < ring.outerBullOuter) return { segment: "S25", score: 25 };
+    const angle = (Math.atan2(x, -y) * 180 / Math.PI + 369) % 360;
+    const number = SEGMENT_ORDER[Math.floor(angle / 18)];
+    const singleOrTriple = radius >= ring.tripleInner && radius <= ring.tripleOuter ? 3 : 1;
+    const multiplier = radius >= ring.doubleInner ? 2 : singleOrTriple;
+    return { segment: `${["", "S", "D", "T"][multiplier]}${number}`, score: multiplier * number };
+  }
+  function sampleBotDart({ level, target = "T20", random = Math.random }) {
+    const profile = BOT_PROFILES[level - 1];
+    if (!profile || !Number.isInteger(level)) throw new RangeError("Invalid bot level");
+    const point = targetPoint(target);
+    const radius = Math.sqrt(-2 * Math.log(unit(random))) * profile.sigma;
+    const angle = unit(random) * 2 * Math.PI;
+    const x = point.x + radius * Math.cos(angle);
+    const y = point.y + radius * Math.sin(angle);
+    return { target, ...classifyBotPoint(x, y) };
+  }
+  function botDelay(speed, betweenVisits = false, random = Math.random) {
+    const fast = speed === "fast";
+    const realistic = betweenVisits ? [1e3, 2e3] : [1e3, 2500];
+    const [min, max] = fast ? [250, 500] : realistic;
+    return Math.round(min + unit(random) * (max - min));
+  }
+  function createBotTurnCoordinator({
+    getTurn,
+    onDart,
+    onEnd,
+    isAnimating = () => false,
+    schedule = setTimeout,
+    unschedule = clearTimeout,
+    random = Math.random
+  }) {
+    let timer = null;
+    let generation = 0;
+    let activeKey = null;
+    const stop = () => {
+      generation += 1;
+      activeKey = null;
+      if (timer !== null) unschedule(timer);
+      timer = null;
+    };
+    function sync() {
+      const turn = getTurn();
+      if (turn?.kind !== "bot") {
+        stop();
+        return;
+      }
+      if (activeKey === turn.key) return;
+      stop();
+      activeKey = turn.key;
+      const epoch = generation;
+      function enqueue(delay) {
+        let consumed = false;
+        timer = schedule(() => {
+          if (consumed || epoch !== generation) return;
+          consumed = true;
+          timer = null;
+          tick();
+        }, delay);
+      }
+      function tick() {
+        const next = getTurn();
+        if (epoch !== generation || next?.kind !== "bot" || next.key !== turn.key) return;
+        if (isAnimating()) {
+          enqueue(50);
+          return;
+        }
+        if (next.ended) {
+          stop();
+          onEnd(next);
+          return;
+        }
+        const result = sampleBotDart({ level: next.level, target: next.target ?? "T20", random });
+        onDart({ ...result, source: "bot", playerId: next.playerId, visitId: next.visitId, dartIndex: next.dartIndex });
+        if (epoch !== generation) return;
+        const after = getTurn();
+        if (after?.key !== turn.key) {
+          sync();
+          return;
+        }
+        enqueue(botDelay(after.speed, after.ended, random));
+      }
+      enqueue(botDelay(turn.speed, false, random));
+    }
+    return { sync, stop };
+  }
+
+  // src/shared/party-games/player-roster.js
+  function currentNativeLobbyId(location2) {
+    if (location2?.origin !== "https://play.autodarts.com") return null;
+    const match = /^\/lobby\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(location2.pathname ?? "");
+    return match?.[1] ?? null;
+  }
+  function nativeLobbyCandidates(raw) {
+    if (!raw || !Array.isArray(raw.players) || raw.players.length < 1 || raw.players.length > 6) return null;
+    const rows2 = [];
+    for (const player of raw.players) {
+      if (!player || typeof player.name !== "string" || !player.name.trim() || player.name.trim().length > 64) return null;
+      const level = Number.isInteger(player.cpuPPR) && player.cpuPPR >= 20 && player.cpuPPR <= 120 && player.cpuPPR % 10 === 0 ? player.cpuPPR / 10 - 1 : null;
+      if (player.remote === true || player.isRemote === true) return null;
+      rows2.push({ name: player.name.trim(), suggestedLevel: level });
+    }
+    return rows2;
+  }
+  function localPlayer(id, name, kind = "human", level = 5, speed = "realistic", source = "local") {
+    if (typeof id !== "string" || !id || typeof name !== "string" || !name.trim() || name.trim().length > 64 || !["human", "bot"].includes(kind) || kind === "bot" && (!Number.isInteger(level) || level < 1 || level > 11 || !["fast", "realistic"].includes(speed))) throw new RangeError("Invalid participant");
+    return { id, name: name.trim(), kind, source, ...kind === "bot" ? { botLevel: level, speed } : {} };
+  }
+  function balancedTeams(players) {
+    return {
+      blue: players.filter((_, i2) => i2 % 2 === 0).map((p) => p.id),
+      red: players.filter((_, i2) => i2 % 2 !== 0).map((p) => p.id)
+    };
+  }
+  function shuffleRoster(players, random = Math.random) {
+    const next = players.slice();
+    for (let i2 = next.length - 1; i2 > 0; i2--) {
+      const j = Math.floor(random() * (i2 + 1));
+      [next[i2], next[j]] = [next[j], next[i2]];
+    }
+    return next;
   }
 
   // src/features/cannon-clash/index.js
@@ -47760,11 +48164,23 @@ xcCcAuthBridge();
     documentRef.body.appendChild(overlay.root);
     const showDemo = () => {
       overlay.root.classList.remove("xc-cc-hidden");
-      if (!liveMode) {
+      liveLaunchButton.classList.add("xc-cc-live-launch--hidden");
+      if (!liveMode && !boardMode) {
         showLobby();
       }
     };
-    const hideDemo = () => overlay.root.classList.add("xc-cc-hidden");
+    const hideDemo = () => {
+      overlay.root.classList.add("xc-cc-hidden");
+      liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
+    };
+    const liveLaunchButton = createButton(
+      documentRef,
+      "Cannon Clash · Live-Ansicht",
+      showDemo,
+      "xc-cc-live-launch xc-cc-live-launch--hidden",
+      signal
+    );
+    documentRef.body.appendChild(liveLaunchButton);
     const motionQuery = typeof windowRef?.matchMedia === "function" ? windowRef.matchMedia("(prefers-reduced-motion: reduce)") : null;
     const hud = createElement(documentRef, "div", "xc-cc-hud");
     const hudPanels = createElement(documentRef, "div", "xc-cc-hud-panels");
@@ -47787,11 +48203,17 @@ xcCcAuthBridge();
     const turnPanel = createElement(documentRef, "div", "xc-cc-hud-panel xc-cc-hud-panel--turn");
     const slotsRow = createElement(documentRef, "div", "xc-cc-hud-slots");
     let liveMode = false;
+    let boardMode = false;
+    let boardAdapter = null;
+    let boardNotice = "";
+    let boardFailed = false;
+    let boardAwaitClear = false;
+    let botVisit = null;
     let pendingResultDarts = null;
     const slotButtons = [];
     for (let index = 0; index < 3; index += 1) {
       const slot = createButton(documentRef, "—", () => {
-        if (liveMode) {
+        if (liveMode || boardMode || botVisit) {
           return;
         }
         const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -47812,6 +48234,13 @@ xcCcAuthBridge();
       const result = correcting ? controller.replaceLastDart(score) : controller.applyScore(score);
       if (visit && !result.state?.currentVisit) {
         pendingResultDarts = [...correcting ? visit.darts.slice(0, -1) : visit.darts, score];
+      }
+      if (result.state?.phase === "finished") {
+        stopBotTurn();
+        if (boardMode) {
+          boardAdapter?.stop();
+          setBoardNotice("Board (experimentell) · Partie beendet.");
+        }
       }
       updateHud(true);
     }
@@ -47850,22 +48279,25 @@ xcCcAuthBridge();
     hud.appendChild(hudPanels);
     const actions = createElement(documentRef, "div", "xc-cc-hud-actions");
     const startVisitButton = createButton(documentRef, "Next", () => {
-      if (liveMode) {
+      if (liveMode || boardMode || botVisit) {
         return;
       }
       pendingResultDarts = null;
       controller.nextTurn();
+      syncBotTurn();
       updateHud();
     }, "xc-cc-primary", signal);
     const undoButton = createButton(documentRef, "Rückgängig", () => {
-      if (liveMode) {
+      if (liveMode || boardMode || botVisit) {
         return;
       }
       pendingResultDarts = null;
+      botCoordinator.stop();
       controller.undo();
+      syncBotTurn();
       updateHud();
     }, "", signal);
-    const endBattleButton = createButton(documentRef, "Beenden", showEndConfirm, "", signal);
+    const endBattleButton = createButton(documentRef, "Beenden", () => liveMode ? hideDemo() : showEndConfirm(), "", signal);
     [startVisitButton, undoButton, endBattleButton].forEach((button) => actions.appendChild(button));
     hud.appendChild(actions);
     const endConfirm = createElement(documentRef, "div", "xc-cc-confirm");
@@ -47885,6 +48317,9 @@ xcCcAuthBridge();
         hideDemo();
         return;
       }
+      stopBotTurn();
+      stopBoard();
+      liveAdapter.start();
       pendingResultDarts = null;
       controller.startMatch(
         lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
@@ -47894,13 +48329,17 @@ xcCcAuthBridge();
       showLobby();
       updateHud();
     }, "xc-cc-primary", signal);
-    const endConfirmNo = createButton(documentRef, "Abbrechen", hideEndConfirm, "", signal);
+    const endConfirmNo = createButton(documentRef, "Abbrechen", () => {
+      hideEndConfirm();
+      botCoordinator.sync();
+    }, "", signal);
     endConfirmActions.appendChild(endConfirmYes);
     endConfirmActions.appendChild(endConfirmNo);
     endConfirmCard.appendChild(endConfirmActions);
     endConfirm.appendChild(endConfirmCard);
     overlay.root.appendChild(endConfirm);
     function showEndConfirm() {
+      botCoordinator.stop();
       endConfirm.classList.remove("xc-cc-confirm--hidden");
     }
     function hideEndConfirm() {
@@ -48078,7 +48517,7 @@ xcCcAuthBridge();
       windowRef?.removeEventListener?.("keydown", onCorrectionKeyDown);
     }
     function applyCorrection(score) {
-      if (liveMode) {
+      if (liveMode || boardMode || botVisit) {
         closeCorrection();
         return;
       }
@@ -48135,7 +48574,7 @@ xcCcAuthBridge();
       });
     }
     function openCorrection(index) {
-      if (liveMode) {
+      if (liveMode || boardMode || botVisit) {
         return;
       }
       const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -48168,7 +48607,9 @@ xcCcAuthBridge();
     const lobby = createElement(documentRef, "div", "xc-cc-lobby");
     lobby.appendChild(createElement(documentRef, "h2", "xc-cc-lobby-title", "CANNON CLASH"));
     lobby.appendChild(createElement(documentRef, "p", "xc-cc-lobby-subtitle", "TWO CASTLES · THREE DARTS · ONE BATTLE"));
-    const lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => ({ id: player.id, name: player.name }));
+    let localSequence = 0;
+    let lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => localPlayer(player.id, player.name));
+    const nextId = () => `local-${++localSequence}`;
     const teamsRow = createElement(documentRef, "div", "xc-cc-lobby-teams");
     function lobbyPlayerPanel(team, title) {
       const panel = createElement(documentRef, "div", `xc-cc-lobby-team xc-cc-lobby-team--${team}`);
@@ -48177,12 +48618,103 @@ xcCcAuthBridge();
       panel.appendChild(list);
       return { panel, list };
     }
-    const lobbyBlue = lobbyPlayerPanel("blue", "SPIELER 1");
-    const lobbyRed = lobbyPlayerPanel("red", "SPIELER 2");
+    const lobbyBlue = lobbyPlayerPanel("blue", "TEAM BLAU");
+    const lobbyRed = lobbyPlayerPanel("red", "TEAM ROT");
     teamsRow.appendChild(lobbyBlue.panel);
     teamsRow.appendChild(createElement(documentRef, "div", "xc-cc-lobby-vs", "VS"));
     teamsRow.appendChild(lobbyRed.panel);
     lobby.appendChild(teamsRow);
+    function selectControl(label, items, selected) {
+      const node = createElement(documentRef, "select", "xc-cc-lobby-select");
+      node.setAttribute("aria-label", label);
+      for (const [value, text2] of items) {
+        const option2 = createElement(documentRef, "option", "", text2);
+        option2.value = String(value);
+        node.appendChild(option2);
+      }
+      node.value = String(selected);
+      return node;
+    }
+    const levelOptions = BOT_PROFILES.map((profile) => [profile.level, `Level ${profile.level} · ${profile.label} PPR`]);
+    const rosterActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
+    const addPlayerButton = createButton(documentRef, "Spieler hinzufügen", () => {
+      if (lobbyPlayers.length >= 8) return;
+      lobbyPlayers.push(localPlayer(nextId(), `Spieler ${lobbyPlayers.length + 1}`));
+      renderLobby();
+    }, "", signal);
+    const addBotButton = createButton(documentRef, "Bot hinzufügen", () => {
+      if (lobbyPlayers.length >= 8) return;
+      lobbyPlayers.push(localPlayer(nextId(), `Bot ${lobbyPlayers.length + 1}`, "bot"));
+      renderLobby();
+    }, "", signal);
+    const shuffleButton = createButton(documentRef, "Teams mischen", () => {
+      lobbyPlayers = shuffleRoster(lobbyPlayers);
+      renderLobby();
+    }, "", signal);
+    const nativeButton = createButton(documentRef, "Native Spieler übernehmen", previewNativeLobby, "", signal);
+    [addPlayerButton, addBotButton, shuffleButton, nativeButton].forEach((button) => rosterActions.appendChild(button));
+    lobby.appendChild(rosterActions);
+    const rosterStatus = createElement(documentRef, "p", "xc-cc-lobby-note", "");
+    rosterStatus.setAttribute("role", "status");
+    lobby.appendChild(rosterStatus);
+    const importPreview = createElement(documentRef, "div", "xc-cc-lobby-import");
+    lobby.appendChild(importPreview);
+    const nativeLauncher = createButton(documentRef, "Cannon Clash · Native Spieler übernehmen", () => {
+      if (boardMode || liveMode || botVisit) return;
+      showDemo();
+      void previewNativeLobby();
+    }, "xc-cc-live-launch xc-cc-native-launch xc-cc-live-launch--hidden", signal);
+    documentRef.body.appendChild(nativeLauncher);
+    let nativeImportEpoch = 0;
+    async function previewNativeLobby() {
+      const id = currentNativeLobbyId(windowRef?.location);
+      if (!id) {
+        rosterStatus.textContent = "Eine private native Autodarts-Lobby öffnen, Spieler wählen und dort Cannon Clash · Native Spieler übernehmen anklicken.";
+        return;
+      }
+      const epoch = ++nativeImportEpoch;
+      importPreview.replaceChildren();
+      rosterStatus.textContent = "Lese die aktuelle native Lobby …";
+      const raw = await apiClient.fetchLobby(id);
+      if (signal?.aborted || epoch !== nativeImportEpoch || currentNativeLobbyId(windowRef?.location) !== id) return;
+      const candidates = nativeLobbyCandidates(raw);
+      if (!candidates) {
+        rosterStatus.textContent = "Native Lobby nicht lesbar oder unbekanntes Teilnehmerformat. Bitte lokal auswählen.";
+        return;
+      }
+      rosterStatus.textContent = "Import-Vorschau: Typ und lokale Anwesenheit bestätigen. Nicht ausgewählte Teilnehmer werden ausgelassen.";
+      const selections = candidates.map((candidate) => {
+        const row = createElement(documentRef, "div", "xc-cc-lobby-actions");
+        row.appendChild(createElement(documentRef, "span", "", candidate.name));
+        const kind = selectControl(`${candidate.name}: Teilnehmerart`, [["skip", "Nicht übernehmen"], ["human", "Lokal anwesend"], ["bot", "Lokaler Bot"]], "skip");
+        const level = selectControl(`${candidate.name}: Bot-Level`, levelOptions, candidate.suggestedLevel ?? 5);
+        const speed = selectControl(`${candidate.name}: Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], "realistic");
+        [kind, level, speed].forEach((control) => row.appendChild(control));
+        importPreview.appendChild(row);
+        return { candidate, kind, level, speed };
+      });
+      const accept = createButton(documentRef, "Auswahl übernehmen", () => {
+        if (currentNativeLobbyId(windowRef?.location) !== id) {
+          rosterStatus.textContent = "Lobby hat sich geändert. Bitte neu importieren.";
+          return;
+        }
+        const selected = selections.filter((item) => item.kind.value !== "skip").map((item) => localPlayer(nextId(), item.candidate.name, item.kind.value, Number(item.level.value), item.speed.value, "native"));
+        if (selected.length < 2) {
+          rosterStatus.textContent = "Mindestens zwei Teilnehmer auswählen.";
+          return;
+        }
+        lobbyPlayers = selected;
+        importPreview.replaceChildren();
+        rosterStatus.textContent = "Teilnehmer übernommen. Native Lobby normal verlassen (kein Spiel starten), dann Cannon Clash starten.";
+        renderLobby();
+      }, "xc-cc-primary", signal);
+      const cancel = createButton(documentRef, "Import abbrechen", () => {
+        importPreview.replaceChildren();
+        rosterStatus.textContent = "Import abgebrochen.";
+      }, "", signal);
+      importPreview.appendChild(accept);
+      importPreview.appendChild(cancel);
+    }
     let lobbyXpPerPlayer = 180;
     const xpPresets = [180, 301, 501, 701, 1001];
     const xpRow = createElement(documentRef, "div", "xc-cc-lobby-xp");
@@ -48229,18 +48761,39 @@ xcCcAuthBridge();
     }
     const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
     const startBattleButton = createButton(documentRef, "Start battle", startBattle, "xc-cc-primary", signal);
-    const lobbyEndButton = createButton(documentRef, "Main menu", hideDemo, "", signal);
+    const lobbyEndButton = createButton(documentRef, "Main menu", () => {
+      nativeImportEpoch += 1;
+      stopBoard();
+      hideDemo();
+    }, "", signal);
     [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
     lobby.appendChild(lobbyActions);
+    const boardPanel = createElement(documentRef, "div", "xc-cc-lobby-actions");
+    const boardInput = createElement(documentRef, "input", "xc-cc-lobby-input");
+    boardInput.type = "text";
+    boardInput.placeholder = "192.168.x.x";
+    boardInput.setAttribute("aria-label", "Private IPv4-Adresse des Board Managers");
+    const boardButton = createButton(documentRef, "Start Board (experimentell)", startBoard, "xc-cc-primary", signal);
+    boardPanel.appendChild(boardInput);
+    boardPanel.appendChild(boardButton);
+    lobby.appendChild(boardPanel);
+    const boardStatus = createElement(
+      documentRef,
+      "p",
+      "xc-cc-lobby-note",
+      "Echtes Board: IP eingeben, Port 3180. Board Manager muss wurfbereit sein; Tampermonkey ggf. IP freigeben."
+    );
+    boardStatus.setAttribute("role", "status");
+    lobby.appendChild(boardStatus);
     lobby.appendChild(createElement(
       documentRef,
       "p",
       "xc-cc-lobby-note",
-      "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2 Spieler, je eine Burg"
+      "Demo – kein Live-Spiel · Namen anklicken zum Bearbeiten · 2–8 Spieler, zwei Teams · lokale Bots"
     ));
     overlay.root.appendChild(lobby);
     function lobbyTeams() {
-      return { blue: [lobbyPlayers[0].id], red: [lobbyPlayers[1].id] };
+      return balancedTeams(lobbyPlayers);
     }
     function beginRename(item, player) {
       const input = documentRef.createElement("input");
@@ -48278,24 +48831,47 @@ xcCcAuthBridge();
       input.addEventListener("blur", commit, signal ? { signal } : void 0);
     }
     function renderLobby() {
+      addPlayerButton.disabled = lobbyPlayers.length >= 8;
+      addBotButton.disabled = lobbyPlayers.length >= 8;
       const teams = lobbyTeams();
-      [[lobbyBlue, "blue"], [lobbyRed, "red"]].forEach(([target, team]) => {
+      for (const [target, team] of [[lobbyBlue, "blue"], [lobbyRed, "red"]]) {
         while (target.list.children.length) {
           target.list.removeChild(target.list.children[0]);
         }
-        teams[team].forEach((playerId) => {
+        for (const playerId of teams[team]) {
           const player = lobbyPlayers.find((entry) => entry.id === playerId);
           if (!player) {
-            return;
+            continue;
           }
           const item = documentRef.createElement("li");
           const avatar = createElement(documentRef, "span", "xc-cc-lobby-avatar", player.name.slice(0, 1));
           item.appendChild(avatar);
           const nameButton = createButton(documentRef, player.name, () => beginRename(item, player), "xc-cc-lobby-name", signal);
           item.appendChild(nameButton);
+          if (player.kind === "bot") {
+            item.appendChild(createElement(documentRef, "span", "xc-cc-bot-label", "BOT"));
+            const level = selectControl(`${player.name}: Bot-Level`, levelOptions, player.botLevel);
+            const speed = selectControl(`${player.name}: Bot-Geschwindigkeit`, [["realistic", "Realistisch"], ["fast", "Schnell"]], player.speed);
+            level.addEventListener("change", () => {
+              player.botLevel = Number(level.value);
+            }, signal ? { signal } : void 0);
+            speed.addEventListener("change", () => {
+              player.speed = speed.value;
+            }, signal ? { signal } : void 0);
+            item.appendChild(level);
+            item.appendChild(speed);
+          }
+          const remove = createButton(documentRef, "×", () => {
+            if (lobbyPlayers.length <= 2) return;
+            lobbyPlayers = lobbyPlayers.filter((entry) => entry.id !== player.id);
+            renderLobby();
+          }, "", signal);
+          remove.setAttribute("aria-label", `${player.name} entfernen`);
+          remove.disabled = lobbyPlayers.length <= 2;
+          item.appendChild(remove);
           target.list.appendChild(item);
-        });
-      });
+        }
+      }
     }
     function showLobby() {
       lobby.classList.remove("xc-cc-lobby--hidden");
@@ -48304,13 +48880,168 @@ xcCcAuthBridge();
     function hideLobby() {
       lobby.classList.add("xc-cc-lobby--hidden");
     }
+    function getBotTurn() {
+      if (!botVisit || liveMode || boardFailed) return null;
+      const state = controller.getState();
+      if (!state || state.phase === "finished") return null;
+      const visit = state.currentVisit;
+      if (visit && visit.visitId !== botVisit.visitId) return null;
+      return { ...botVisit, kind: "bot", ended: !visit, dartIndex: visit?.darts.length ?? 3 };
+    }
+    const botCoordinator = createBotTurnCoordinator({
+      getTurn: getBotTurn,
+      isAnimating: () => controller.queue.pendingCount > 0,
+      onDart(event) {
+        submitDart(event.score);
+      },
+      onEnd() {
+        if (boardMode) boardAwaitClear = true;
+        botVisit = null;
+        pendingResultDarts = null;
+        controller.nextTurn();
+        syncBotTurn();
+        updateHud();
+      }
+    });
+    function stopBotTurn() {
+      botCoordinator.stop();
+      botVisit = null;
+    }
+    function syncBotTurn() {
+      const visit = controller.getState()?.currentVisit;
+      const player = lobbyPlayers.find((entry) => entry.id === visit?.playerId);
+      if (player?.kind !== "bot") {
+        stopBotTurn();
+        if (boardMode && !boardFailed) setBoardNotice(boardAwaitClear ? "Board (experimentell) · Warte auf leeres Board nach Bot-Aufnahme." : "Board (experimentell) · Wirf und ziehe die Darts am Board ab.");
+        return;
+      }
+      botVisit = { key: visit.visitId, playerId: player.id, visitId: visit.visitId, level: player.botLevel, speed: player.speed };
+      if (boardMode) setBoardNotice(`Board (experimentell) · ${player.name} (BOT) wirft. Bitte Board freihalten.`);
+      botCoordinator.sync();
+    }
+    function canStartLocal() {
+      if (currentNativeLobbyId(windowRef?.location)) {
+        rosterStatus.textContent = "Bitte die native Lobby zuerst ohne Spielstart verlassen.";
+        return false;
+      }
+      return true;
+    }
+    function stopBoard() {
+      if (!boardMode) return;
+      boardAdapter?.stop();
+      boardAdapter = null;
+      boardMode = false;
+      boardFailed = false;
+      boardAwaitClear = false;
+      boardNotice = "";
+      boardButton.disabled = false;
+      startBattleButton.disabled = false;
+      boardInput.disabled = false;
+      liveAdapter.start();
+    }
+    function setBoardNotice(message) {
+      boardNotice = message;
+      boardStatus.textContent = message;
+      demoInfo.textContent = message;
+    }
+    function startBoard() {
+      if (liveMode || boardMode || !canStartLocal()) return;
+      if (!lobbyPlayers.some((player) => player.kind === "human")) {
+        boardStatus.textContent = "Board-Modus benötigt mindestens einen Menschen.";
+        return;
+      }
+      stopBotTurn();
+      boardFailed = false;
+      boardAwaitClear = false;
+      if (!boardEndpoint(boardInput.value) || typeof context.gmRequest !== "function") {
+        boardStatus.textContent = "Private IPv4-Adresse (ohne URL) und Tampermonkey erforderlich.";
+        return;
+      }
+      liveAdapter.stop();
+      boardMode = true;
+      boardButton.disabled = true;
+      startBattleButton.disabled = true;
+      boardInput.disabled = true;
+      setBoardNotice("Board (experimentell) · Warte auf leeres, wurfbereites Board …");
+      let ready = false;
+      boardAdapter = createBoardAdapter({
+        input: boardInput.value,
+        gmRequest: context.gmRequest,
+        onReady() {
+          ready = true;
+          closeCorrection();
+          pendingResultDarts = null;
+          controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
+          controller.startVisit();
+          syncBotTurn();
+          hideLobby();
+          updateHud();
+        },
+        onSnapshot(snapshot) {
+          if ((botVisit || boardAwaitClear) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
+            boardFailed = true;
+            boardAdapter?.stop();
+            stopBotTurn();
+            setBoardNotice("Board gestoppt: unerwartete physische Board-Aktivität während Bot-Aufnahme oder Übergabe. Board leeren und Partie neu starten.");
+            updateHud();
+            return false;
+          }
+          if (boardAwaitClear && !botVisit) {
+            boardAwaitClear = false;
+            setBoardNotice("Board (experimentell) · Wirf und ziehe die Darts am Board ab.");
+          }
+          return true;
+        },
+        onDart(score) {
+          if (botVisit || boardAwaitClear) {
+            boardFailed = true;
+            boardAdapter?.stop();
+            stopBotTurn();
+            setBoardNotice("Board gestoppt: unerwarteter physischer Dart während Bot-Aufnahme. Board leeren und Partie neu starten.");
+            updateHud();
+            return false;
+          }
+          if (!controller.getState()?.currentVisit) throw new Error("Kein aktiver Wurf");
+          submitDart(score);
+          if (controller.getState()?.phase === "finished") {
+            boardAdapter?.stop();
+            setBoardNotice("Board (experimentell) · Partie beendet.");
+            return false;
+          }
+          return true;
+        },
+        onTakeout() {
+          pendingResultDarts = null;
+          controller.nextTurn();
+          syncBotTurn();
+          updateHud();
+        },
+        onFault(message) {
+          boardFailed = true;
+          stopBotTurn();
+          setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
+          if (!ready) {
+            stopBoard();
+            boardStatus.textContent = message;
+          }
+          updateHud();
+        }
+      });
+      boardAdapter.start();
+    }
     function startBattle() {
-      if (liveMode) {
+      if (liveMode || boardMode || !canStartLocal()) {
         return;
       }
       pendingResultDarts = null;
+      stopBotTurn();
+      liveAdapter.stop();
       const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
       controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
+      if (lobbyPlayers.some((player) => player.kind === "bot")) {
+        controller.startVisit();
+        syncBotTurn();
+      }
       hideLobby();
       updateHud();
     }
@@ -48320,8 +49051,9 @@ xcCcAuthBridge();
       reducedMotion: () => Boolean(motionQuery?.matches),
       onRender: (view) => {
         renderOverlay(overlay, view);
-        if (view.live && liveMode) updateHud();
-        demoInfo.textContent = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
+        if (view.liveSnapshot && liveMode) updateHud(view.liveDartAdded);
+        const modeInfo = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
+        demoInfo.textContent = boardMode ? boardNotice : modeInfo;
         live.textContent = view.announcement || liveTextFor(view);
       }
     });
@@ -48354,9 +49086,16 @@ xcCcAuthBridge();
         const wasLive = liveMode;
         liveMode = active;
         pendingResultDarts = null;
+        endBattleButton.textContent = active ? "Originalansicht" : "Beenden";
         if (active) {
+          stopBotTurn();
+          closeCorrection();
           hideLobby();
+          if (overlay.root.classList.contains("xc-cc-hidden")) {
+            liveLaunchButton.classList.remove("xc-cc-live-launch--hidden");
+          }
         } else if (wasLive) {
+          hideDemo();
           controller.startMatch(
             lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
             lobbyTeams(),
@@ -48380,9 +49119,12 @@ xcCcAuthBridge();
         if (!side) {
           return;
         }
-        const player = state.players?.find((entry) => entry.id === side.playerIds[0]);
-        const isActive = currentPlayerId === side.playerIds[0];
-        target.name.textContent = isActive ? `▶ ${player?.name ?? side.playerIds[0]}` : player?.name ?? side.playerIds[0];
+        const id = side.playerIds.includes(currentPlayerId) ? currentPlayerId : side.playerIds[side.nextPlayerIndex] ?? side.playerIds[0];
+        const player = state.players?.find((entry) => entry.id === id);
+        const isActive = side.playerIds.includes(currentPlayerId);
+        const kind = lobbyPlayers.find((entry) => entry.id === id)?.kind;
+        const name = `${player?.name ?? id}${!liveMode && kind === "bot" ? " · BOT" : ""}`;
+        target.name.textContent = isActive ? `▶ ${name}` : name;
         target.name.classList?.toggle("xc-cc-hud-team--active", isActive);
         target.panel.classList?.toggle("xc-cc-hud-panel--inactive", !isActive);
         const fraction = side.maxXp > 0 ? Math.max(0, Math.min(1, side.xp / side.maxXp)) : 0;
@@ -48410,9 +49152,9 @@ xcCcAuthBridge();
       showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
       renderVisitFeedback(overlay, darts, animate && !motionQuery?.matches);
       startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
-      startVisitButton.disabled = liveMode || state.phase === "finished";
-      undoButton.disabled = liveMode || !controller.canUndo?.();
-      if (liveMode) {
+      startVisitButton.disabled = liveMode || boardMode || Boolean(botVisit) || state.phase === "finished";
+      undoButton.disabled = liveMode || boardMode || Boolean(botVisit) || !controller.canUndo?.();
+      if (liveMode || boardMode || botVisit) {
         slotButtons.forEach((slot) => {
           slot.disabled = true;
         });
@@ -48427,7 +49169,14 @@ xcCcAuthBridge();
     showLobby();
     const tileReplacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: showDemo });
     tileReplacer.start();
+    function updateNativeLauncher() {
+      nativeLauncher.classList.toggle("xc-cc-live-launch--hidden", !currentNativeLobbyId(windowRef?.location) || !overlay.root.classList.contains("xc-cc-hidden") || boardMode || liveMode || Boolean(botVisit));
+    }
+    updateNativeLauncher();
+    const nativeTimer = windowRef?.setInterval?.(updateNativeLauncher, 500) ?? null;
     return () => {
+      boardAdapter?.stop();
+      stopBotTurn();
       liveAdapter.stop();
       unsubscribeBridge();
       tileReplacer.disconnect();
@@ -48435,6 +49184,9 @@ xcCcAuthBridge();
       controller.cancelAll();
       if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
       overlay.root.remove?.();
+      liveLaunchButton.remove?.();
+      nativeLauncher.remove?.();
+      if (nativeTimer !== null) windowRef?.clearInterval?.(nativeTimer);
       domGuards.removeNodeById?.(STYLE_ID20);
       mountedDocuments.delete(documentRef);
     };
@@ -49786,7 +50538,7 @@ xcCcAuthBridge();
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.9.0";
+  var API_VERSION = "3.10.0";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
@@ -51713,10 +52465,10 @@ xcCcAuthBridge();
       }
     }),
     "cannon-clash": featureCopy({
-      cardDescription: "Spielbare Cannon-Clash-Demo mit Burgen, Kanonenkugeln und XP-Balken.",
-      visibleDescription: "Eine Demo-Partie mit vier Spielern: Wurf starten, Dartwert eingeben, Kanonenkugel fliegt auf die gegnerische Burg.",
-      visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Die Demo ist kein Live-Spiel.",
-      usefulWhen: "Wenn du Cannon Clash ohne Board ausprobieren oder die Demo-Logik testen möchtest.",
+      cardDescription: "Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus.",
+      visibleDescription: "Lokale Partien für 2–8 Menschen und Bots: Spieler auswählen, Teams mischen und mit manuellen Dartwerten oder einem lokalen Board spielen.",
+      visualDescription: "Zwei Burgen auf Inseln mit XP-Balken. Jeder Dart feuert sofort eine Kugel auf einer Parabel; Treffer zeigen eine Explosion und reduzieren die gegnerische XP. Der experimentelle Board-Modus liest reale Darttreffer; die Demo verwendet manuelle Werte.",
+      usefulWhen: "Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.",
       fields: { debug: DEBUG_FIELD }
     })
   });

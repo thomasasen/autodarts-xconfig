@@ -122,7 +122,7 @@ function teamXpOf(side, fallback) {
 
 // Returns undefined when no visit is present (between visits), null when
 // a visit is present but invalid (the whole frame must be rejected).
-function currentVisitOf(raw, teams, dartsPerVisit) {
+function currentVisitOf(raw, teams, dartsPerVisit, visitSequence) {
   const visit = raw?.currentVisit ?? raw?.visit ?? raw?.currentTurn ?? null;
   if (!isRecord(visit)) {
     return undefined;
@@ -139,7 +139,7 @@ function currentVisitOf(raw, teams, dartsPerVisit) {
   }
   const team = teams.blue.includes(playerId) ? "blue" : "red";
   return {
-    visitId: typeof visit.visitId === "string" ? visit.visitId : `live-visit-${darts.length}`,
+    visitId: typeof visit.visitId === "string" ? visit.visitId : `live-visit-${visitSequence}`,
     team,
     playerId,
     darts,
@@ -181,13 +181,17 @@ export function mapMatchStateToDomainState(raw, { visitSequence = 0 } = {}) {
   }
   const dartsPerVisit = Number.isInteger(raw.dartsPerVisit) && raw.dartsPerVisit > 0 ? raw.dartsPerVisit : DEFAULT_DARTS_PER_VISIT;
   const finished = Boolean(raw.finished) || raw.phase === "finished" || Boolean(raw.winner);
-  const visitResult = finished ? undefined : currentVisitOf(raw, teamIds, dartsPerVisit);
-  if (visitResult === null) {
+  const visitResult = currentVisitOf(raw, teamIds, dartsPerVisit, visitSequence);
+  if (visitResult === null && !finished) {
     return null;
   }
-  const currentVisit = visitResult ?? null;
   const winnerId = typeof raw.winner === "string" ? raw.winner : (isRecord(raw.winner) ? raw.winner.id ?? raw.winner.playerId : null);
   const winnerTeam = winnerId && teamIds.blue.includes(winnerId) ? "blue" : winnerId && teamIds.red.includes(winnerId) ? "red" : null;
+  // Do not infer the final shot; only keep an explicit winning visit provided
+  // by the server, with the opponent's castle confirmed destroyed.
+  const finalVisitConfirmed = finished && visitResult?.team === winnerTeam &&
+    (winnerTeam === "blue" ? redXp === 0 : winnerTeam === "red" && blueXp === 0);
+  const currentVisit = (!finished || finalVisitConfirmed) ? (visitResult ?? null) : null;
 
   const currentPlayerId = currentVisit?.playerId
     ?? raw.currentPlayerId

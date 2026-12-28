@@ -1,6 +1,8 @@
 # Cannon Clash — Nachbau-Doku
 
 - **Typ:** New / Plus, Web-only (Stand der Erfassung)
+- **Lokaler Board Manager:** [Verifizierter API-Vertrag und Testprotokoll](../../AUTODARTS-BOARD-API.md)
+- **Ab xConfig 3.10.0:** [Native Spielerauswahl (experimentell)](../../AUTODARTS-PLAYER-API.md) und [lokale Bots](../../AUTODARTS-BOT-CONCEPT.md)
 - **Version:** 1.0.0 · **Spieler:** 2–8 · **Darts pro Wurf:** 3
 - **Screenshots:** `../screenshots/cannon-clash/` (`cover.jpg`,
   `1.jpg`–`4.jpg`), UI-Dialog: `../ui/cannon-clash-detail.png`
@@ -52,3 +54,51 @@
 - Die sechs Munitions-Klassen und ihre Score-Schwellen
   (z. B. 20/40/60er-Treffer, „ROYAL DESTRUCTION").
 - Sichtbare Zerstörungsstufen der Burgen pro XP-Schwelle.
+
+## Lokale Spielerauswahl und Bots
+
+In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Jeder Bot erhält eine eigene Stufe (1–11, Zielwerte 20–120 PPR) und Geschwindigkeit (Realistisch oder Schnell). Manuelle Dartwerte ermöglichen eine Partie ohne Board; im Board-Modus werden menschliche Würfe tatsächlich vom Board gelesen und Bots automatisch lokal gewertet. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
+
+## Lokaler Board-Modus: konkrete Spielintegration
+
+1. Cannon Clash in xConfig aktivieren, die zusätzliche Cannon-Clash-Kachel
+   öffnen und Spieler sowie Start-XP festlegen. Das native Autodarts-Spiel
+   bleibt separat verfügbar.
+2. Unter der Board-Adresse nur die private IPv4-Adresse (optional mit
+   `:3180`) eintragen, dann „Start Board (experimentell)“ wählen.
+3. Der lokale Client verwendet `GM_xmlhttpRequest` (anonym, feste GET-URL,
+   kein Redirect, Timeout 3 s, Poll-Intervall 500 ms). Es kann eine
+   Tampermonkey-Domainfreigabe für diese einzelne IP erforderlich sein.
+   Nur die konkrete Board-IP freigeben, niemals alle Domains. Die Browser-
+   Freigabe wurde noch nicht live bestätigt. HTTPS/HTTP-Mixed-Content wird
+   nicht über deaktivierte Browser-Sicherheitsfunktionen umgangen.
+4. Erst starten, wenn der erste gültige Snapshot ein leeres Board zeigt
+   (max. 60 s). Danach löst jeder neue physisch erkannte Dart eine Wertung
+   aus. Nach bestätigtem Abziehen wechselt der Spieler. Demo-Eingaben (Darts,
+   Next und Rückgängig) sind im Board-Modus gesperrt.
+5. „Beenden“ stoppt das Polling. Bei Verbindungsausfall, unbekanntem Status,
+   Wurfkorrektur oder nicht eindeutigem Abziehen stoppt der Modus; er rät
+   keine Werte und fällt nicht auf simulierte Würfe zurück. Neustart der
+   Partie ist notwendig; sichere Korrektursynchronisation ist noch offen.
+
+Implementierung: [board-adapter.js](../../../src/features/cannon-clash/live/board-adapter.js)
+und [index.js](../../../src/features/cannon-clash/index.js). Der native,
+read-only Cloud-Match-Spiegel ist getrennt in `live/api-client.js` und
+`live/live-adapter.js`; er ist für den lokalen Board-Modus nicht nötig.
+
+### Spielbezogene Regression
+
+Die realen Sequenzen sind bereits (ohne Anwender-IP/Anmeldedaten) in
+[tests/runtime/cannon-clash-board.test.js](../../../tests/runtime/cannon-clash-board.test.js)
+und im Lobby-/HUD-Integrationstest
+[tests/runtime/cannon-clash.test.js](../../../tests/runtime/cannon-clash.test.js)
+hinterlegt.
+
+```bash
+node --test tests/runtime/cannon-clash-board.test.js tests/runtime/cannon-clash-live.test.js tests/runtime/cannon-clash.test.js tests/domain/cannon-clash-rules.test.js
+```
+
+Erwartung: 34 XP Abzug auf Rot und 36 XP Abzug auf Blau ausgehend von je
+360 XP (326 und 324 XP), ein Spielerwechsel nach jedem Takeout, kein
+doppelter Treffer bei wiederholtem Poll. 124 fokussierte Tests und ESLint
+waren am 28.12.2026 grün.

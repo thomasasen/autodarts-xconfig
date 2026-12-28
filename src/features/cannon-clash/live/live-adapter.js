@@ -82,6 +82,7 @@ export function createCannonClashLiveAdapter({
       return;
     }
     if (matchId !== lastMatchId) {
+      setLive(false);
       lastMatchId = matchId;
       lastState = null;
       visitSequence = 0;
@@ -106,7 +107,6 @@ export function createCannonClashLiveAdapter({
       scheduleNext(currentEpoch);
       return;
     }
-    consecutiveFailures = 0;
     const mapState = () => {
       try {
         return mapMatchStateToDomainState(raw, { visitSequence });
@@ -122,15 +122,21 @@ export function createCannonClashLiveAdapter({
       scheduleNext(currentEpoch);
       return;
     }
+    consecutiveFailures = 0;
     try {
       const previous = lastState;
       const announcement = previous
         ? liveAnnouncementForPlayerChange(previous, mapped)
         : "Live-Match erkannt";
+      mapped.gameId = matchId;
       if (mapped.currentVisit && (!previous || !previous.currentVisit
-        || previous.currentVisit.playerId !== mapped.currentVisit.playerId)) {
+        || previous.currentVisit.playerId !== mapped.currentVisit.playerId
+        || previous.currentVisit.visitId !== mapped.currentVisit.visitId
+        || mapped.currentVisit.darts.length < previous.currentVisit.darts.length)) {
+        const syntheticId = mapped.currentVisit.visitId === `live-visit-${visitSequence}`;
         visitSequence += 1;
         mapped.visitSequence = visitSequence;
+        if (syntheticId) mapped.currentVisit.visitId = `live-visit-${visitSequence}`;
       }
       lastState = mapped;
       controller?.setLiveState?.(mapped, announcement ? { announcement } : {});
