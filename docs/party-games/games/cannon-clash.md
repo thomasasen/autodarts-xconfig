@@ -90,6 +90,10 @@ Rauch endet automatisch und entfällt bei reduzierter Bewegung.
 
 ## Lokale Spielerauswahl und Bots
 
+Ab xConfig 3.10.4 verwendet die zusätzliche lokale Kachel das skalierbare
+Arcade-Versus-Motiv mit zwei Kanonen und einem integrierten LOKAL-Hinweis.
+Öffnung per Maus oder Tastatur und die native Kachel bleiben unverändert.
+
 In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Pro Spielerplatz gibt es genau eine Auswahl: Mensch oder Bot Stufe 1–11 (20+ bis 120+ PPR). Mensch zeigt das Namensfeld; Bots werfen standardmäßig im realistischen Tempo. Dieselbe Bot-Stufe kann mehrfach gewählt werden. Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
 
 ## Lokaler Board-Modus: konkrete Spielintegration

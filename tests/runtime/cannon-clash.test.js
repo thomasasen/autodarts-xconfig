@@ -147,22 +147,24 @@ test("tile replacer adds the demo alongside the native Cannon Clash tile", () =>
   assert.equal(demoTiles.length, 1);
   assert.equal(demoTiles[0].parentNode, documentRef.body);
   assert.equal(demoTiles[0].nextElementSibling, original);
-  // The cover shows castles, cannons and a header, not just the arena.
-  const artKeys = [];
-  const walk = (node) => {
-    if (node?.getAttribute?.("data-art")) {
-      artKeys.push(node.getAttribute("data-art"));
-    }
-    (node?.children || []).forEach(walk);
-  };
-  walk(demoTiles[0]);
-  ["arena-background", "castle-blue-intact", "castle-red-intact", "cannon-base-blue", "cannon-base-red", "cannon-barrel"].forEach((key) => {
-    assert.equal(artKeys.includes(key), true, `missing tile art ${key}`);
-  });
-  assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
+  // The self-contained approved SVG is mounted once, retaining the native
+  // host class, accessible button label and original official neighbor.
+  const svg = demoTiles[0].children[0];
+  assert.equal(svg.getAttribute("viewBox"), "0 0 1600 900");
+  assert.equal(svg.getAttribute("preserveAspectRatio"), "xMidYMid meet");
+  assert.equal(svg.getAttribute("aria-hidden"), "true");
+  assert.equal(svg.children[0].getAttribute("data-art"), "menu-arcade-versus");
+  assert.equal(demoTiles[0].children.length, 1, "no duplicate HTML badge");
+  assert.match(demoTiles[0].getAttribute("aria-label"), /Cannon Clash \(Lokal\)/);
+  assert.match(demoTiles[0].getAttribute("class"), /host-tile/);
   assert.equal(original.style.getPropertyValue("display"), "");
-  assert.match(collectText(demoTiles[0]), /CANNON CLASH/);
-  assert.match(collectText(demoTiles[0]), /LOKAL/);
+  const cover = ART["menu-arcade-versus"];
+  assert.equal(cover.viewBox, "0 0 1600 900");
+  assert.match(cover.inner, />VS<\/text>/);
+  assert.match(cover.inner, />CANNON CLASH<\/text>/);
+  assert.equal([...cover.inner.matchAll(/>LOKAL<\/text>/g)].length, 1);
+  assert.match(cover.inner, /blue fantasy game carriage/);
+  assert.match(cover.inner, /red fantasy game carriage/);
   demoTiles[0].click();
   assert.equal(opened, 1);
   // Idempotent: a second pass does not duplicate the demo tile.

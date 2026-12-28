@@ -12,6 +12,13 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.10.4] - 2026-12-28
+
+### Changed
+
+- Nutzerwirkung: Cannon Clash erhält die neue „Arcade Versus“-Menükachel mit zwei deutlich erkennbaren Kanonen, blau-rotem Duellmotiv, zentralem VS und einem integrierten LOKAL-Hinweis.
+  Technik: Skalierbares, eingebettetes 16:9-SVG mit klarer Schaltflächenbeschriftung; die native Kachel bleibt erhalten, die lokale Spielöffnung und die übrigen Menükacheln bleiben unverändert.
+
 ## [3.10.3] - 2026-12-28
 
 ### Added
@@ -2588,6 +2595,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.10.4]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.3...v3.10.4
 [3.10.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.2...v3.10.3
 [3.10.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.1...v3.10.2
 [3.10.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.0...v3.10.1

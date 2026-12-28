@@ -514,6 +514,10 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 ## Cannon Clash: Spielerauswahl und Animationen
 
+Ab xConfig 3.10.4 erkennst du die lokale Cannon-Clash-Kachel am neuen
+Arcade-Versus-Motiv: zwei Kanonen, blau-rotes Duell und ein integrierter
+LOKAL-Hinweis. Das Spiel öffnet sich wie bisher.
+
 Ab xConfig 3.10.3 wählst du pro Spielerplatz direkt **Mensch** oder
 **Bot Stufe 1–11** (20+ bis 120+ PPR). Menschennamen bleiben beim Wechsel
 zur Bot-Auswahl erhalten; die Team-Zuordnung bleibt unabhängig.

@@ -331,12 +331,13 @@ body:has(.${ROOT_CLASS}:not(.xc-cc-hidden)) [role="img"][aria-label="Dartboard"]
 .xc-cc-native-launch{left:auto;right:1rem}
 .xc-cc-live-launch--hidden{display:none!important}
 .xc-cc-demo-tile{position:relative;overflow:hidden;border:0;padding:0;width:100%;aspect-ratio:16/9;background:#0f172a;cursor:pointer;font:inherit;text-align:left}
-.xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
-.xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
-.xc-cc-demo-tile__badge{position:absolute;top:10px;right:10px;background:#f59e0b;color:#451a03;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.08em;pointer-events:none}
+.xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:filter .25s ease}
+.xc-cc-demo-tile:hover .xc-cc-demo-tile-art{filter:brightness(1.08)}
+.xc-cc-demo-tile:focus-visible{outline:2px solid #fbbf24;outline-offset:3px}
 .${ROOT_CLASS}.xc-cc-reduced *{animation:none!important;transition:none!important}
 .${ROOT_CLASS}.xc-cc-reduced .xc-cc-falling,.${ROOT_CLASS}.xc-cc-reduced .xc-cc-debris{display:none}
 @media (prefers-reduced-motion: reduce){
+  .xc-cc-demo-tile .xc-cc-demo-tile-art{transition:none}
   .${ROOT_CLASS} .xc-cc-falling,.${ROOT_CLASS} .xc-cc-debris{display:none!important}
   .${ROOT_CLASS} *{animation:none!important;transition:none!important}
 }

@@ -12,7 +12,7 @@ const assetsDir = path.join(repoRoot, "src", "features", "cannon-clash", "assets
 const outFile = path.join(repoRoot, "src", "features", "cannon-clash", "art.js");
 
 const USED = new Set([
-  "arena-background",
+  "arena-background", "menu-arcade-versus",
   "cloud-layer",
   ...["blue", "red"].flatMap((team) => [
     `castle-${team}-intact`,
