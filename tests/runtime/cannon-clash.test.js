@@ -1226,3 +1226,121 @@ test("damage number pop keyframes and gold large tier exist in the stylesheet", 
   assert.match(css, /\.xc-cc-castle--glowing/);
   assert.match(css, /\.xc-cc-ember--large/);
 });
+
+test("queued impacts draw XP-based cracks in order and undo/reset restore the exact length", () => {
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  const rig = queueWithCallbacks();
+  const controller = createCannonClashController({ ...rig, onRender: (view) => renderOverlay(overlay, view) });
+  const offset = (team) => Number(overlay.elements.castles[team].cracks.children[0].getAttribute("stroke-dashoffset"));
+  controller.startDemo();
+  controller.startVisit();
+  controller.applyScore(20);
+  controller.applyScore(40);
+  assert.equal(offset("red"), 100);
+  rig.fireLast(0);
+  rig.fireLast(600);
+  const first = offset("red");
+  assert.ok(first < 100);
+  rig.fireLast(1300);
+  assert.ok(offset("red") < first);
+  assert.equal(offset("blue"), 100);
+  controller.undo();
+  assert.equal(offset("red"), first);
+  assert.equal(overlay.elements.castles.red.cracks.classList.contains("xc-cc-cracks--growing"), false);
+  controller.applyScore(40);
+  controller.replaceLastDart(0);
+  assert.equal(controller.queue.pendingCount, 0);
+  assert.equal(offset("red"), first);
+  controller.reset();
+  assert.equal(offset("red"), 100);
+});
+
+test("a stale barrel frame cannot reverse a rapid turn change", (t) => {
+  const rig = queueWithCallbacks();
+  const previous = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = rig.requestFrame;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = previous;
+  });
+  const overlay = buildCannonClashOverlay(new FakeDocument());
+  const blue = makeDemoState();
+  const red = makeDemoState({ activeTeam: "red", currentVisit: null });
+  renderOverlay(overlay, { state: blue, reducedMotion: true });
+  renderOverlay(overlay, { state: red });
+  renderOverlay(overlay, { state: blue, undo: true });
+  while (rig.callbacks.size) rig.fireLast(performance.now() + 500);
+  assert.match(overlay.elements.barrelBlue.getAttribute("transform"), /rotate\(-35\)/);
+  assert.match(overlay.elements.barrelRed.getAttribute("transform"), /rotate\(8\)/);
+});
+
+test("red can win too: only the defeated masonry falls, never a barrel or reduced-motion castle", () => {
+  for (const reducedMotion of [false, true]) {
+    const overlay = buildCannonClashOverlay(new FakeDocument());
+    const { castles, crown, defeat, barrelBlue } = overlay.elements;
+    const before = makeDemoState({ activeTeam: "red", currentVisit: null });
+    const after = { ...before, phase: "finished", winner: "red", teams: { ...before.teams, blue: { xp: 0, maxXp: 720 } } };
+    renderOverlay(overlay, { state: before, reducedMotion });
+    const pivot = barrelBlue.getAttribute("transform");
+    renderOverlay(overlay, { state: after, reducedMotion });
+    assert.equal(artKeyOf(castles.blue.art), "castle-blue-ruin");
+    assert.equal(castles.blue.falling.children.length, reducedMotion ? 0 : 1);
+    assert.equal(castles.red.falling.children.length, 0);
+    assert.equal(barrelBlue.getAttribute("transform"), pivot);
+    assert.equal(crown.getAttribute("x"), "725");
+    assert.equal(defeat.getAttribute("x"), "180");
+    renderOverlay(overlay, { state: before, undo: true, reducedMotion });
+    assert.equal(castles.blue.falling.children.length, 0);
+    assert.equal(displayOf(defeat), "none");
+    assert.equal(artKeyOf(castles.blue.art), "castle-blue-intact");
+  }
+});
+
+test("the HUD retains a third miss, recomputes the streak on undo and clears it on take-out", (t) => {
+  const { documentRef, cleanup } = mount();
+  t.after(cleanup);
+  const random = t.mock.method(Math, "random", () => 0.999);
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const slots = root.querySelectorAll(".xc-cc-hud-slot");
+  const total = findByClass(root, "xc-cc-hud-slot--total-value");
+  const fire = findByClass(root, "xc-cc-fire");
+  const miss = findByClass(root, "xc-cc-miss");
+  slots[0].click();
+  slots[1].click();
+  assert.match(collectText(fire), /ON FIRE ×2/);
+  assert.equal(total.textContent, "120");
+  random.mock.mockImplementation(() => 0);
+  slots[2].click();
+  assert.equal(displayOf(miss), "inline");
+  assert.equal(displayOf(fire), "none");
+  assert.equal(total.textContent, "120");
+  findButton(root, "Rückgängig").click();
+  assert.equal(displayOf(miss), "none");
+  assert.equal(displayOf(fire), "inline");
+  assert.equal(total.getAttribute("data-count"), null);
+  slots[2].click();
+  findButton(root, "Pfeile abgezogen").click();
+  assert.equal(displayOf(miss), "none");
+  assert.equal(total.textContent, "0");
+});
+
+test("a winning dart stays in the visit total until undo, including overkill", (t) => {
+  const { documentRef, cleanup } = mount();
+  t.after(cleanup);
+  t.mock.method(Math, "random", () => 0.999);
+  const root = findByTestId(documentRef.body, "cannon-clash-overlay");
+  const xp = findByClass(root, "xc-cc-lobby-xp-input");
+  xp.value = "20";
+  xp.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
+  findButton(root, "Start battle").click();
+  findButton(root, "Next").click();
+  const total = findByClass(root, "xc-cc-hud-slot--total-value");
+  findByClass(root, "xc-cc-hud-slot").click();
+  assert.equal(total.textContent, "60");
+  assert.match(collectText(root), /0 \/ 40 XP/);
+  findButton(root, "Rückgängig").click();
+  assert.equal(total.textContent, "0");
+  assert.equal(total.getAttribute("data-count"), null);
+});

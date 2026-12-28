@@ -4,6 +4,8 @@
  *
  * Run: node scripts/capture-xconfig-docs.mjs
  * Requires: npm ci, npx playwright install chromium, ffmpeg
+ * Set FFMPEG_PATH to the absolute path of a trusted FFmpeg executable
+ * when it is not installed at /usr/bin/ffmpeg (including on Windows).
  *
  * These are isolated UI fixtures, not screenshots of a live Autodarts account.
  * No user data, private browser session or invented controls are involved.
@@ -16,6 +18,11 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { USERSCRIPT_ASSET_LOADERS } from "./userscript-build-config.mjs";
 
+// Never resolve a subprocess executable via the repository/current PATH.
+const ffmpegPath = process.env.FFMPEG_PATH || (process.platform === "win32" ? "" : "/usr/bin/ffmpeg");
+if (!path.isAbsolute(ffmpegPath)) {
+  throw new Error("Set FFMPEG_PATH to the absolute path of a trusted FFmpeg executable.");
+}
 const outputDirectory = path.resolve("docs/screenshots");
 const fixtures = [
   ["xconfig-overview-design", '[data-adxconfig-section="template"]'],
@@ -149,7 +156,7 @@ try {
     }
     await locator.screenshot({ path: pngPath, animations: "disabled", timeout: 15000 });
     const result = spawnSync(
-      "ffmpeg",
+      ffmpegPath,
       [
         "-hide_banner", "-loglevel", "error", "-y", "-i", pngPath,
         ...(cropHeight ? ["-vf", `crop=iw:${cropHeight}:0:0`] : []),

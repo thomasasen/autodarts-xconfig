@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
-// @version      3.8.1
+// @version      3.9.0
 // @description  Modular, side-effect resistant Tampermonkey runtime for Autodarts enhancements.
 // @author       Thomas Asen
 // @license      MIT
@@ -42146,7 +42146,7 @@ ${HOST_SELECTOR2}.${ACTIVE_CLASS} .${FILL_CLASS}.ad-ext-x01-remaining-score-bar_
   // package.json
   var package_default = {
     name: "autodarts-xconfig",
-    version: "3.8.1",
+    version: "3.9.0",
     description: "Clean successor architecture for autodarts xConfig userscript modules",
     type: "module",
     imports: {
@@ -45607,23 +45607,34 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     let undoStack = [];
     const cloneState = (snapshot) => JSON.parse(JSON.stringify(snapshot));
     const isReduced = () => typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion);
+    let landedState = null;
     const queue = createAnimationQueue({
       requestFrame: requestFrame2,
       cancelFrame,
       reducedMotion: isReduced,
       onFlightStart: (flight, progress) => {
-        onRender({ state, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+        onRender({ state, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
       },
       onFlightComplete: (flight) => {
-        onRender({ state, flight: null, explosion: flight, reducedMotion: isReduced() });
+        landedState = flight.resultState;
+        onRender({ state, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
       }
     });
     function render(extra = {}) {
-      onRender({ state, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
+      const sceneState = queue.pendingCount && requestFrame2 ? landedState : state;
+      onRender({ state, sceneState, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
     }
     function dispatch(result, extra = {}) {
+      const flight = flightForEvent(result.events.find((event) => event.type === "dartFired"));
+      if (!flight && result.state !== state) {
+        queue.cancelAll();
+      }
+      if (flight && !queue.pendingCount) landedState = state;
       state = result.state;
-      queue.enqueueEvents(result.events);
+      if (flight) {
+        const damage = result.events.find((event) => event.type === "castleDamaged");
+        queue.enqueue({ ...flight, appliedDamage: damage?.appliedDamage, resultState: state });
+      }
       render(extra);
       return result;
     }
@@ -45762,7 +45773,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       }
       queue.cancelAll();
       state = undoStack.pop();
-      render({ notice: "Wurf rückgängig gemacht" });
+      render({ notice: "Wurf rückgängig gemacht", undo: true });
       return { state, events: [] };
     }
     function canUndo() {
@@ -45817,14 +45828,27 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 }
 .${ROOT_CLASS2} .xc-cc-scene-wrap{
   position:relative;
-  flex:1 1 auto;
+  flex:1 1 0;
   min-height:0;
+  background:linear-gradient(#070e1f,#14213c);
   overflow:hidden;
+}
+.${ROOT_CLASS2} .xc-cc-scene-wrap::before{
+  content:"";
+  position:absolute;
+  inset:0 0 56.25vw;
+  background:
+    radial-gradient(circle at 75% 64%,#ffefcc 0 13px,#ffd89a33 14px,transparent 58px),
+    radial-gradient(circle at 18% 39%,#fff9 0 1px,transparent 1.5px) 0 0 / 113px 97px,
+    radial-gradient(circle at 65% 71%,#ffebbe99 0 1px,transparent 1.5px) 0 0 / 151px 83px,
+    linear-gradient(#070e1f,#14213c);
 }
 .${ROOT_CLASS2} .xc-cc-scene{
   display:block;
+  position:absolute;
+  bottom:0;
   width:100%;
-  height:100%;
+  height:min(100%,56.25vw);
   overflow:hidden;
   filter:saturate(1.06);
 }
@@ -45889,6 +45913,8 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 .${ROOT_CLASS2} .xc-cc-hud-slot--miss{background:linear-gradient(180deg,#64748b,#334155);color:#e2e8f0}
 /* Fourth field: visit sum as a large display number in a dark chip. */
 .${ROOT_CLASS2} .xc-cc-hud-slot--total{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:64px;height:56px;padding:6px 12px;background:linear-gradient(180deg,#334155,#1e293b);border:1px solid rgba(251,191,36,.65);color:#fde68a;cursor:default}
+.${ROOT_CLASS2} .xc-cc-hud-slot--total-value[data-count]{position:relative;color:transparent}
+.${ROOT_CLASS2} .xc-cc-hud-slot--total-value[data-count]::after{content:attr(data-count);position:absolute;inset:0;text-align:center;color:#fffbeb;text-shadow:0 0 12px #fb923c}
 .${ROOT_CLASS2} .xc-cc-hud-slot--total-value{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 /* The slot whose dart is being corrected pulses while the popover is open. */
 .${ROOT_CLASS2} .xc-cc-hud-slot--correcting{animation:xc-cc-slot-correcting 1s ease-in-out infinite}
@@ -45960,10 +45986,17 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 .${ROOT_CLASS2} .xc-cc-lobby-xp-button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS2} .xc-cc-lobby-xp-input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center;font-variant-numeric:tabular-nums}
 .${ROOT_CLASS2} .xc-cc-lobby-note{margin:0;font-size:12px;color:#fde68a}
+@media (max-width:1100px){
+  .${ROOT_CLASS2} .xc-cc-hud-slots{gap:5px}
+  .${ROOT_CLASS2} .xc-cc-hud-slot{min-width:0;flex:1;padding:4px;font-size:clamp(18px,3vw,26px)}
+  .${ROOT_CLASS2} .xc-cc-hud-slot--total{flex:1.45}
+  .${ROOT_CLASS2} .xc-cc-hud-slot--total-value{font-size:clamp(21px,3.2vw,30px)}
+}
 @media (max-width:760px){
   .${ROOT_CLASS2} .xc-cc-hud-panels{grid-template-columns:1fr}
   .${ROOT_CLASS2} .xc-cc-lobby-vs{font-size:28px}
 }
+.${ROOT_CLASS2} .xc-cc-banner-layer{position:absolute;top:3%;left:50%;transform:translateX(-50%);width:min(100%,78vw,95vh);height:auto;pointer-events:none;overflow:visible}
 .${ROOT_CLASS2} .xc-cc-banner{font-size:36px;font-weight:900;letter-spacing:.05em;fill:#fff7cc;stroke:#451a03;stroke-width:4px;paint-order:stroke;filter:drop-shadow(0 4px 0 rgba(69,26,3,.35));transform-box:fill-box;transform-origin:50% 50%}
 .${ROOT_CLASS2} .xc-cc-banner:not(:empty){animation:xc-cc-banner-in 320ms cubic-bezier(.16,1.4,.36,1) both}
 .${ROOT_CLASS2} .xc-cc-pip{stroke:#ffffff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(2,6,23,.4))}
@@ -46012,6 +46045,28 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 @keyframes xc-cc-flag-wave{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 @keyframes xc-cc-cloud-drift{from{transform:translateX(-10px)}to{transform:translateX(14px)}}
 @keyframes xc-cc-glint{from{opacity:.18}to{opacity:.55}}
+.${ROOT_CLASS2} .xc-cc-ripple{opacity:.3;animation:xc-cc-ripple 4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS2} .xc-cc-gulls{animation:xc-cc-glide 21s ease-in-out infinite alternate}
+.${ROOT_CLASS2} .xc-cc-callout{font-size:22px;font-weight:900;letter-spacing:.025em;fill:#fff1b7;paint-order:stroke;stroke:#551e10;stroke-width:3}
+.${ROOT_CLASS2} .xc-cc-miss .xc-cc-callout{fill:#ecfeff;stroke:#12304c;stroke-width:5}
+@media (max-width:760px){
+  .${ROOT_CLASS2} .xc-cc-miss .xc-cc-callout{font-size:28px}
+}
+.${ROOT_CLASS2} .xc-cc-flame{animation:xc-cc-flicker 540ms ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.${ROOT_CLASS2} .xc-cc-miss--active .xc-cc-sinker{animation:xc-cc-sink 260ms ease-in both}
+.${ROOT_CLASS2} .xc-cc-miss--active .xc-cc-wake{animation:xc-cc-wake 790ms 210ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-miss--active .xc-cc-splash{animation:xc-cc-splash 580ms 190ms ease-out both}
+.${ROOT_CLASS2} .xc-cc-miss--active .xc-cc-callout{animation:xc-cc-banner-hit 380ms 200ms ease-out both;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS2} .xc-cc-cracks{filter:drop-shadow(1px 1px 0 #e9c498)}
+.${ROOT_CLASS2} .xc-cc-cracks--growing path{transition:stroke-dashoffset 480ms cubic-bezier(.15,.55,.3,1)}
+.${ROOT_CLASS2} .xc-cc-falling:not(:empty){animation:xc-cc-collapse 760ms ease-in both;transform-box:fill-box;transform-origin:50% 96%}
+@keyframes xc-cc-ripple{from{opacity:.12;transform:translateX(-8px) scaleX(.8)}to{opacity:.62;transform:translateX(10px) scaleX(1.13)}}
+@keyframes xc-cc-glide{0%{transform:translate(-23px,9px)}55%{transform:translate(78px,-21px)}100%{transform:translate(152px,2px)}}
+@keyframes xc-cc-flicker{from{transform:scale(.94,.88) skewX(5deg)}to{transform:scale(1.06,1.08) skewX(-5deg);fill:#fcd34d}}
+@keyframes xc-cc-sink{from{transform:translateY(-79px)}80%{opacity:1}to{transform:translateY(7px);opacity:0}}
+@keyframes xc-cc-wake{from{transform:scale(.2);opacity:1}to{transform:scale(1.85,.85);opacity:0}}
+@keyframes xc-cc-splash{0%{transform:scale(.25,0)}42%{transform:scale(1,1.12);opacity:1}100%{transform:scale(1.28,.25);opacity:0}}
+@keyframes xc-cc-collapse{0%{transform:rotate(0)}24%{transform:rotate(-4deg)}54%{transform:rotate(6deg) scaleY(.86);opacity:1}85%{transform:scaleY(.28) skewX(-9deg);opacity:.7}100%{transform:scaleY(.22);opacity:0}}
 .${ROOT_CLASS2} .xc-cc-cloud--slow{animation:xc-cc-cloud-drift-slow 46s ease-in-out infinite alternate}
 .${ROOT_CLASS2} .xc-cc-cloud--fast{animation:xc-cc-cloud-drift-slow 32s ease-in-out infinite alternate-reverse}
 .${ROOT_CLASS2} .xc-cc-cannon--active{filter:drop-shadow(0 0 10px rgba(253,230,138,.85))}
@@ -46031,7 +46086,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 @keyframes xc-cc-cannon-recoil{0%{transform:translate(0,0)}30%{transform:translate(-8px,2px)}100%{transform:translate(0,0)}}
 @keyframes xc-cc-smoke-puff{0%{opacity:0;transform:scale(.6) translate(0,6px)}25%{opacity:.9}100%{opacity:0;transform:scale(1.35) translate(6px,-8px)}}
 @keyframes xc-cc-castle-stage-change{0%{filter:brightness(1.8)}100%{filter:brightness(1)}}
-@keyframes xc-cc-debris-fall{0%{transform:translateY(-4px) rotate(0deg);opacity:1}100%{transform:translateY(38px) rotate(140deg);opacity:.15}}
+@keyframes xc-cc-debris-fall{0%{transform:translateY(-4px) rotate(0deg);opacity:1}100%{transform:translateY(38px) rotate(140deg);opacity:0}}
 @keyframes xc-cc-effect-pop{0%{opacity:0;filter:brightness(2)}25%{opacity:1}100%{opacity:0;filter:brightness(1)}}
 @keyframes xc-cc-damage-float{0%{opacity:0;transform:translateY(6px) scale(.6)}20%{opacity:1;transform:translateY(-2px) scale(1.25)}45%{transform:translateY(-8px) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
 @keyframes xc-cc-shockwave{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.6);opacity:0}}
@@ -46044,7 +46099,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
 .xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
 .xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
 .xc-cc-demo-tile__badge{position:absolute;top:10px;right:10px;background:#f59e0b;color:#451a03;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.08em;pointer-events:none}
+.${ROOT_CLASS2}.xc-cc-reduced *{animation:none!important;transition:none!important}
+.${ROOT_CLASS2}.xc-cc-reduced .xc-cc-falling,.${ROOT_CLASS2}.xc-cc-reduced .xc-cc-debris{display:none}
 @media (prefers-reduced-motion: reduce){
+  .${ROOT_CLASS2} .xc-cc-falling,.${ROOT_CLASS2} .xc-cc-debris{display:none!important}
   .${ROOT_CLASS2} *{animation:none!important;transition:none!important}
 }
 `;
@@ -46144,7 +46202,20 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     const art = svgEl(documentRef, "g", { class: "xc-cc-castle-art" });
     group.appendChild(art);
     mountFragment(documentRef, art, `castle-${team}-intact`);
-    return { group, art };
+    const cracks = svgEl(documentRef, "g", { class: "xc-cc-cracks", fill: "none", stroke: "#221e29", "stroke-width": 4, "stroke-linejoin": "bevel" });
+    for (const d of [
+      "M184 164l-20 23 12 9-27 21 9 10-19 20 9 18-13 22",
+      "M164 187l-14 3-13 16m21 21 14 6 6 15",
+      "M431 157l-12 22 17 20-20 17 10 14-22 20 13 13-9 24",
+      "M416 216l-12 13-17 1-10 15m27 5-9 18-21 8"
+    ]) {
+      cracks.appendChild(svgEl(documentRef, "path", { d, pathLength: 100, "stroke-dasharray": 100, "stroke-dashoffset": 100 }));
+    }
+    group.appendChild(cracks);
+    const falling = svgEl(documentRef, "g", { class: "xc-cc-falling" });
+    falling.addEventListener("animationend", () => clearChildren(falling));
+    group.appendChild(falling);
+    return { group, art, cracks, falling };
   }
   function cannonArt(documentRef, team, x) {
     const mirrored = team === "red";
@@ -46183,6 +46254,61 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     setDisplay(group, "none");
     return group;
   }
+  function addLakeDetails(documentRef, svg) {
+    const water = svgEl(documentRef, "g", { fill: "none", stroke: "#ffedbb", "stroke-linecap": "round", "stroke-width": 1.8 });
+    ["M386 369h35m8 0h8M522 430h48", "M484 391h37m7 0h9M361 479h46", "M422 449h28m7 0h9M513 504h55"].forEach((d, index) => {
+      water.appendChild(svgEl(documentRef, "path", { d, class: "xc-cc-ripple", style: `animation-delay:-${index * 2.4}s` }));
+    });
+    svg.appendChild(water);
+    svg.appendChild(svgEl(documentRef, "path", {
+      class: "xc-cc-gulls",
+      d: "M390 248q7 -2 12 5q4 -8 12 -9M419 260q5 -2 9 4q4 -6 9 -6M399 269q4 -1 7 3q2 -5 7 -5",
+      fill: "none",
+      stroke: "#17243d",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      opacity: 0.65
+    }));
+  }
+  function visitArt(documentRef, svg) {
+    const miss = svgEl(documentRef, "g", { class: "xc-cc-miss", transform: "translate(480 424)" });
+    miss.appendChild(svgEl(documentRef, "ellipse", { rx: 46, ry: 7, fill: "#3286a7", stroke: "#a5f3fc", "stroke-width": 2, class: "xc-cc-wake" }));
+    miss.appendChild(svgEl(documentRef, "circle", { cy: -5, r: 8, fill: "url(#xc-cc-ball)", stroke: "#fde68a", "stroke-width": 2, class: "xc-cc-sinker" }));
+    miss.appendChild(svgEl(documentRef, "path", {
+      class: "xc-cc-splash",
+      fill: "#67e8f9",
+      stroke: "#ecfeff",
+      "stroke-width": 2,
+      d: "M-34 0Q-35 -14 -49 -24Q-24 -22 -18 -9L-25 -37Q-8 -31 0 -12Q6 -29 25 -37L18 -9Q24 -22 49 -24Q35 -14 34 0Q0 9 -34 0ZM-39 -40a3 4 0 1 1 0 1M37 -46a3 4 0 1 1 0 1"
+    }));
+    miss.appendChild(textEl(documentRef, "PLATSCH! · 0", { y: -67, "text-anchor": "middle", class: "xc-cc-callout" }));
+    setDisplay(miss, "none");
+    svg.appendChild(miss);
+    const fire = svgEl(documentRef, "g", { class: "xc-cc-fire", transform: "translate(480 351)" });
+    fire.appendChild(rect(documentRef, -100, -23, 200, 46, { rx: 23, fill: "#481d1b", stroke: "#fbbf24", "stroke-width": 2 }));
+    fire.appendChild(svgEl(documentRef, "path", {
+      class: "xc-cc-flame",
+      fill: "#fb923c",
+      stroke: "#fde68a",
+      "stroke-width": 2,
+      d: "M-76 14Q-93 8 -83 -9L-79 -1Q-71 -9 -76 -19Q-54 -3 -65 10L-69 13Q-65 6 -73 1Q-78 7 -76 14Z"
+    }));
+    const label = textEl(documentRef, "", { x: 14, y: 8, "text-anchor": "middle", class: "xc-cc-callout" });
+    fire.appendChild(label);
+    setDisplay(fire, "none");
+    svg.appendChild(fire);
+    return { miss, fire, label };
+  }
+  function renderVisitFeedback(overlay, darts, animate) {
+    const { miss, fire, label } = overlay.elements.visitArt;
+    const missed = darts.at(-1) === 0;
+    setDisplay(miss, missed ? "inline" : "none");
+    if (missed && animate) restartClass(miss, "xc-cc-miss--active");
+    else miss.classList.remove("xc-cc-miss--active");
+    const streak = darts.length - 1 - darts.lastIndexOf(0);
+    setDisplay(fire, streak >= 2 ? "inline" : "none");
+    setText(label, streak >= 2 ? `ON FIRE ×${streak}` : "");
+  }
   function buildCannonClashOverlay(documentRef) {
     const root = documentRef.createElement("div");
     root.className = ROOT_CLASS2;
@@ -46215,6 +46341,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       mountFragment(documentRef, cloud, "cloud-layer");
       svg.appendChild(cloud);
     });
+    addLakeDetails(documentRef, svg);
     const castleBlue = castleArt(documentRef, "blue", 205);
     const castleRed = castleArt(documentRef, "red", 755);
     svg.appendChild(castleBlue.group);
@@ -46227,11 +46354,13 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     const debrisRed = debrisGroup(documentRef, 755);
     svg.appendChild(debrisBlue);
     svg.appendChild(debrisRed);
-    const bannerPill = rect(documentRef, 270, 122, 420, 40, { rx: 20, fill: "rgba(15,23,42,0.55)" });
+    const bannerLayer = svgEl(documentRef, "svg", { class: "xc-cc-banner-layer", viewBox: "0 0 760 88", "aria-hidden": "true" });
+    const bannerPill = rect(documentRef, 100, 17, 560, 54, { rx: 27, fill: "rgba(15,23,42,0.55)" });
     setDisplay(bannerPill, "none");
-    svg.appendChild(bannerPill);
-    const banner = textEl(documentRef, "", { x: 480, y: 152, "text-anchor": "middle", class: "xc-cc-banner" });
-    svg.appendChild(banner);
+    bannerLayer.appendChild(bannerPill);
+    const banner = textEl(documentRef, "", { x: 380, y: 56, "text-anchor": "middle", class: "xc-cc-banner" });
+    bannerLayer.appendChild(banner);
+    const feedback = visitArt(documentRef, svg);
     const trail = [];
     for (let index = 0; index < 6; index += 1) {
       const ghost = svgEl(documentRef, "circle", { r: 5, fill: "#fde68a", class: "xc-cc-trail" });
@@ -46309,6 +46438,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     const sceneWrap = documentRef.createElement("div");
     sceneWrap.className = "xc-cc-scene-wrap";
     sceneWrap.appendChild(svg);
+    sceneWrap.appendChild(bannerLayer);
     root.appendChild(sceneWrap);
     const confetti = documentRef.createElement("div");
     confetti.className = "xc-cc-confetti";
@@ -46320,6 +46450,8 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       elements: {
         banner,
         bannerPill,
+        visitArt: feedback,
+        castles: { blue: castleBlue, red: castleRed },
         scene: svg,
         trail,
         embers,
@@ -46380,14 +46512,14 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
     if (!barrel) {
       return;
     }
+    const generation = (barrel.__ccBarrelGeneration || 0) + 1;
+    barrel.__ccBarrelGeneration = generation;
     const from = barrelAngles.get(barrel) ?? BARREL_RAISED;
     if (from === target || reducedMotion || typeof requestAnimationFrame !== "function") {
       barrelAngles.set(barrel, target);
       barrel.setAttribute("transform", barrelTransform(target));
       return;
     }
-    const generation = (barrel.__ccBarrelGeneration || 0) + 1;
-    barrel.__ccBarrelGeneration = generation;
     const durationMs = 450;
     const startedAt = typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
     const tick = (timestamp) => {
@@ -46399,7 +46531,9 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       const c1 = 1.4;
       const c3 = c1 + 1;
       const eased = 1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2);
-      barrel.setAttribute("transform", barrelTransform(from + (target - from) * eased));
+      const angle = from + (target - from) * eased;
+      barrelAngles.set(barrel, angle);
+      barrel.setAttribute("transform", barrelTransform(angle));
       if (progress < 1) {
         requestAnimationFrame(tick);
       } else {
@@ -46453,7 +46587,12 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       return;
     }
     const { elements } = overlay;
-    const state = view.state;
+    const state = view.sceneState ?? view.state;
+    const reducedMotion = Boolean(view.reducedMotion);
+    if (overlay.reducedMotion !== reducedMotion) {
+      overlay.root.classList.toggle("xc-cc-reduced", reducedMotion);
+      overlay.reducedMotion = reducedMotion;
+    }
     if (!state) {
       setText(elements.banner, "");
       setDisplay(elements.bannerPill, "none");
@@ -46477,33 +46616,50 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       elements.castleRedArt?.classList?.remove("xc-cc-castle--glowing");
       removeShake(elements);
       elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
+      renderVisitFeedback(overlay, [], false);
+      for (const { cracks, falling } of Object.values(elements.castles)) {
+        clearChildren(falling);
+        setDisplay(cracks, "none");
+      }
+      overlay.lastFlightKey = null;
       overlay.lastRenderedState = null;
       overlay.lastStages = {};
       clearConfetti(elements.confetti);
       return;
     }
-    const reducedMotion = Boolean(view.reducedMotion);
     const stateChanged = overlay.lastRenderedState !== state;
     if (stateChanged) {
       const updateCastleStage = (team) => {
         const teamState = state.teams?.[team];
         if (!teamState) return;
         const fraction = teamState.maxXp > 0 ? Math.max(0, Math.min(1, teamState.xp / teamState.maxXp)) : 0;
-        const castle = team === "blue" ? elements.castleBlue : elements.castleRed;
-        const castleArtHolder = team === "blue" ? elements.castleBlueArt : elements.castleRedArt;
+        const { group: castle, art: castleArtHolder, cracks, falling } = elements.castles[team];
+        const prior = overlay.lastRenderedState?.teams?.[team];
+        const animate = !reducedMotion && !view.undo && prior?.maxXp === teamState.maxXp && prior.xp > teamState.xp;
+        cracks.classList.toggle("xc-cc-cracks--growing", animate);
+        setDisplay(cracks, fraction > 0 ? "inline" : "none");
+        [...cracks.children].forEach((path, index) => {
+          const length = Math.min(1, Math.max(0, (1 - fraction) * 2.5 - index * 0.5));
+          path.setAttribute("stroke-dashoffset", String(100 * (1 - length)));
+        });
+        if (reducedMotion || fraction > 0) clearChildren(falling);
         const stage = castleStage(fraction);
         const previous = overlay.lastStages?.[team];
         if (previous !== stage) {
           overlay.lastStages = { ...overlay.lastStages || {}, [team]: stage };
-          if (castleArtHolder) {
-            clearChildren(castleArtHolder);
-            mountFragment(overlay.documentRef, castleArtHolder, `castle-${team}-${stage}`);
+          const collapse = animate && stage === "ruin" && state.phase === "finished" && state.winner && state.winner !== team;
+          if (collapse && castleArtHolder.children.length) {
+            falling.appendChild(castleArtHolder.children[0]);
           }
-          const worsened = previous !== void 0 && STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(previous);
-          if (worsened && !reducedMotion) {
-            const debris = team === "blue" ? elements.debrisBlue : elements.debrisRed;
-            setDisplay(debris, "inline");
+          clearChildren(castleArtHolder);
+          mountFragment(overlay.documentRef, castleArtHolder, `castle-${team}-${stage}`);
+          const debris = team === "blue" ? elements.debrisBlue : elements.debrisRed;
+          const worsened = animate && STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(previous);
+          setDisplay(debris, "none");
+          castle.classList.remove("xc-cc-castle--stage-change");
+          if (worsened) {
             restartClass(castle, "xc-cc-castle--stage-change");
+            setDisplay(debris, "inline");
           }
           const smoking = stage === "critical" || stage === "ruin";
           castleArtHolder?.classList?.toggle("xc-cc-castle--glowing", smoking);
@@ -46521,7 +46677,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       updateCastleStage("blue");
       updateCastleStage("red");
       const visit = state.currentVisit;
-      const activeTeamForCannon = visit?.team || state.activeTeam;
+      const activeTeamForCannon = state.winner || visit?.team || state.activeTeam;
       elements.cannonBlue?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "blue");
       elements.cannonRed?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "red");
       setBarrelAngle(elements.barrelBlue, activeTeamForCannon === "blue" ? BARREL_RAISED : BARREL_LOWERED, reducedMotion);
@@ -46530,8 +46686,10 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
         setText(elements.banner, state.winner === "blue" ? "🏆 TEAM BLAU GEWINNT!" : "🏆 TEAM ROT GEWINNT!");
         elements.banner.classList?.remove("xc-cc-banner--hit");
         elements.banner.classList?.toggle("xc-cc-banner--win", !reducedMotion);
-        setDisplay(elements.crown, state.winner === "blue" ? "inline" : "none");
-        setDisplay(elements.defeat, state.winner === "blue" ? "inline" : "none");
+        elements.crown.setAttribute("x", state.winner === "blue" ? "175" : "725");
+        elements.defeat.setAttribute("x", state.winner === "blue" ? "730" : "180");
+        setDisplay(elements.crown, "inline");
+        setDisplay(elements.defeat, "inline");
         if (!reducedMotion) {
           renderConfetti(overlay, state.winner);
         } else {
@@ -46546,8 +46704,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
           elements.banner.classList?.toggle("xc-cc-banner--hit", !reducedMotion);
           clearConfetti(elements.confetti);
         } else if (visit) {
-          const lastDart = visit.darts.at(-1);
-          setText(elements.banner, view.explosion ? `TREFFER · ${view.explosion.score}` : lastDart === 0 ? "0 · Kein Treffer" : "");
+          setText(elements.banner, "");
           elements.banner.classList?.remove("xc-cc-banner--win");
           elements.banner.classList?.toggle("xc-cc-banner--hit", Boolean(view.explosion) && !reducedMotion);
           clearConfetti(elements.confetti);
@@ -46570,6 +46727,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       setText(elements.banner, "");
     }
     setDisplay(elements.bannerPill, elements.banner?.textContent ? "inline" : "none");
+    if (!view.flight && !view.explosion) overlay.lastFlightKey = null;
     if (view.flight?.position) {
       const flightKey = `${view.flight.visitId}:${view.flight.dartIndex}:${view.flight.team}`;
       if (flightKey !== overlay.lastFlightKey) {
@@ -46658,7 +46816,7 @@ ${buildTurnSuggestionDartGuardStyleBlock()}`;
       setDisplay(elements.damageNumber, "inline");
       elements.damageNumber.setAttribute("x", String(position.x));
       elements.damageNumber.setAttribute("y", String(position.y - 28));
-      setText(elements.damageNumber, `-${view.explosion.score}`);
+      setText(elements.damageNumber, `-${view.explosion.appliedDamage ?? view.explosion.score}`);
       elements.damageNumber.classList?.remove("xc-cc-damage--small", "xc-cc-damage--medium", "xc-cc-damage--large", "xc-cc-damage--float");
       elements.damageNumber.classList?.add(`xc-cc-damage--${tier}`);
       if (!reducedMotion) {
@@ -47644,22 +47802,46 @@ xcCcAuthBridge();
           return;
         }
         closeCorrection();
-        const previousState = controller.getState();
-        const score = randomAttainableScore();
-        controller.applyScore(score);
-        const afterState = controller.getState();
-        if (previousState?.currentVisit && afterState && !afterState.currentVisit && afterState.phase === "awaitingVisit" && previousState.currentVisit.darts.length + 1 === (previousState.dartsPerVisit ?? 3)) {
-          pendingResultDarts = [...previousState.currentVisit.darts, score];
-        }
-        updateHud();
+        submitDart(randomAttainableScore());
       }, "xc-cc-hud-slot", signal);
       slotsRow.appendChild(slot);
       slotButtons.push(slot);
     }
+    function submitDart(score, correcting = false) {
+      const visit = controller.getState()?.currentVisit;
+      const result = correcting ? controller.replaceLastDart(score) : controller.applyScore(score);
+      if (visit && !result.state?.currentVisit) {
+        pendingResultDarts = [...correcting ? visit.darts.slice(0, -1) : visit.darts, score];
+      }
+      updateHud(true);
+    }
     const visitTotal = createElement(documentRef, "div", "xc-cc-hud-slot xc-cc-hud-slot--total");
-    visitTotal.setAttribute("aria-label", "Summe der Würfe");
+    visitTotal.setAttribute("role", "group");
     const visitTotalValue = createElement(documentRef, "span", "xc-cc-hud-slot--total-value", "0");
+    visitTotalValue.setAttribute("aria-hidden", "true");
     visitTotal.appendChild(visitTotalValue);
+    let totalFrame = null;
+    function showTotal(total, animate) {
+      const from = Number(visitTotalValue.getAttribute("data-count") ?? visitTotalValue.textContent);
+      if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
+      totalFrame = null;
+      visitTotal.setAttribute("aria-label", `Summe der Würfe: ${total}`);
+      visitTotalValue.textContent = String(total);
+      visitTotalValue.removeAttribute("data-count");
+      if (!animate || total === from || motionQuery?.matches || !windowRef?.requestAnimationFrame) return;
+      const start = windowRef.performance.now();
+      const tick = (now) => {
+        const t2 = Math.max(0, Math.min(1, (now - start) / 320));
+        if (!Number.isFinite(t2) || t2 >= 1 || motionQuery?.matches) {
+          visitTotalValue.removeAttribute("data-count");
+          totalFrame = null;
+          return;
+        }
+        visitTotalValue.setAttribute("data-count", String(Math.round(total + (from - total) * (1 - t2) ** 3)));
+        totalFrame = windowRef.requestAnimationFrame(tick);
+      };
+      tick(start);
+    }
     slotsRow.appendChild(visitTotal);
     turnPanel.appendChild(slotsRow);
     hudPanels.appendChild(blueHud.panel);
@@ -47905,10 +48087,9 @@ xcCcAuthBridge();
         return;
       }
       if (correctionIndex >= 0) {
-        controller.replaceLastDart(score);
+        submitDart(score, true);
       }
       closeCorrection();
-      updateHud();
     }
     function onCorrectionKeyDown(event) {
       if (!correctionOpen) return;
@@ -48139,6 +48320,7 @@ xcCcAuthBridge();
       reducedMotion: () => Boolean(motionQuery?.matches),
       onRender: (view) => {
         renderOverlay(overlay, view);
+        if (view.live && liveMode) updateHud();
         demoInfo.textContent = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
         live.textContent = view.announcement || liveTextFor(view);
       }
@@ -48186,12 +48368,12 @@ xcCcAuthBridge();
       }
     });
     liveAdapter.start();
-    function updateHud() {
+    function updateHud(animate = false) {
       const state = controller.getState();
       if (!state) {
         return;
       }
-      const nextSide = state.teams?.[state.activeTeam];
+      const nextSide = state.teams?.[state.winner ?? state.activeTeam];
       const currentPlayerId = state.currentVisit?.playerId ?? nextSide?.playerIds?.[nextSide.nextPlayerIndex];
       const syncPlayer = (team, target) => {
         const side = state.teams?.[team];
@@ -48210,7 +48392,7 @@ xcCcAuthBridge();
       };
       syncPlayer("blue", blueHud);
       syncPlayer("red", redHud);
-      const pending = pendingResultDarts && !state.currentVisit && state.phase === "awaitingVisit" ? pendingResultDarts : null;
+      const pending = pendingResultDarts && !state.currentVisit ? pendingResultDarts : null;
       const darts = state.currentVisit?.darts ?? pending ?? [];
       slotButtons.forEach((slot, index) => {
         const value = darts[index];
@@ -48225,8 +48407,9 @@ xcCcAuthBridge();
           slot.disabled = Boolean(pending);
         }
       });
-      visitTotalValue.textContent = String(darts.reduce((sum, value) => sum + value, 0));
-      startVisitButton.textContent = pending ? "Pfeile abgezogen" : "Next";
+      showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
+      renderVisitFeedback(overlay, darts, animate && !motionQuery?.matches);
+      startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
       startVisitButton.disabled = liveMode || state.phase === "finished";
       undoButton.disabled = liveMode || !controller.canUndo?.();
       if (liveMode) {
@@ -48250,6 +48433,7 @@ xcCcAuthBridge();
       tileReplacer.disconnect();
       abortController?.abort();
       controller.cancelAll();
+      if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
       overlay.root.remove?.();
       domGuards.removeNodeById?.(STYLE_ID20);
       mountedDocuments.delete(documentRef);
@@ -49602,7 +49786,7 @@ xcCcAuthBridge();
 
   // src/core/bootstrap.js
   var GLOBAL_NAMESPACE_KEY = "__adXConfig";
-  var API_VERSION = "3.8.1";
+  var API_VERSION = "3.9.0";
   var STARTUP_DEFER_INTERVAL_MS = 16;
   function getWindowTimerApi(windowRef) {
     let setTimeoutRef = null;
@@ -50696,6 +50880,7 @@ xcCcAuthBridge();
       visibleDescription: "Verbessert Schärfe und Kontrast des angezeigten Kamerabilds. Die Darterkennung bleibt unverändert.",
       visualDescription: "Der Filter wirkt nur auf das angezeigte Kamerabild des Boards. Positionen, Größen und weitere Elemente der Oberfläche bleiben unverändert.",
       usefulWhen: "Wenn das Livebild auf dem Spielmonitor zu weich wirkt.",
+      images: [image("Livebild optimieren: aktuelle Einstellungen (Test-Fixture)", "xconfig-settings-live-picture.webp")],
       fields: { intensity: fieldCopy("Regelt den Filter von 0 bis 100. Dezent: 30, Deutlich: 60. Hohe Werte können Rauschen verstärken."), debug: DEBUG_FIELD }
     }),
     "browser-display": featureCopy({
@@ -50720,7 +50905,10 @@ xcCcAuthBridge();
       visibleDescription: "Steuert ein gemeinsames Hintergrundbild und die Transparenz der Spielerfelder unter /matches.",
       visualDescription: "Das Wallpaper liegt hinter dem unveränderten Autodarts-Spielaufbau. Bildanpassung, Sichtbarkeit und Durchsichtigkeit der Spielerfelder lassen sich unabhängig von Schrift, Farben und Darts in der Wurfanzeige einstellen.",
       usefulWhen: "Wenn alle Spielvarianten denselben Hintergrund erhalten sollen.",
-      images: [image("Globaler Hintergrund", "templates-global-presets.webp")],
+      images: [
+        image("Globales Hintergrundbild: aktuelle Einstellungen (Test-Fixture)", "xconfig-settings-background.webp"),
+        image("Globaler Hintergrund", "templates-global-presets.webp")
+      ],
       fields: {
         applyMenuBackground: fieldCopy("Lädt und speichert zusätzlich das Menübild der Community-Vorlage für die Anzeige außerhalb von Matches."),
         backgroundDisplayMode: THEME_BACKGROUND_DISPLAY_FIELD,
@@ -50774,7 +50962,10 @@ xcCcAuthBridge();
         "Der optionale START-Badge bleibt beim Leg-Starter und ist unabhängig davon, wer gerade wirft.",
         "Bei vielen Spielern bleibt der aktive Spieler im Rotationsmodus oben sichtbar; die übrigen Spieler lassen sich weiter durchscrollen."
       ],
-      images: [image("X01-Spiel-Layout", "theme-game-layout.webp")],
+      images: [
+        image("Bildschirmprofile: aktuelle Einstellungen (Test-Fixture)", "xconfig-settings-screen-profiles.webp"),
+        image("X01-Spiel-Layout", "theme-game-layout.webp")
+      ],
       fields: {
         screenProfile: fieldCopy("Wählt bisheriges Layout, Automatisch, Desktop, TV oder Hochformat."),
         boardShare: fieldCopy("Regelt im Querformat den Platzanteil für das Board. Im Hochformat begrenzt der Wert die Board-Größe relativ zur Fensterhöhe."),
@@ -50804,7 +50995,10 @@ xcCcAuthBridge();
       visibleDescription: "Wendet Hintergrundbild, Schrift und Farben gemeinsam an, ohne die Darts in der Wurfanzeige zu verändern.",
       visualDescription: "Kleine Vorschaubilder sind mitgeliefert und offline verfügbar. Beim Anwenden werden nur die benötigten Motive geladen und dauerhaft gespeichert. Bei einem Fehler bleibt die bisherige Darstellung erhalten; die Auswahl kann erneut angewendet werden. Die Aktion aktiviert Hintergrund sowie Schrift & Farben und ersetzt ein eigenes Hintergrundbild.",
       usefulWhen: "Wenn du einen vollständigen Look mit einem Klick auswählen möchtest.",
-      images: [image("Globale Vorlagen", "templates-global-presets.webp")],
+      images: [
+        image("Designgalerie aus dem aktuellen xConfig-Renderer (Test-Fixture)", "xconfig-settings-design-gallery.webp"),
+        image("Globale Vorlagen", "templates-global-presets.webp")
+      ],
       fields: {
         ...THEME_GLOBAL_TEMPLATE_PRESET_FIELD_COPY,
         includeSurround: fieldCopy("Übernimmt einen zugeordneten Surround beim nächsten Vorlagenwechsel. Ohne diese Auswahl bleibt der aktuelle Surround erhalten."),
@@ -50838,7 +51032,10 @@ xcCcAuthBridge();
       visualDescription: "Die aktive Restpunktzahl erhält einen Finish-Effekt. Der Balken stellt verbleibende Punkte relativ zum Startscore dar. Seine 170er-Zone ist eine Bereichsmarkierung und kein Nachweis eines aktuell möglichen Finishes.",
       featuresDetails: ["Zahlenhervorhebung und Balken bleiben unabhängig schaltbar. Farben und Animationen werden für beide Bereiche getrennt gespeichert."],
       usefulWhen: "Wenn du Checkout-Momente schneller am Score erkennen möchtest.",
-      images: [image("Finishbaren Restscore hervorheben", "animation-checkout-score-pulse.png")],
+      images: [
+        image("X01-Restscore: zwei unabhängige Schalter (Test-Fixture)", "xconfig-card-x01-score.webp"),
+        image("Finishbaren Restscore hervorheben", "animation-checkout-score-pulse.png")
+      ],
       fields: {
         effect: fieldCopy(
           "Wählt, ob die Restpunktzahl pulsiert, glüht, skaliert oder blinkt.",
@@ -51146,7 +51343,10 @@ xcCcAuthBridge();
       }
     }),
     "cricket-layout": featureCopy({
-      images: [image("Cricket-Layout: schematische Beispielansicht", "cricket-layout-example.png")],
+      images: [
+        image("Cricket-/Tactics-Tabelle: Layout, Zustände und Feedback (Test-Fixture)", "xconfig-card-cricket-table.webp"),
+        image("Cricket-Layout: schematische Beispielansicht", "cricket-layout-example.png")
+      ],
       cardDescription: "Gestaltet die Cricket-/Tactics-Tabelle mit passendem Layout, Zustandsfarben und Trefferfeedback.",
       visibleDescription: "Eine gemeinsame Tabellenkachel bietet Layout und Status/Effekte mit getrennten Schaltern.",
       visualDescription: "Layoutprofile verteilen Platz und Schriftgrößen. Farben und Muster zeigen Punktemöglichkeiten, Gegnerdruck und geschlossene Ziele; Trefferfeedback ergänzt kurze Hinweise. Native Marks, Zielreihenfolge und Spielerpositionen bleiben erhalten.",
@@ -51277,6 +51477,7 @@ xcCcAuthBridge();
       visibleDescription: "Die native Board-Fläche wird durch ein ausgewähltes, lokal eingebettetes Board-Design ersetzt.",
       visualDescription: "Das ausgewählte Design liegt über der nativen Board-Grafik. Treffer-Marker, Checkout-Ziele und Cricket-Hervorhebungen bleiben darüber sichtbar. Im Bot-Modus erscheint das Design nur, wenn der aktive Spieler zuverlässig als Bot erkannt wird.",
       usefulWhen: "Wenn Bot-Partien ein eigenes Board erhalten sollen oder du dasselbe Board-Design in allen unterstützten Matches verwenden möchtest.",
+      images: [image("Board-Design: aktuelle Einstellungen (Test-Fixture)", "xconfig-settings-dartboard-design.webp")],
       fields: {
         design: fieldCopy(
           "Wählt eines der zehn eingebetteten Board-Designs aus.",
@@ -51297,7 +51498,10 @@ xcCcAuthBridge();
       visualDescription: "Native Marker erhalten Größe, Farbe, Rand und Animation. Dart-Bilder ergänzen Perspektive, Flug und Einschlag. Beide Darstellungen können einzeln oder gemeinsam aktiv sein.",
       featuresDetails: ["Original-Marker ausblenden wirkt nur bei aktiven Dart-Bildern. Wird dieser Bereich ausgeschaltet, kehren die nativen Marker mit ihrer gespeicherten Hervorhebung zurück."],
       usefulWhen: "Wenn die Standardmarker zu klein oder zu unauffällig sind.",
-      images: [image("Treffermarkierungen hervorheben", "animation-dart-marker-emphasis.png")],
+      images: [
+        image("Board-Treffermarkierungen: zwei unabhängige Schalter (Test-Fixture)", "xconfig-card-board-markers.webp"),
+        image("Treffermarkierungen hervorheben", "animation-dart-marker-emphasis.png")
+      ],
       fields: {
         size: fieldCopy(
           "Vergrößert oder verkleinert die vorhandenen Marker.",
@@ -51480,6 +51684,7 @@ xcCcAuthBridge();
       featuresDetails: ["Alle drei Bereiche sind getrennt schaltbar. Die Dart-Bilder dieser Wurfanzeige und die Dart-Bilder auf dem Board besitzen jeweils eigene Designs und Größen."],
       usefulWhen: "Wenn du Punktwechsel im Spielbild leichter verfolgen möchtest.",
       images: [
+        image("Wurfanzeige: Darts, Treffer und Animation getrennt (Test-Fixture)", "xconfig-card-wurfanzeige.webp"),
         image("Punkte animiert zählen", "animation-turn-points-count.png"),
         image("Punkte animiert zählen – Detail", "animation-turn-points-count-detail-readme.gif")
       ],

@@ -81,7 +81,22 @@ function castleArt(documentRef, team, x) {
   const art = svgEl(documentRef, "g", { class: "xc-cc-castle-art" });
   group.appendChild(art);
   mountFragment(documentRef, art, `castle-${team}-intact`);
-  return { group, art };
+  // Paths use the castle artwork's own coordinates. They stay mounted
+  // across stage swaps so only the newly damaged portion is drawn.
+  const cracks = svgEl(documentRef, "g", { class: "xc-cc-cracks", fill: "none", stroke: "#221e29", "stroke-width": 4, "stroke-linejoin": "bevel" });
+  for (const d of [
+    "M184 164l-20 23 12 9-27 21 9 10-19 20 9 18-13 22",
+    "M164 187l-14 3-13 16m21 21 14 6 6 15",
+    "M431 157l-12 22 17 20-20 17 10 14-22 20 13 13-9 24",
+    "M416 216l-12 13-17 1-10 15m27 5-9 18-21 8",
+  ]) {
+    cracks.appendChild(svgEl(documentRef, "path", { d, pathLength: 100, "stroke-dasharray": 100, "stroke-dashoffset": 100 }));
+  }
+  group.appendChild(cracks);
+  const falling = svgEl(documentRef, "g", { class: "xc-cc-falling" });
+  falling.addEventListener("animationend", () => clearChildren(falling));
+  group.appendChild(falling);
+  return { group, art, cracks, falling };
 }
 
 function cannonArt(documentRef, team, x) {
@@ -115,6 +130,56 @@ function debrisGroup(documentRef, x) {
   });
   setDisplay(group, "none");
   return group;
+}
+
+function addLakeDetails(documentRef, svg) {
+  const water = svgEl(documentRef, "g", { fill: "none", stroke: "#ffedbb", "stroke-linecap": "round", "stroke-width": 1.8 });
+  ["M386 369h35m8 0h8M522 430h48", "M484 391h37m7 0h9M361 479h46", "M422 449h28m7 0h9M513 504h55"].forEach((d, index) => {
+    water.appendChild(svgEl(documentRef, "path", { d, class: "xc-cc-ripple", style: `animation-delay:-${index * 2.4}s` }));
+  });
+  svg.appendChild(water);
+  svg.appendChild(svgEl(documentRef, "path", {
+    class: "xc-cc-gulls", d: "M390 248q7 -2 12 5q4 -8 12 -9M419 260q5 -2 9 4q4 -6 9 -6M399 269q4 -1 7 3q2 -5 7 -5",
+    fill: "none", stroke: "#17243d", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.65,
+  }));
+}
+
+function visitArt(documentRef, svg) {
+  const miss = svgEl(documentRef, "g", { class: "xc-cc-miss", transform: "translate(480 424)" });
+  miss.appendChild(svgEl(documentRef, "ellipse", { rx: 46, ry: 7, fill: "#3286a7", stroke: "#a5f3fc", "stroke-width": 2, class: "xc-cc-wake" }));
+  miss.appendChild(svgEl(documentRef, "circle", { cy: -5, r: 8, fill: "url(#xc-cc-ball)", stroke: "#fde68a", "stroke-width": 2, class: "xc-cc-sinker" }));
+  miss.appendChild(svgEl(documentRef, "path", {
+    class: "xc-cc-splash", fill: "#67e8f9", stroke: "#ecfeff", "stroke-width": 2,
+    d: "M-34 0Q-35 -14 -49 -24Q-24 -22 -18 -9L-25 -37Q-8 -31 0 -12Q6 -29 25 -37L18 -9Q24 -22 49 -24Q35 -14 34 0Q0 9 -34 0ZM-39 -40a3 4 0 1 1 0 1M37 -46a3 4 0 1 1 0 1",
+  }));
+  miss.appendChild(textEl(documentRef, "PLATSCH! · 0", { y: -67, "text-anchor": "middle", class: "xc-cc-callout" }));
+  setDisplay(miss, "none");
+  svg.appendChild(miss);
+
+  const fire = svgEl(documentRef, "g", { class: "xc-cc-fire", transform: "translate(480 351)" });
+  fire.appendChild(rect(documentRef, -100, -23, 200, 46, { rx: 23, fill: "#481d1b", stroke: "#fbbf24", "stroke-width": 2 }));
+  fire.appendChild(svgEl(documentRef, "path", {
+    class: "xc-cc-flame", fill: "#fb923c", stroke: "#fde68a", "stroke-width": 2,
+    d: "M-76 14Q-93 8 -83 -9L-79 -1Q-71 -9 -76 -19Q-54 -3 -65 10L-69 13Q-65 6 -73 1Q-78 7 -76 14Z",
+  }));
+  const label = textEl(documentRef, "", { x: 14, y: 8, "text-anchor": "middle", class: "xc-cc-callout" });
+  fire.appendChild(label);
+  setDisplay(fire, "none");
+  svg.appendChild(fire);
+  return { miss, fire, label };
+}
+
+export function renderVisitFeedback(overlay, darts, animate) {
+  const { miss, fire, label } = overlay.elements.visitArt;
+  const missed = darts.at(-1) === 0;
+  setDisplay(miss, missed ? "inline" : "none");
+  if (missed && animate) restartClass(miss, "xc-cc-miss--active");
+  else miss.classList.remove("xc-cc-miss--active");
+
+  // A streak belongs to the displayed visit, including the take-out wait.
+  const streak = darts.length - 1 - darts.lastIndexOf(0);
+  setDisplay(fire, streak >= 2 ? "inline" : "none");
+  setText(label, streak >= 2 ? `ON FIRE ×${streak}` : "");
 }
 
 export function buildCannonClashOverlay(documentRef) {
@@ -156,6 +221,7 @@ export function buildCannonClashOverlay(documentRef) {
     svg.appendChild(cloud);
   });
 
+  addLakeDetails(documentRef, svg);
   const castleBlue = castleArt(documentRef, "blue", 205);
   const castleRed = castleArt(documentRef, "red", 755);
   svg.appendChild(castleBlue.group);
@@ -173,12 +239,15 @@ export function buildCannonClashOverlay(documentRef) {
 
   // XP bars, team labels, dart state and status live only in the bottom
   // HUD (index.js) — the scene keeps just the hit banner as transient feedback.
-  const bannerPill = rect(documentRef, 270, 122, 420, 40, { rx: 20, fill: "rgba(15,23,42,0.55)" });
+  // Keep the announcement independent of the bottom-anchored sky crop.
+  const bannerLayer = svgEl(documentRef, "svg", { class: "xc-cc-banner-layer", viewBox: "0 0 760 88", "aria-hidden": "true" });
+  const bannerPill = rect(documentRef, 100, 17, 560, 54, { rx: 27, fill: "rgba(15,23,42,0.55)" });
   setDisplay(bannerPill, "none");
-  svg.appendChild(bannerPill);
-  const banner = textEl(documentRef, "", { x: 480, y: 152, "text-anchor": "middle", class: "xc-cc-banner" });
-  svg.appendChild(banner);
+  bannerLayer.appendChild(bannerPill);
+  const banner = textEl(documentRef, "", { x: 380, y: 56, "text-anchor": "middle", class: "xc-cc-banner" });
+  bannerLayer.appendChild(banner);
 
+  const feedback = visitArt(documentRef, svg);
   const trail = [];
   for (let index = 0; index < 6; index += 1) {
     const ghost = svgEl(documentRef, "circle", { r: 5, fill: "#fde68a", class: "xc-cc-trail" });
@@ -261,6 +330,7 @@ export function buildCannonClashOverlay(documentRef) {
   const sceneWrap = documentRef.createElement("div");
   sceneWrap.className = "xc-cc-scene-wrap";
   sceneWrap.appendChild(svg);
+  sceneWrap.appendChild(bannerLayer);
   root.appendChild(sceneWrap);
 
   const confetti = documentRef.createElement("div");
@@ -274,6 +344,8 @@ export function buildCannonClashOverlay(documentRef) {
     elements: {
       banner,
       bannerPill,
+      visitArt: feedback,
+      castles: { blue: castleBlue, red: castleRed },
       scene: svg,
       trail,
       embers,
@@ -341,14 +413,16 @@ function setBarrelAngle(barrel, target, reducedMotion) {
   if (!barrel) {
     return;
   }
+  // Invalidate a pending crank even when undo goes straight back to
+  // the last settled angle before its first frame ran.
+  const generation = (barrel.__ccBarrelGeneration || 0) + 1;
+  barrel.__ccBarrelGeneration = generation;
   const from = barrelAngles.get(barrel) ?? BARREL_RAISED;
   if (from === target || reducedMotion || typeof requestAnimationFrame !== "function") {
     barrelAngles.set(barrel, target);
     barrel.setAttribute("transform", barrelTransform(target));
     return;
   }
-  const generation = (barrel.__ccBarrelGeneration || 0) + 1;
-  barrel.__ccBarrelGeneration = generation;
   const durationMs = 450;
   const startedAt = typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
   const tick = (timestamp) => {
@@ -360,7 +434,9 @@ function setBarrelAngle(barrel, target, reducedMotion) {
     const c1 = 1.4;
     const c3 = c1 + 1;
     const eased = 1 + c3 * Math.pow(progress - 1, 3) + c1 * Math.pow(progress - 1, 2);
-    barrel.setAttribute("transform", barrelTransform(from + (target - from) * eased));
+    const angle = from + (target - from) * eased;
+    barrelAngles.set(barrel, angle);
+    barrel.setAttribute("transform", barrelTransform(angle));
     if (progress < 1) {
       requestAnimationFrame(tick);
     } else {
@@ -421,7 +497,12 @@ export function renderOverlay(overlay, view = {}) {
     return;
   }
   const { elements } = overlay;
-  const state = view.state;
+  const state = view.sceneState ?? view.state;
+  const reducedMotion = Boolean(view.reducedMotion);
+  if (overlay.reducedMotion !== reducedMotion) {
+    overlay.root.classList.toggle("xc-cc-reduced", reducedMotion);
+    overlay.reducedMotion = reducedMotion;
+  }
 
   if (!state) {
     setText(elements.banner, "");
@@ -446,13 +527,18 @@ export function renderOverlay(overlay, view = {}) {
     elements.castleRedArt?.classList?.remove("xc-cc-castle--glowing");
     removeShake(elements);
     elements.banner.classList?.remove("xc-cc-banner--hit", "xc-cc-banner--win");
+    renderVisitFeedback(overlay, [], false);
+    for (const { cracks, falling } of Object.values(elements.castles)) {
+      clearChildren(falling);
+      setDisplay(cracks, "none");
+    }
+    overlay.lastFlightKey = null;
     overlay.lastRenderedState = null;
     overlay.lastStages = {};
     clearConfetti(elements.confetti);
     return;
   }
 
-  const reducedMotion = Boolean(view.reducedMotion);
   const stateChanged = overlay.lastRenderedState !== state;
   if (stateChanged) {
     // XP values are displayed only in the HUD; here the XP fraction only
@@ -461,21 +547,36 @@ export function renderOverlay(overlay, view = {}) {
       const teamState = state.teams?.[team];
       if (!teamState) return;
       const fraction = teamState.maxXp > 0 ? Math.max(0, Math.min(1, teamState.xp / teamState.maxXp)) : 0;
-      const castle = team === "blue" ? elements.castleBlue : elements.castleRed;
-      const castleArtHolder = team === "blue" ? elements.castleBlueArt : elements.castleRedArt;
+      const { group: castle, art: castleArtHolder, cracks, falling } = elements.castles[team];
+      const prior = overlay.lastRenderedState?.teams?.[team];
+      const animate = !reducedMotion && !view.undo && prior?.maxXp === teamState.maxXp && prior.xp > teamState.xp;
+      cracks.classList.toggle("xc-cc-cracks--growing", animate);
+      setDisplay(cracks, fraction > 0 ? "inline" : "none");
+      // Stagger the branches by actual XP lost, including partial stages.
+      [...cracks.children].forEach((path, index) => {
+        const length = Math.min(1, Math.max(0, (1 - fraction) * 2.5 - index * 0.5));
+        path.setAttribute("stroke-dashoffset", String(100 * (1 - length)));
+      });
+      if (reducedMotion || fraction > 0) clearChildren(falling);
       const stage = castleStage(fraction);
       const previous = overlay.lastStages?.[team];
       if (previous !== stage) {
         overlay.lastStages = { ...(overlay.lastStages || {}), [team]: stage };
-        if (castleArtHolder) {
-          clearChildren(castleArtHolder);
-          mountFragment(overlay.documentRef, castleArtHolder, `castle-${team}-${stage}`);
+        // Drop the previous masonry over the new ruin. The positioned
+        // castle, hit shake and independently pivoted barrel stay untouched.
+        const collapse = animate && stage === "ruin" && state.phase === "finished" && state.winner && state.winner !== team;
+        if (collapse && castleArtHolder.children.length) {
+          falling.appendChild(castleArtHolder.children[0]);
         }
-        const worsened = previous !== undefined && STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(previous);
-        if (worsened && !reducedMotion) {
-          const debris = team === "blue" ? elements.debrisBlue : elements.debrisRed;
-          setDisplay(debris, "inline");
+        clearChildren(castleArtHolder);
+        mountFragment(overlay.documentRef, castleArtHolder, `castle-${team}-${stage}`);
+        const debris = team === "blue" ? elements.debrisBlue : elements.debrisRed;
+        const worsened = animate && STAGE_ORDER.indexOf(stage) > STAGE_ORDER.indexOf(previous);
+        setDisplay(debris, "none");
+        castle.classList.remove("xc-cc-castle--stage-change");
+        if (worsened) {
           restartClass(castle, "xc-cc-castle--stage-change");
+          setDisplay(debris, "inline");
         }
         // Critical/ruined castles smoke and glow; intact ones do not.
         const smoking = stage === "critical" || stage === "ruin";
@@ -495,7 +596,7 @@ export function renderOverlay(overlay, view = {}) {
     updateCastleStage("red");
 
     const visit = state.currentVisit;
-    const activeTeamForCannon = visit?.team || state.activeTeam;
+    const activeTeamForCannon = state.winner || visit?.team || state.activeTeam;
     elements.cannonBlue?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "blue");
     elements.cannonRed?.classList?.toggle("xc-cc-cannon--active", activeTeamForCannon === "red");
     setBarrelAngle(elements.barrelBlue, activeTeamForCannon === "blue" ? BARREL_RAISED : BARREL_LOWERED, reducedMotion);
@@ -505,8 +606,10 @@ export function renderOverlay(overlay, view = {}) {
       setText(elements.banner, state.winner === "blue" ? "🏆 TEAM BLAU GEWINNT!" : "🏆 TEAM ROT GEWINNT!");
       elements.banner.classList?.remove("xc-cc-banner--hit");
       elements.banner.classList?.toggle("xc-cc-banner--win", !reducedMotion);
-      setDisplay(elements.crown, state.winner === "blue" ? "inline" : "none");
-      setDisplay(elements.defeat, state.winner === "blue" ? "inline" : "none");
+      elements.crown.setAttribute("x", state.winner === "blue" ? "175" : "725");
+      elements.defeat.setAttribute("x", state.winner === "blue" ? "730" : "180");
+      setDisplay(elements.crown, "inline");
+      setDisplay(elements.defeat, "inline");
       if (!reducedMotion) {
         renderConfetti(overlay, state.winner);
       } else {
@@ -522,8 +625,7 @@ export function renderOverlay(overlay, view = {}) {
         elements.banner.classList?.toggle("xc-cc-banner--hit", !reducedMotion);
         clearConfetti(elements.confetti);
       } else if (visit) {
-        const lastDart = visit.darts.at(-1);
-        setText(elements.banner, view.explosion ? `TREFFER · ${view.explosion.score}` : (lastDart === 0 ? "0 · Kein Treffer" : ""));
+        setText(elements.banner, "");
         elements.banner.classList?.remove("xc-cc-banner--win");
         elements.banner.classList?.toggle("xc-cc-banner--hit", Boolean(view.explosion) && !reducedMotion);
         clearConfetti(elements.confetti);
@@ -552,6 +654,7 @@ export function renderOverlay(overlay, view = {}) {
   // The dark banner pill is only shown while banner text is visible.
   setDisplay(elements.bannerPill, elements.banner?.textContent ? "inline" : "none");
 
+  if (!view.flight && !view.explosion) overlay.lastFlightKey = null;
   if (view.flight?.position) {
     // Firing side-effects once per flight: recoil + muzzle smoke.
     const flightKey = `${view.flight.visitId}:${view.flight.dartIndex}:${view.flight.team}`;
@@ -643,7 +746,7 @@ export function renderOverlay(overlay, view = {}) {
     setDisplay(elements.damageNumber, "inline");
     elements.damageNumber.setAttribute("x", String(position.x));
     elements.damageNumber.setAttribute("y", String(position.y - 28));
-    setText(elements.damageNumber, `-${view.explosion.score}`);
+    setText(elements.damageNumber, `-${view.explosion.appliedDamage ?? view.explosion.score}`);
     elements.damageNumber.classList?.remove("xc-cc-damage--small", "xc-cc-damage--medium", "xc-cc-damage--large", "xc-cc-damage--float");
     elements.damageNumber.classList?.add(`xc-cc-damage--${tier}`);
     if (!reducedMotion) {

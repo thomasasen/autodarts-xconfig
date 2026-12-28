@@ -15,14 +15,27 @@ export function buildStyleText() {
 }
 .${ROOT_CLASS} .xc-cc-scene-wrap{
   position:relative;
-  flex:1 1 auto;
+  flex:1 1 0;
   min-height:0;
+  background:linear-gradient(#070e1f,#14213c);
   overflow:hidden;
+}
+.${ROOT_CLASS} .xc-cc-scene-wrap::before{
+  content:"";
+  position:absolute;
+  inset:0 0 56.25vw;
+  background:
+    radial-gradient(circle at 75% 64%,#ffefcc 0 13px,#ffd89a33 14px,transparent 58px),
+    radial-gradient(circle at 18% 39%,#fff9 0 1px,transparent 1.5px) 0 0 / 113px 97px,
+    radial-gradient(circle at 65% 71%,#ffebbe99 0 1px,transparent 1.5px) 0 0 / 151px 83px,
+    linear-gradient(#070e1f,#14213c);
 }
 .${ROOT_CLASS} .xc-cc-scene{
   display:block;
+  position:absolute;
+  bottom:0;
   width:100%;
-  height:100%;
+  height:min(100%,56.25vw);
   overflow:hidden;
   filter:saturate(1.06);
 }
@@ -87,6 +100,8 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-hud-slot--miss{background:linear-gradient(180deg,#64748b,#334155);color:#e2e8f0}
 /* Fourth field: visit sum as a large display number in a dark chip. */
 .${ROOT_CLASS} .xc-cc-hud-slot--total{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:64px;height:56px;padding:6px 12px;background:linear-gradient(180deg,#334155,#1e293b);border:1px solid rgba(251,191,36,.65);color:#fde68a;cursor:default}
+.${ROOT_CLASS} .xc-cc-hud-slot--total-value[data-count]{position:relative;color:transparent}
+.${ROOT_CLASS} .xc-cc-hud-slot--total-value[data-count]::after{content:attr(data-count);position:absolute;inset:0;text-align:center;color:#fffbeb;text-shadow:0 0 12px #fb923c}
 .${ROOT_CLASS} .xc-cc-hud-slot--total-value{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 /* The slot whose dart is being corrected pulses while the popover is open. */
 .${ROOT_CLASS} .xc-cc-hud-slot--correcting{animation:xc-cc-slot-correcting 1s ease-in-out infinite}
@@ -158,10 +173,17 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-lobby-xp-button[aria-pressed="true"]{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS} .xc-cc-lobby-xp-input{width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(2,6,23,.6);color:#f8fafc;font:inherit;text-align:center;font-variant-numeric:tabular-nums}
 .${ROOT_CLASS} .xc-cc-lobby-note{margin:0;font-size:12px;color:#fde68a}
+@media (max-width:1100px){
+  .${ROOT_CLASS} .xc-cc-hud-slots{gap:5px}
+  .${ROOT_CLASS} .xc-cc-hud-slot{min-width:0;flex:1;padding:4px;font-size:clamp(18px,3vw,26px)}
+  .${ROOT_CLASS} .xc-cc-hud-slot--total{flex:1.45}
+  .${ROOT_CLASS} .xc-cc-hud-slot--total-value{font-size:clamp(21px,3.2vw,30px)}
+}
 @media (max-width:760px){
   .${ROOT_CLASS} .xc-cc-hud-panels{grid-template-columns:1fr}
   .${ROOT_CLASS} .xc-cc-lobby-vs{font-size:28px}
 }
+.${ROOT_CLASS} .xc-cc-banner-layer{position:absolute;top:3%;left:50%;transform:translateX(-50%);width:min(100%,78vw,95vh);height:auto;pointer-events:none;overflow:visible}
 .${ROOT_CLASS} .xc-cc-banner{font-size:36px;font-weight:900;letter-spacing:.05em;fill:#fff7cc;stroke:#451a03;stroke-width:4px;paint-order:stroke;filter:drop-shadow(0 4px 0 rgba(69,26,3,.35));transform-box:fill-box;transform-origin:50% 50%}
 .${ROOT_CLASS} .xc-cc-banner:not(:empty){animation:xc-cc-banner-in 320ms cubic-bezier(.16,1.4,.36,1) both}
 .${ROOT_CLASS} .xc-cc-pip{stroke:#ffffff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(2,6,23,.4))}
@@ -210,6 +232,28 @@ export function buildStyleText() {
 @keyframes xc-cc-flag-wave{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 @keyframes xc-cc-cloud-drift{from{transform:translateX(-10px)}to{transform:translateX(14px)}}
 @keyframes xc-cc-glint{from{opacity:.18}to{opacity:.55}}
+.${ROOT_CLASS} .xc-cc-ripple{opacity:.3;animation:xc-cc-ripple 4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS} .xc-cc-gulls{animation:xc-cc-glide 21s ease-in-out infinite alternate}
+.${ROOT_CLASS} .xc-cc-callout{font-size:22px;font-weight:900;letter-spacing:.025em;fill:#fff1b7;paint-order:stroke;stroke:#551e10;stroke-width:3}
+.${ROOT_CLASS} .xc-cc-miss .xc-cc-callout{fill:#ecfeff;stroke:#12304c;stroke-width:5}
+@media (max-width:760px){
+  .${ROOT_CLASS} .xc-cc-miss .xc-cc-callout{font-size:28px}
+}
+.${ROOT_CLASS} .xc-cc-flame{animation:xc-cc-flicker 540ms ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-sinker{animation:xc-cc-sink 260ms ease-in both}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-wake{animation:xc-cc-wake 790ms 210ms ease-out both}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-splash{animation:xc-cc-splash 580ms 190ms ease-out both}
+.${ROOT_CLASS} .xc-cc-miss--active .xc-cc-callout{animation:xc-cc-banner-hit 380ms 200ms ease-out both;transform-box:fill-box;transform-origin:center}
+.${ROOT_CLASS} .xc-cc-cracks{filter:drop-shadow(1px 1px 0 #e9c498)}
+.${ROOT_CLASS} .xc-cc-cracks--growing path{transition:stroke-dashoffset 480ms cubic-bezier(.15,.55,.3,1)}
+.${ROOT_CLASS} .xc-cc-falling:not(:empty){animation:xc-cc-collapse 760ms ease-in both;transform-box:fill-box;transform-origin:50% 96%}
+@keyframes xc-cc-ripple{from{opacity:.12;transform:translateX(-8px) scaleX(.8)}to{opacity:.62;transform:translateX(10px) scaleX(1.13)}}
+@keyframes xc-cc-glide{0%{transform:translate(-23px,9px)}55%{transform:translate(78px,-21px)}100%{transform:translate(152px,2px)}}
+@keyframes xc-cc-flicker{from{transform:scale(.94,.88) skewX(5deg)}to{transform:scale(1.06,1.08) skewX(-5deg);fill:#fcd34d}}
+@keyframes xc-cc-sink{from{transform:translateY(-79px)}80%{opacity:1}to{transform:translateY(7px);opacity:0}}
+@keyframes xc-cc-wake{from{transform:scale(.2);opacity:1}to{transform:scale(1.85,.85);opacity:0}}
+@keyframes xc-cc-splash{0%{transform:scale(.25,0)}42%{transform:scale(1,1.12);opacity:1}100%{transform:scale(1.28,.25);opacity:0}}
+@keyframes xc-cc-collapse{0%{transform:rotate(0)}24%{transform:rotate(-4deg)}54%{transform:rotate(6deg) scaleY(.86);opacity:1}85%{transform:scaleY(.28) skewX(-9deg);opacity:.7}100%{transform:scaleY(.22);opacity:0}}
 .${ROOT_CLASS} .xc-cc-cloud--slow{animation:xc-cc-cloud-drift-slow 46s ease-in-out infinite alternate}
 .${ROOT_CLASS} .xc-cc-cloud--fast{animation:xc-cc-cloud-drift-slow 32s ease-in-out infinite alternate-reverse}
 .${ROOT_CLASS} .xc-cc-cannon--active{filter:drop-shadow(0 0 10px rgba(253,230,138,.85))}
@@ -229,7 +273,7 @@ export function buildStyleText() {
 @keyframes xc-cc-cannon-recoil{0%{transform:translate(0,0)}30%{transform:translate(-8px,2px)}100%{transform:translate(0,0)}}
 @keyframes xc-cc-smoke-puff{0%{opacity:0;transform:scale(.6) translate(0,6px)}25%{opacity:.9}100%{opacity:0;transform:scale(1.35) translate(6px,-8px)}}
 @keyframes xc-cc-castle-stage-change{0%{filter:brightness(1.8)}100%{filter:brightness(1)}}
-@keyframes xc-cc-debris-fall{0%{transform:translateY(-4px) rotate(0deg);opacity:1}100%{transform:translateY(38px) rotate(140deg);opacity:.15}}
+@keyframes xc-cc-debris-fall{0%{transform:translateY(-4px) rotate(0deg);opacity:1}100%{transform:translateY(38px) rotate(140deg);opacity:0}}
 @keyframes xc-cc-effect-pop{0%{opacity:0;filter:brightness(2)}25%{opacity:1}100%{opacity:0;filter:brightness(1)}}
 @keyframes xc-cc-damage-float{0%{opacity:0;transform:translateY(6px) scale(.6)}20%{opacity:1;transform:translateY(-2px) scale(1.25)}45%{transform:translateY(-8px) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(1)}}
 @keyframes xc-cc-shockwave{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.6);opacity:0}}
@@ -242,7 +286,10 @@ export function buildStyleText() {
 .xc-cc-demo-tile .xc-cc-demo-tile-art{position:absolute;inset:0;display:block;width:100%;height:100%;transition:transform .5s ease}
 .xc-cc-demo-tile:hover .xc-cc-demo-tile-art{transform:scale(1.05)}
 .xc-cc-demo-tile__badge{position:absolute;top:10px;right:10px;background:#f59e0b;color:#451a03;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.08em;pointer-events:none}
+.${ROOT_CLASS}.xc-cc-reduced *{animation:none!important;transition:none!important}
+.${ROOT_CLASS}.xc-cc-reduced .xc-cc-falling,.${ROOT_CLASS}.xc-cc-reduced .xc-cc-debris{display:none}
 @media (prefers-reduced-motion: reduce){
+  .${ROOT_CLASS} .xc-cc-falling,.${ROOT_CLASS} .xc-cc-debris{display:none!important}
   .${ROOT_CLASS} *{animation:none!important;transition:none!important}
 }
 `;

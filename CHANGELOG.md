@@ -12,6 +12,18 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.9.0] - 2026-12-28
+
+### Added
+
+- Nutzerwirkung: Cannon Clash erhält mit Wave 2 dynamisch wachsende Risse, einen Wasserspritzer bei Fehlwürfen, einstürzende besiegte Burgen, Möwen und Wasserreflexe, eine ON-FIRE-Anzeige sowie einen animierten Wurf-Gesamtzähler.
+  Technik: Die SVG-Effekte folgen dem tatsächlichen XP-Verlust und der Wurffolge; die visuelle Trefferfolge verändert keine Spielregeln. Undo, Spielerwechsel und reduzierte Bewegung werden berücksichtigt.
+
+### Fixed
+
+- Nutzerwirkung: Sieg und Wurfsumme bleiben auch beim entscheidenden Dart korrekt sichtbar; Kanonenwechsel und die Darstellung im Hochformat sind stabiler.
+  Technik: Aufeinanderfolgende Einschläge nutzen eigene Zustands-Snapshots, veraltete Animationsframes werden invalidiert und der Siegbanner wird unabhängig vom Szenenzuschnitt gerendert.
+
 ## [3.8.1] - 2026-12-27
 
 ### Fixed
@@ -2525,6 +2537,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.9.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.1...v3.9.0
 [3.8.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.7.0...v3.8.0
 [3.7.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.6.0...v3.7.0

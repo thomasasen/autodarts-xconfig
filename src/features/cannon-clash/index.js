@@ -4,7 +4,7 @@ import {
   DEMO_PLAYERS,
   randomAttainableScore,
 } from "./logic.js";
-import { buildCannonClashOverlay, renderOverlay } from "./overlay.js";
+import { buildCannonClashOverlay, renderOverlay, renderVisitFeedback } from "./overlay.js";
 import { createCannonClashTileReplacer } from "./tile-replacer.js";
 import { STYLE_ID, buildStyleText } from "./style.js";
 import { installAuthBridge } from "./live/auth-bridge.js";
@@ -158,25 +158,53 @@ export function initializeCannonClash(context = {}) {
       // Board simulation: a click on a free slot fires a random
       // attainable dart value, like an autoscoring board would.
       closeCorrection();
-      const previousState = controller.getState();
-      const score = randomAttainableScore();
-      controller.applyScore(score);
-      const afterState = controller.getState();
-      if (previousState?.currentVisit && afterState && !afterState.currentVisit
-        && afterState.phase === "awaitingVisit"
-        && previousState.currentVisit.darts.length + 1 === (previousState.dartsPerVisit ?? 3)) {
-        pendingResultDarts = [...previousState.currentVisit.darts, score];
-      }
-      updateHud();
+      submitDart(randomAttainableScore());
     }, "xc-cc-hud-slot", signal);
     slotsRow.appendChild(slot);
     slotButtons.push(slot);
   }
+  function submitDart(score, correcting = false) {
+    const visit = controller.getState()?.currentVisit;
+    const result = correcting ? controller.replaceLastDart(score) : controller.applyScore(score);
+    if (visit && !result.state?.currentVisit) {
+      // The domain closes the visit on a win too, including a corrected dart.
+      pendingResultDarts = [...(correcting ? visit.darts.slice(0, -1) : visit.darts), score];
+    }
+    updateHud(true);
+  }
+
   // Fourth field: the visit sum as a display chip (label + big number).
   const visitTotal = createElement(documentRef, "div", "xc-cc-hud-slot xc-cc-hud-slot--total");
-  visitTotal.setAttribute("aria-label", "Summe der Würfe");
+  visitTotal.setAttribute("role", "group");
   const visitTotalValue = createElement(documentRef, "span", "xc-cc-hud-slot--total-value", "0");
+  visitTotalValue.setAttribute("aria-hidden", "true");
   visitTotal.appendChild(visitTotalValue);
+
+  // Expose the true sum immediately. Only the visual readout interpolates.
+  let totalFrame = null;
+  function showTotal(total, animate) {
+    const from = Number(visitTotalValue.getAttribute("data-count") ?? visitTotalValue.textContent);
+    if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
+    totalFrame = null;
+    visitTotal.setAttribute("aria-label", `Summe der Würfe: ${total}`);
+    visitTotalValue.textContent = String(total);
+    visitTotalValue.removeAttribute("data-count");
+    if (!animate || total === from || motionQuery?.matches || !windowRef?.requestAnimationFrame) return;
+
+    const start = windowRef.performance.now();
+    const tick = (now) => {
+      const t = Math.max(0, Math.min(1, (now - start) / 320));
+      if (!Number.isFinite(t) || t >= 1 || motionQuery?.matches) {
+        visitTotalValue.removeAttribute("data-count");
+        totalFrame = null;
+        return;
+      }
+      visitTotalValue.setAttribute("data-count", String(Math.round(total + (from - total) * (1 - t) ** 3)));
+      totalFrame = windowRef.requestAnimationFrame(tick);
+    };
+    tick(start);
+  }
+
   slotsRow.appendChild(visitTotal);
   turnPanel.appendChild(slotsRow);
 
@@ -432,10 +460,9 @@ export function initializeCannonClash(context = {}) {
       return;
     }
     if (correctionIndex >= 0) {
-      controller.replaceLastDart(score);
+      submitDart(score, true);
     }
     closeCorrection();
-    updateHud();
   }
 
   function onCorrectionKeyDown(event) {
@@ -690,6 +717,9 @@ export function initializeCannonClash(context = {}) {
     reducedMotion: () => Boolean(motionQuery?.matches),
     onRender: (view) => {
       renderOverlay(overlay, view);
+      // The live adapter reports mode changes only once, but each snapshot
+      // can carry new darts and XP.
+      if (view.live && liveMode) updateHud();
       demoInfo.textContent = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
       live.textContent = view.announcement || liveTextFor(view);
     },
@@ -743,14 +773,14 @@ export function initializeCannonClash(context = {}) {
   });
   liveAdapter.start();
 
-  function updateHud() {
+  function updateHud(animate = false) {
     const state = controller.getState();
     if (!state) {
       return;
     }
       // The player at bat: the current visit's player, or (between visits)
     // the next player of the active side.
-    const nextSide = state.teams?.[state.activeTeam];
+    const nextSide = state.teams?.[state.winner ?? state.activeTeam];
     const currentPlayerId = state.currentVisit?.playerId
       ?? nextSide?.playerIds?.[nextSide.nextPlayerIndex];
     const syncPlayer = (team, target) => {
@@ -772,7 +802,7 @@ export function initializeCannonClash(context = {}) {
     syncPlayer("red", redHud);
     // A completed visit stays on display until "Next" (relabeled
     // "Pfeile abgezogen") advances to the next player.
-    const pending = pendingResultDarts && !state.currentVisit && state.phase === "awaitingVisit"
+    const pending = pendingResultDarts && !state.currentVisit
       ? pendingResultDarts
       : null;
     const darts = state.currentVisit?.darts ?? pending ?? [];
@@ -791,8 +821,9 @@ export function initializeCannonClash(context = {}) {
         slot.disabled = Boolean(pending);
       }
     });
-    visitTotalValue.textContent = String(darts.reduce((sum, value) => sum + value, 0));
-    startVisitButton.textContent = pending ? "Pfeile abgezogen" : "Next";
+    showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
+    renderVisitFeedback(overlay, darts, animate && !motionQuery?.matches);
+    startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
     startVisitButton.disabled = liveMode || state.phase === "finished";
     undoButton.disabled = liveMode || !controller.canUndo?.();
     if (liveMode) {
@@ -820,6 +851,7 @@ export function initializeCannonClash(context = {}) {
     tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();
+    if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
     overlay.root.remove?.();
     domGuards.removeNodeById?.(STYLE_ID);
     mountedDocuments.delete(documentRef);

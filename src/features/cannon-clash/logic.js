@@ -296,25 +296,39 @@ export function createCannonClashController({
   let undoStack = [];
   const cloneState = (snapshot) => JSON.parse(JSON.stringify(snapshot));
   const isReduced = () => (typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion));
+  // The HUD reads the latest domain state immediately. The scene advances
+  // one snapshot per impact, even when darts arrive faster than flights.
+  let landedState = null;
   const queue = createAnimationQueue({
     requestFrame,
     cancelFrame,
     reducedMotion: isReduced,
     onFlightStart: (flight, progress) => {
-      onRender({ state, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
+      onRender({ state, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
     },
     onFlightComplete: (flight) => {
-      onRender({ state, flight: null, explosion: flight, reducedMotion: isReduced() });
+      landedState = flight.resultState;
+      onRender({ state, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
     },
   });
 
   function render(extra = {}) {
-    onRender({ state, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
+    const sceneState = queue.pendingCount && requestFrame ? landedState : state;
+    onRender({ state, sceneState, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
   }
 
   function dispatch(result, extra = {}) {
+    const flight = flightForEvent(result.events.find((event) => event.type === "dartFired"));
+    if (!flight && result.state !== state) {
+      // A correction, miss or turn change supersedes outstanding visuals.
+      queue.cancelAll();
+    }
+    if (flight && !queue.pendingCount) landedState = state;
     state = result.state;
-    queue.enqueueEvents(result.events);
+    if (flight) {
+      const damage = result.events.find((event) => event.type === "castleDamaged");
+      queue.enqueue({ ...flight, appliedDamage: damage?.appliedDamage, resultState: state });
+    }
     render(extra);
     return result;
   }
@@ -471,7 +485,7 @@ export function createCannonClashController({
     }
     queue.cancelAll();
     state = undoStack.pop();
-    render({ notice: "Wurf rückgängig gemacht" });
+    render({ notice: "Wurf rückgängig gemacht", undo: true });
     return { state, events: [] };
   }
 
