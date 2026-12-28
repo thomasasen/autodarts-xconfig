@@ -12,6 +12,18 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.10.2] - 2026-12-28
+
+### Added
+
+- Nutzerwirkung: Cannon Clash erhält eigene, kurze Geräusche für Kanonenschuss, Flug, drei Trefferstärken, Wasser, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg. Die Lautstärke ist in der Lobby und während der Partie einstellbar; Stummschaltung und Lautstärke bleiben browserlokal gespeichert.
+  Technik: Originale eingebettete MP3-Effekte, WebAudio-Freigabe nach Nutzerinteraktion, zeitlich an Flug und Trefferstopp gekoppelte Wiedergabe mit begrenzten Stimmen; laufende und geplante Effekte werden bei Undo, Neustart oder Verlassen abgebrochen. Reduzierte Bewegung wird berücksichtigt.
+
+### Documentation
+
+- Nutzerwirkung: Die README erklärt jetzt im Detail die Einrichtung des echten Boards und die dafür gegebenenfalls nötige Freigabe in Tampermonkey.
+  Technik: Der Zugriff auf eine einzelne private Board-IP wurde am installierten Browser bestätigt; die Board-API-Dokumentation und die Spielanleitung beschreiben dieselbe sichere Konfiguration ohne allgemeine Domainfreigabe. Ein vollständiges gemischtes Mensch-Bot-Spiel mit Ton am echten Board ist noch nicht geprüft.
+
 ## [3.10.1] - 2026-12-28
 
 ### Fixed
@@ -2560,6 +2572,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.10.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.1...v3.10.2
 [3.10.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.0...v3.10.1
 [3.10.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.9.0...v3.10.0
 [3.9.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.8.1...v3.9.0

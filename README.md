@@ -503,6 +503,56 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#cannon-clash-demo)
 <!-- xconfig-generated:end -->
+
+## Cannon Clash: Soundeffekte
+
+Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss,
+Flug, Treffer, Wasserspritzer, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg.
+Die Effekte sind auf die gezeigten Animationen abgestimmt. In der Lobby und
+im Spiel kann der Ton ein- oder ausgeschaltet und die Lautstärke angepasst
+werden. Beide Einstellungen bleiben browserlokal gespeichert. Der Ton wird
+erst nach einer Nutzerinteraktion für den Browser freigegeben; es werden
+keine Audiodateien aus dem Internet nachgeladen.
+
+## Cannon Clash am echten Board einrichten
+
+Ab xConfig 3.10.1 ist das echte lokale Board der Standard. Die zusätzliche
+**Cannon Clash – LOKAL**-Kachel ist unabhängig vom nativen Autodarts-Spiel.
+Die simulierte Demo lässt sich separat starten.
+
+1. Starte die Darterkennung auf dem Board-Rechner. Autodarts und der Browser
+   müssen im selben lokalen Netzwerk erreichbar sein.
+2. Ermittle die private LAN-IPv4-Adresse des Board-Rechners. Öffne im
+   Spielbrowser zum Test beispielsweise `http://192.168.1.50:3180/api/state`
+   (**Beispieladresse**, durch deine Board-IP ersetzen). Bei laufender
+   Erkennung sollten die JSON-Felder `connected: true`, `running: true`
+   und bei leerem Board `status: "throw"` (älter: `"Throw"`) erscheinen.
+   `127.0.0.1` bzw. `localhost` ist der Browser-Rechner, nicht das separate
+   Board im LAN; verwende für Cannon Clash dessen private LAN-IPv4-Adresse.
+3. **Falls die API direkt im Browser funktioniert, Cannon Clash aber
+   keinen Zugriff erhält:** Öffne das Tampermonkey-Dashboard, wähle das
+   Script `autodarts-xconfig`, wechsle zu **Settings / Einstellungen** und
+   suche **XHR Security**. Trage unter **User domain whitelist** nur die
+   konkrete Board-IPv4-Adresse ein (z. B. `192.168.1.50`, ohne `http://`,
+   Port oder Pfad). Speichere die Script-Einstellungen. Gib niemals per
+   Wildcard alle Domains frei und deaktiviere die Browser-Sicherheit nicht.
+4. Lade [play.autodarts.com](https://play.autodarts.com/) vollständig neu.
+   Aktiviere in xConfig das Cannon-Clash-Modul, öffne die zusätzliche
+   LOKAL-Kachel, trage die Board-IP ein und wähle **Partie starten (echtes
+   Board)**. Die Adresse bleibt in diesem Browser gespeichert.
+5. Leere das Board vor dem Spielstart. Manuelle Demo-Würfe und ein
+   automatischer Wechsel zur Simulation sind im Board-Modus nicht
+   vorgesehen. Bei einem Fehler prüfe Board-Erkennung, LAN-IP, Port und
+   einzelne Tampermonkey-IP-Freigabe.
+
+Die echte Board-Verbindung über diese einzelne XHR-Freigabe wurde am
+28.12.2026 nach dem Update auf xConfig 3.10.1 im installierten Browser
+bestätigt. Eine vollständige gemischte Mensch-Bot-Partie ist noch nicht
+als Live-End-to-End-Test abgenommen.
+
+Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und
+[Spielintegration](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration).
+
 ## Weitere Dokumentation
 
 ### Für Nutzer

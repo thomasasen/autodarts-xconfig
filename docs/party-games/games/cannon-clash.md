@@ -55,6 +55,14 @@
   (z. B. 20/40/60er-Treffer, „ROYAL DESTRUCTION").
 - Sichtbare Zerstörungsstufen der Burgen pro XP-Schwelle.
 
+## Soundeffekte (ab xConfig 3.10.2)
+
+Die eigenen, lokal eingebetteten Effekte folgen der Flug- und Trefferanimation
+(inklusive Trefferstopp), Fehlwürfen, ON FIRE, Burgeinsturz, Spielerwechsel und
+Sieg. Lautstärke und Stummschaltung sind in der Lobby und im Spiel verfügbar
+und werden browserlokal gespeichert. Ohne Browser-Audiofreigabe läuft das Spiel
+weiter; beim Rückgängigmachen oder Verlassen werden ausstehende Sounds gestoppt.
+
 ## Lokale Spielerauswahl und Bots
 
 In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Jeder Bot erhält eine eigene Stufe (1–11, Zielwerte 20–120 PPR) und Geschwindigkeit (Realistisch oder Schnell). Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
@@ -72,9 +80,12 @@ In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewähl
 3. Der lokale Client verwendet `GM_xmlhttpRequest` (anonym, feste GET-URL,
    kein Redirect, Timeout 3 s, Poll-Intervall 500 ms). Es kann eine
    Tampermonkey-Domainfreigabe für diese einzelne IP erforderlich sein.
-   Nur die konkrete Board-IP freigeben, niemals alle Domains. Die Browser-
-   Freigabe wurde noch nicht live bestätigt. HTTPS/HTTP-Mixed-Content wird
-   nicht über deaktivierte Browser-Sicherheitsfunktionen umgangen.
+   Im Tampermonkey-Dashboard das Script `autodarts-xconfig` öffnen; unter
+   **Settings → XHR Security → User domain whitelist** nur die konkrete
+   Board-IP eintragen und speichern, dann die Spielseite neu laden. Diese
+   einzelne Freigabe wurde am 28.12.2026 in der installierten Browser-Version
+   bestätigt. Niemals alle Domains freigeben oder Browser-Sicherheitsfunktionen
+   deaktivieren. Siehe auch [Board-API-Zugriff](../../AUTODARTS-BOARD-API.md#zugriff-aus-dem-installierten-browser-userscript).
 4. Erst starten, wenn der erste gültige Snapshot ein leeres Board zeigt
    (max. 60 s). Danach löst jeder neue physisch erkannte Dart eine Wertung
    aus. Nach bestätigtem Abziehen wechselt der Spieler. Demo-Eingaben (Darts,
@@ -106,4 +117,4 @@ Erwartung: 34 XP Abzug auf Rot und 36 XP Abzug auf Blau ausgehend von je
 doppelter Treffer bei wiederholtem Poll. 124 fokussierte Tests und ESLint
 waren am 28.12.2026 grün.
 
-Nach dem Board-Manager-Update am 28.12.2026 wurde die aktuelle flache API am realen Board zusätzlich bestätigt: S20, S1, S4 (25 Punkte) und bestätigter Takeout. Der Pfad vom aktualisierten API-Snapshot zum lokalen Spielcontroller ist regressionstestet; die installierte Browser-Erweiterung und gemischte Mensch-Bot-Partien müssen noch am Board ausprobiert werden.
+Nach dem Board-Manager-Update am 28.12.2026 wurde die aktuelle flache API am realen Board zusätzlich bestätigt: S20, S1, S4 (25 Punkte) und bestätigter Takeout. Der Pfad vom aktualisierten API-Snapshot zum lokalen Spielcontroller ist regressionstestet; die Verbindung der installierten Browser-Erweiterung wurde nach der gezielten IP-Freigabe bestätigt. Vollständige gemischte Mensch-Bot-Partien müssen noch am Board ausprobiert werden.

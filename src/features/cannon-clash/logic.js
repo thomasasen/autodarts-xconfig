@@ -322,7 +322,8 @@ function liveDartDelta(previous, next) {
         teams: { ...next.teams, [opponent]: { ...next.teams[opponent], xp } },
         currentVisit: { ...after, darts, visitTotal: darts.reduce((sum, value) => sum + value, 0) },
       };
-      flights.push({ ...flight, appliedDamage, resultState });
+      const fire = dartIndex > 1 && darts.at(-2) > 0;
+      flights.push({ ...flight, fire, appliedDamage, resultState });
     }
   });
   if (flights.length) flights.at(-1).resultState = next;
@@ -334,6 +335,7 @@ export function createCannonClashController({
   cancelFrame,
   reducedMotion = false,
   onRender = () => {},
+  onSound = () => {},
   domain = cannonClashRules,
 } = {}) {
   let state = null;
@@ -346,15 +348,21 @@ export function createCannonClashController({
   // The HUD reads the latest domain state immediately. The scene advances
   // one snapshot per impact, even when darts arrive faster than flights.
   let landedState = null;
+  const soundedFlights = new WeakSet();
   const queue = createAnimationQueue({
     requestFrame,
     cancelFrame,
     reducedMotion: isReduced,
     onFlightStart: (flight, progress) => {
+      if (progress === 0 && !isReduced() && !soundedFlights.has(flight)) {
+        soundedFlights.add(flight);
+        onSound({ type: "shot", durationMs: flight.durationMs });
+      }
       onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
     },
     onFlightComplete: (flight) => {
       landedState = flight.resultState;
+      onSound({ type: "impact", score: flight.score, fire: flight.fire, won: landedState?.phase === "finished", reducedMotion: isReduced() });
       onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: flight, reducedMotion: isReduced() });
     },
   });
@@ -364,19 +372,29 @@ export function createCannonClashController({
     onRender({ state, sceneState, flight: null, explosion: null, reducedMotion: isReduced(), ...extra });
   }
 
+  function cancelEffects() {
+    queue.cancelAll();
+    onSound({ type: "cancel" });
+  }
+
   function dispatch(result, extra = {}) {
     lastLiveState = null;
-    const flight = flightForEvent(result.events.find((event) => event.type === "dartFired"));
+    const dart = result.events.find((event) => event.type === "dartFired");
+    const flight = flightForEvent(dart);
+    const previousDarts = state?.currentVisit?.darts ?? [];
     if (!flight && result.state !== state) {
       // A correction, miss or turn change supersedes outstanding visuals.
-      queue.cancelAll();
+      cancelEffects();
     }
     if (flight && !queue.pendingCount) landedState = state;
     state = result.state;
     if (flight) {
       const damage = result.events.find((event) => event.type === "castleDamaged");
-      queue.enqueue({ ...flight, appliedDamage: damage?.appliedDamage, resultState: state });
+      const fire = previousDarts.length > 0 && previousDarts.at(-1) > 0;
+      queue.enqueue({ ...flight, fire, appliedDamage: damage?.appliedDamage, resultState: state });
     }
+    if (dart?.score === 0) onSound({ type: "miss", reducedMotion: isReduced() });
+    if (result.events.some((event) => event.type === "visitStarted")) onSound({ type: "turn" });
     render(extra);
     return result;
   }
@@ -393,7 +411,7 @@ export function createCannonClashController({
       players: DEMO_PLAYERS.map((player) => ({ id: player.id, name: player.name })),
       teams: createAlternatingDemoTeams(DEMO_PLAYERS),
     });
-    queue.cancelAll();
+    cancelEffects();
     undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
@@ -404,7 +422,7 @@ export function createCannonClashController({
   function startMatch(players, teams, xpPerPlayer = 180) {
     lastLiveState = null;
     const result = domain.createInitialState({ players, teams, config: { xpPerPlayer } });
-    queue.cancelAll();
+    cancelEffects();
     undoStack = [];
     state = result.state;
     queue.enqueueEvents(result.events);
@@ -527,7 +545,7 @@ export function createCannonClashController({
     }
     const delta = liveDartDelta(previous, liveState);
     if (!delta) {
-      queue.cancelAll();
+      cancelEffects();
       landedState = liveState;
     } else if (!queue.pendingCount) {
       landedState = previous;
@@ -543,7 +561,7 @@ export function createCannonClashController({
     if (!state || undoStack.length === 0) {
       return { state, events: [] };
     }
-    queue.cancelAll();
+    cancelEffects();
     state = undoStack.pop();
     render({ notice: "Wurf rückgängig gemacht", undo: true });
     return { state, events: [] };
@@ -557,7 +575,7 @@ export function createCannonClashController({
     if (!state) {
       return startDemo();
     }
-    queue.cancelAll();
+    cancelEffects();
     undoStack = [];
     return dispatch(domain.resetGame(state));
   }
@@ -575,7 +593,7 @@ export function createCannonClashController({
     canUndo,
     reset,
     cancelAll() {
-      queue.cancelAll();
+      cancelEffects();
     },
     getState() {
       return state;

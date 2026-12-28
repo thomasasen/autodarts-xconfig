@@ -4,6 +4,7 @@ import {
   DEMO_PLAYERS,
   randomAttainableScore,
 } from "./logic.js";
+import { createCannonClashAudio } from "./audio.js";
 import { buildCannonClashOverlay, renderOverlay, renderVisitFeedback } from "./overlay.js";
 import { createCannonClashTileReplacer } from "./tile-replacer.js";
 import { STYLE_ID, buildStyleText } from "./style.js";
@@ -100,7 +101,9 @@ export function initializeCannonClash(context = {}) {
   // Hidden until the demo tile in the game menu is clicked.
   overlay.root.classList.add("xc-cc-hidden");
   documentRef.body.appendChild(overlay.root);
+  const audio = createCannonClashAudio(windowRef);
   const showDemo = () => {
+    void audio.unlock();
     overlay.root.classList.remove("xc-cc-hidden");
     liveLaunchButton.classList.add("xc-cc-live-launch--hidden");
     // In live mode the lobby is meaningless; only reveal the overlay.
@@ -109,6 +112,7 @@ export function initializeCannonClash(context = {}) {
     }
   };
   const hideDemo = () => {
+    audio.stop();
     overlay.root.classList.add("xc-cc-hidden");
     liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
   };
@@ -263,6 +267,43 @@ export function initializeCannonClash(context = {}) {
   const endBattleButton = createButton(documentRef, "Beenden", () => liveMode ? hideDemo() : showEndConfirm(), "", signal);
   [startVisitButton, undoButton, endBattleButton].forEach((button) => actions.appendChild(button));
   hud.appendChild(actions);
+
+  const soundControls = [];
+  function syncSoundControls() {
+    const prefs = audio.getPreferences();
+    for (const { mute, volume } of soundControls) {
+      mute.textContent = prefs.muted ? "Ton aus" : "Ton an";
+      mute.setAttribute("aria-pressed", String(!prefs.muted));
+      volume.value = String(Math.round(prefs.volume * 100));
+    }
+  }
+  function addSoundControls(parent) {
+    const controls = createElement(documentRef, "div", "xc-cc-sound-controls");
+    const mute = createButton(documentRef, "Ton an", () => {
+      audio.update({ muted: !audio.getPreferences().muted });
+      void audio.unlock();
+      syncSoundControls();
+    }, "", signal);
+    const volume = createElement(documentRef, "input");
+    volume.type = "range";
+    volume.min = "0";
+    volume.max = "100";
+    volume.step = "5";
+    volume.setAttribute("aria-label", "Cannon Clash Lautstärke");
+    volume.addEventListener("input", () => {
+      audio.update({ volume: Number(volume.value) / 100 });
+      void audio.unlock();
+      syncSoundControls();
+    }, signal ? { signal } : undefined);
+    controls.appendChild(mute);
+    controls.appendChild(volume);
+    parent.appendChild(controls);
+    soundControls.push({ mute, volume });
+    syncSoundControls();
+  }
+  addSoundControls(actions);
+  overlay.root.addEventListener("pointerdown", () => { void audio.unlock(); }, signal ? { signal } : undefined);
+  overlay.root.addEventListener("keydown", () => { void audio.unlock(); }, signal ? { signal } : undefined);
 
   // Confirmation for "Beenden": ask before throwing away the battle.
   const endConfirm = createElement(documentRef, "div", "xc-cc-confirm");
@@ -581,6 +622,8 @@ export function initializeCannonClash(context = {}) {
   lobby.appendChild(createElement(documentRef, "h2", "xc-cc-lobby-title", "CANNON CLASH"));
   lobby.appendChild(createElement(documentRef, "p", "xc-cc-lobby-subtitle", "TWO CASTLES · THREE DARTS · ONE BATTLE"));
 
+  addSoundControls(lobby);
+
   // Two default players; local games support two to eight participants.
   let localSequence = 0;
   let lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => localPlayer(player.id, player.name));
@@ -848,6 +891,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function showLobby() {
+    audio.stop();
     lobby.classList.remove("xc-cc-lobby--hidden");
     renderLobby();
   }
@@ -962,6 +1006,7 @@ export function initializeCannonClash(context = {}) {
       onSnapshot(snapshot) {
         if ((botVisit || boardAwaitClear) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
           boardFailed = true;
+          controller.cancelAll();
           boardAdapter?.stop();
           stopBotTurn();
           setBoardNotice("Board gestoppt: unerwartete physische Board-Aktivität während Bot-Aufnahme oder Übergabe. Board leeren und Partie neu starten.");
@@ -974,6 +1019,7 @@ export function initializeCannonClash(context = {}) {
       onDart(score) {
         if (botVisit || boardAwaitClear) {
           boardFailed = true;
+          controller.cancelAll();
           boardAdapter?.stop();
           stopBotTurn();
           setBoardNotice("Board gestoppt: unerwarteter physischer Dart während Bot-Aufnahme. Board leeren und Partie neu starten.");
@@ -997,6 +1043,7 @@ export function initializeCannonClash(context = {}) {
       },
       onFault(message) {
         boardFailed = true;
+        controller.cancelAll();
         stopBotTurn();
         setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
         if (!ready) {
@@ -1027,6 +1074,9 @@ export function initializeCannonClash(context = {}) {
     requestFrame: windowRef?.requestAnimationFrame?.bind(windowRef) || globalThis.requestAnimationFrame?.bind(globalThis),
     cancelFrame: windowRef?.cancelAnimationFrame?.bind(windowRef) || globalThis.cancelAnimationFrame?.bind(globalThis),
     reducedMotion: () => Boolean(motionQuery?.matches),
+    onSound: (event) => {
+      if (event.type === "cancel" || !overlay.root.classList.contains("xc-cc-hidden")) audio.handle(event);
+    },
     onRender: (view) => {
       renderOverlay(overlay, view);
       // The live adapter reports mode changes only once, but each snapshot
@@ -1181,6 +1231,7 @@ export function initializeCannonClash(context = {}) {
     tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();
+    audio.dispose();
     if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
     overlay.root.remove?.();
     liveLaunchButton.remove?.();

@@ -2,9 +2,10 @@
 
 Stand: 28.12.2026. **Mit einem echten Board verifiziert:** HTTP-Zugriff,
 Wurf-Snapshots (drei Darts sowie zwei Darts mit gleichem Segment) und
-vollständiges bzw. vorzeitiges Abziehen. Die Browser-/Tampermonkey-Freigabe
-und ein vollständiges Spiel direkt im Browser sind noch nicht am echten
-Board abgenommen; der Modus ist daher experimentell.
+vollständiges bzw. vorzeitiges Abziehen. Nach dem Update wurde die
+Browser-Verbindung mit einzelner Tampermonkey-IP-Freigabe bestätigt.
+Eine vollständige gemischte Mensch-Bot-Partie direkt im Browser ist noch
+nicht abgenommen; der Modus bleibt daher experimentell.
 
 ## 1. Verbindung und Voraussetzung
 
@@ -39,6 +40,29 @@ Board abgenommen; der Modus ist daher experimentell.
   nicht durch den Client gestartet, beendet, neu kalibriert oder zurückgesetzt
   werden. Der Client ruft keine Schreibendpunkte auf.
 
+### Zugriff aus dem installierten Browser-Userscript
+
+Eine direkte erfolgreiche Antwort auf `http://<board-ip>:3180/api/state`
+belegt die LAN-Verbindung des Browsers, aber noch nicht die Berechtigung
+eines Userscripts für dessen separaten XHR-Transport. In Chrome/Chromium
+wurde am 28.12.2026 der Zugriff mit einer einzelnen Tampermonkey-Freigabe
+bestätigt:
+
+1. Die private LAN-IPv4-Adresse des Board-Rechners verwenden, nicht
+   `127.0.0.1` bzw. `localhost` eines anderen Browser-Geräts.
+2. Tampermonkey-Dashboard öffnen, `autodarts-xconfig` auswählen und die
+   Script-Einstellungen (**Settings / Einstellungen**) aufrufen.
+3. Unter **XHR Security → User domain whitelist** ausschließlich die
+   konkrete private Board-IP hinzufügen, beispielsweise `192.168.1.50`
+   (nur die Adresse, kein Protokoll, Port oder Pfad), und speichern.
+4. Spielseite vollständig neu laden; die Board-Verbindung mit der
+   angegebenen privaten IP erneut starten.
+
+Keine Wildcard und keine globale Freigabe. Der Client verwendet weiterhin
+nur den festen anonymen GET auf Port 3180. Die lokale API benötigt keine
+Cloud-Zugangsdaten; Browser-Mixed-Content- oder XHR-Sicherheit soll
+nicht global abgeschaltet werden.
+
 ## 2. Gemeinsame Schnittstelle für eigene Spiele
 
 Die Board-API liefert ausschließlich physische Würfe und Board-Zustände.
@@ -55,7 +79,8 @@ Wurf- und Aufnahme-Ende-Ereignisse; er kennt keine Spielregeln.
 - Im Userscript nur explizit angegebene private IPv4-Adressen (optional
   Port 3180) akzeptieren. Anonymer GET per GM_xmlhttpRequest, ohne Redirect,
   3 s Transport-Timeout (4 s zusätzlicher Watchdog) und 500 ms Poll-Intervall. Einzelne IP freigeben, niemals alle
-  Domains. Browser- und Tampermonkey-Freigabe noch nicht live bestätigt.
+  Domains. Die Browser-Verbindung wurde mit der unten beschriebenen
+  einzelnen Tampermonkey-IP-Freigabe live bestätigt.
 - Erst nach einem gültigen leeren Board starten (max. 60 s). Jeden neuen
   Dart genau einmal ausgeben; Aufnahme-Ende erst nach eindeutig bestätigtem
   Takeout. Keine gleichzeitigen manuellen Demo-Eingaben.
@@ -203,9 +228,9 @@ sollten diese gemeinsamen Akzeptanzbedingungen sichern.
 - Kein Zugriff auf Kameras, Board-Konfiguration, Auth-Daten oder Cloud-Tokens
   für eigene lokale Spiele. Keine Portweiterleitung ins Internet.
 - Native Cloud- und Plus-Spielmodi sind nicht Teil dieser Verbindung.
-- Noch offen: physischer End-to-End-Test durch die installierte
-  Userscript-/Browser-Oberfläche mit exakter einzelner Domainfreigabe und
-  einem vollständigen Spiel. Der Board-Modus wird daher als experimentell gekennzeichnet.
+- Die Verbindung der installierten Browser-Oberfläche mit exakter einzelner
+  Domainfreigabe ist bestätigt. Noch offen ist eine vollständige gemischte
+  Mensch-Bot-Partie am echten Board; der Modus bleibt experimentell.
 - Live-Test nur dann wiederholen, wenn API-Vertrag, Board-Version, Client-
   Transport oder ein konkreter relevanter Fehler sich ändert. Die bereits
   erfassten echten Snapshots genügen für die Regression der Wertung.
@@ -244,6 +269,6 @@ Board am 28.12.2026 die neue flache API live bestätigt: S20, S1, S4
 leeren Board. Diese Sequenz wird einschließlich wiederholter Polls
 getestet; der jeweilige Dart und der Spielerwechsel werden genau einmal
 verarbeitet. Zusätzliche explizite Punktwerte müssen zum Segment passen;
-als unsicher markierte Würfe werden nicht gewertet. Eine vollständige
-Spielrunde mit der installierten Browser-Erweiterung und Bots ist noch
-nicht live verifiziert.
+als unsicher markierte Würfe werden nicht gewertet. Die Verbindung der installierten Browser-Erweiterung wurde nach
+gezielter IP-Freigabe bestätigt. Eine vollständige Partie mit Bots bleibt
+noch live zu verifizieren.

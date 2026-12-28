@@ -106,6 +106,8 @@ export function buildStyleText() {
 /* The slot whose dart is being corrected pulses while the popover is open. */
 .${ROOT_CLASS} .xc-cc-hud-slot--correcting{animation:xc-cc-slot-correcting 1s ease-in-out infinite}
 @keyframes xc-cc-slot-correcting{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.0)}50%{box-shadow:0 0 0 5px rgba(251,191,36,.55)}}
+.${ROOT_CLASS} .xc-cc-sound-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.${ROOT_CLASS} .xc-cc-sound-controls input{width:90px;max-width:22vw;accent-color:#f59e0b}
 .${ROOT_CLASS} .xc-cc-hud-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
 .${ROOT_CLASS} .xc-cc-primary{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
 .${ROOT_CLASS} .xc-cc-hud .xc-cc-demo-info{margin:8px 0 0;font-size:12px;color:#fbbf24;text-align:center}
