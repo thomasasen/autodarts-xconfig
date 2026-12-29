@@ -21,27 +21,33 @@ Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
 
-## Retro Combat: Gameplay-Demo (51 Sekunden)
+<a id="retro-combat-gameplay-demo-51-sekunden"></a>
 
-[![Retro Combat – Gameplay-Demo abspielen](docs/party-games/media/retro-combat-demo-v3.12.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
-[Gameplay-Demo mit Ton ansehen oder herunterladen (MP4, Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
+
+[Originalvideo in voller Qualität ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
 
 Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
 
-## Vault Cracker: Demo-Video (32 Sekunden)
+<a id="vault-cracker-demo-video-32-sekunden"></a>
 
-[![Vault Cracker - Tresor geknackt! - Demo abspielen](docs/party-games/media/vault-cracker-demo-v3.11.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
-[Demo-Video mit Ton ansehen oder herunterladen (MP4, 32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
+
+[Originalvideo in voller Qualität ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
 
 Die lokal gerenderte Demo von xConfig 3.11.0 zeigt Spielerauswahl, Treffer, Fehlwurf, Bust, alle fünf Codes und den geöffneten Tresor. Die Dartsignale sind simuliert; es ist kein Mitschnitt vom echten Dartboard. Der durchgehend leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
 
-## Cannon Clash: Demo-Video (22 Sekunden)
+<a id="cannon-clash-demo-video-22-sekunden"></a>
 
-[![Cannon Clash – BIG HIT! – Demo abspielen](docs/party-games/media/cannon-clash-demo-v3.10.3.jpg)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
 
-[▶ Demo-Video mit Ton ansehen oder herunterladen (MP4, 22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
+
+[Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
 
 Die lokal gerenderte Demo zeigt die Spielerauswahl, Treffer, Fehlwurf mit Wasserspritzer, BIG HIT, gestufte Burgschäden und das Finale von xConfig 3.10.3. Für die kurze Präsentation ist die Partie verkürzt; es handelt sich nicht um einen Mitschnitt vom echten Dartboard.
 

@@ -6,11 +6,13 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/retro-combat-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/retro-combat/43f4987c2e59e004/media/`
 
-## Retro Combat: Gameplay-Demo (51 Sekunden)
+<a id="retro-combat-gameplay-demo-51-sekunden"></a>
 
-[![Retro Combat – Gameplay-Demo abspielen](../media/retro-combat-demo-v3.12.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
-[Gameplay-Demo mit Ton ansehen oder herunterladen (MP4, Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
+
+[Originalvideo in voller Qualität ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
 
 Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
 
