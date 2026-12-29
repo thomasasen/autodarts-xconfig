@@ -1,4 +1,4 @@
-﻿# Changelog
+# Changelog
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei festgehalten.
 
@@ -11,6 +11,27 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
+
+## [3.12.1] - 2026-12-29
+
+### Changed
+
+- Nutzerwirkung: Cannon Clash, Vault Cracker und Retro Combat verwenden ein einheitliches Spielerfeld mit Mensch oder Bot Stufe 1–11, Name und Bot-Tempo. Die jeweiligen Teams, Anzahl der Plätze und Fighter bleiben erhalten.
+  Technik: Gemeinsamer Player-Editor, exklusiver lokaler Spiel-Overlay-Eigentümer und sichere Rückgabe der unveränderten nativen Oberfläche, auch wenn eine lokale Spielöffnung fehlschlägt.
+- Nutzerwirkung: Retro Combat füllt die Spielfläche aus, Vault Cracker passt Tresor, Restcode, Uhr, Spielerwahl und Handlungsanweisung auch bei kurzen Landscape-Fenstern an. Die xConfig-Vorschau von Retro Combat zeigt die echte Spielkachel vollständig.
+  Technik: Viewport- und höhenabhängige responsive Gestaltung, proportionale Tresorgrafik, native Menüanker-Erkennung auch bei später gerenderter Kachel, aktualisiertes WebP und sichtbarer Bildbereich ohne Beschnitt.
+
+### Fixed
+
+- Nutzerwirkung: Lokale Arcade-Grafiken lösen keine native Dartboard-Anzeige aus. Wenn das verbundene Board keine Würfe erkennt, erscheint bei explizit gestoppter Erkennung ein gut sichtbarer Board-Manager-Link.
+  Technik: Markierung lokaler Menü-/Spielgrafiken im Board-Detector, Cache-Prüfung bei entfernten DOM-Knoten und streng validierte benutzerspezifische private IPv4-Adresse mit festem Board-Manager-Port. Der Link öffnet die lokale Home-Seite separat; kein automatischer Start, kein Schreibzugriff, keine stille Simulation. Bei unklarer oder unterbrochener Verbindung bleibt die sichere Fehlerbehandlung bestehen.
+- Nutzerwirkung: Der Userscript-Download bleibt unter seiner 25-MiB-Grenze, ohne Spielgrafiken, Musik oder Effekte zu verkleinern.
+  Technik: Ausschließlich Leerraum-Minifizierung des JavaScript-Bundles; Metadaten, Lizenzhinweise und eingebettete Medien bleiben erhalten, reproduzierbarer Build mit SHA-Parität und unveränderten Update-Endpunkten.
+
+### Documentation
+
+- Nutzerwirkung: README und drei Spielanleitungen zeigen kompakte echte Gameplay-Bilder und optional abspielbare Kurzvideos; Originalvideos bleiben verfügbar. Der allgemeine Board-Vertrag erklärt die manuelle Aktivierung am konfigurierten Board.
+  Technik: Bestehende Anker und lizenzierte Originalmedien erhalten, dokumentierte Simulation statt behaupteter physischer Aufnahme. Die aktualisierten Arcade-Oberflächen sind mit synthetischen Board-Snapshots und isolierten Browser-/Tampermonkey-Tests geprüft; ein neuer Live-Boardtest bleibt offen.
 
 ## [3.12.0] - 2026-12-29
 
@@ -2632,6 +2653,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.12.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.11.0...v3.12.0
 [3.11.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.4...v3.11.0
 [3.10.4]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.3...v3.10.4

@@ -7,6 +7,7 @@ import {
   buildUserscriptBanner,
   USERSCRIPT_ASSET_LOADERS,
   USERSCRIPT_BROWSER_TARGETS,
+  USERSCRIPT_MINIFY_WHITESPACE,
 } from "./userscript-build-config.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -32,6 +33,7 @@ await build({
   outfile: outFile,
   charset: "utf8",
   legalComments: "none",
+  minifyWhitespace: USERSCRIPT_MINIFY_WHITESPACE,
   loader: USERSCRIPT_ASSET_LOADERS,
   banner: {
     js: buildUserscriptBanner(packageVersion),

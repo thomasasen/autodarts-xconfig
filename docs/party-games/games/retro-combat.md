@@ -10,11 +10,27 @@
 
 ## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
+**Arcade-Duell · 2 Spieler · 8 Fighter**
+
+Wähle einen von acht Kämpfern und tritt mit 100 HP gegen einen Menschen oder Bot an. Pro Aufnahme hast du drei Darts. Triff die angezeigten Angriffs- oder Heilungszahlen: Trefferketten und Double-/Triple-Ringe verstärken die Aktionen. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; ein optionaler Finisher ist rein visuell. Spiele eine Einzelrunde oder Best-of-3/5/7/9 in wechselnden Arenen.
+
+<p>
+  <a href="../media/readme/retro-combat-combo.jpg"><img src="../media/readme/retro-combat-combo.jpg" width="350" alt="3er-Kombo und Elementangriff" title="3er-Kombo und Elementangriff"></a>
+  <a href="../media/readme/retro-combat-finisher.jpg"><img src="../media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a>
+</p>
+
+*3er-Kombo und Elementangriff · Phönix-Finisher nach dem K.O.*
+
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
+
 https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 
-[Originalvideo in voller Qualität ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+</details>
 
-Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
+[Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+
+Die Screenshots und das Video stammen aus der lokalen xConfig-3.12.0-Demo mit simulierten Würfen, nicht von einem echten Board. Originale Spieleffekte und die durchgehende Forge-Circuit-Musik wurden gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 
@@ -96,6 +112,8 @@ Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette 
 Ein K.O. entscheidet die Runde sofort. Bleibt ein Dart übrig, löst ein weiterer Dart einen rein visuellen Finisher ohne zusätzlichen Punkteschaden aus; bestätigte frühe Entnahme oder K.O. mit dem letzten Dart löst ihn automatisch aus. Die nächste Runde startet erst nach bestätigter Entnahme, der Matchsieger wird nach der benötigten Zahl Rundensiege ermittelt. Es gibt keinen Zeitdruck. Die Lebensanzeige folgt der Trefferanimation; die bestätigte Wurfwertung und Board-Entnahme bleiben unabhängig.
 
 ### Board, Prüfung und Medien
+
+Name, Mensch/Bot Stufe 1–11 und Bot-Tempo werden in derselben Spieler-Konfiguration wie bei Cannon Clash und Vault Cracker gewählt; genau zwei Fighter bleiben wählbar. Im lokalen Spiel füllt die Arena den verfügbaren Browserbereich aus, ohne den nativen Spielzustand zu verändern. Native Overlays werden nur während der lokalen Partie verborgen und nach Schließen wiederhergestellt.
 
 Der gemeinsame [Board-API-Vertrag](../../AUTODARTS-BOARD-API.md) beschreibt den ausschließlich lesenden lokalen Zugriff. Die lokale Variante nutzt das exakte Segment, nicht bloß den numerischen Score. Native Spieler können ausdrücklich aus einer geöffneten eigenen Lobby übernommen werden, ohne dort eine Partie zu starten. Verbindungsfehler pausieren bzw. stoppen die Erfassung kontrolliert; keine stillen Simulationswechsel. Letzten Dart in der Simulation korrigieren; bei unklarer Live-Zuordnung wird sicher pausiert, statt einen physischen Wurf zu erfinden.
 

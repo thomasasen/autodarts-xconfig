@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createBoardAdapter } from "../../src/shared/party-games/board-adapter.js";
+import { createBoardAdapter, boardManagerUrl, RECOGNITION_STOPPED } from "../../src/shared/party-games/board-adapter.js";
 
 const dart = (name, x = 1) => ({ segment: { name }, coords: { x, y: 1 } });
 const state = (throws = [], event = "Throw detected", status = "Throw") =>
@@ -8,6 +8,7 @@ const state = (throws = [], event = "Throw detected", status = "Throw") =>
 
 function harness({ reconnectAttempts = 2 } = {}) {
   const events = [];
+  const faults=[];
   const requests = [];
   const pending = new Map();
   let sequence = 0;
@@ -21,7 +22,7 @@ function harness({ reconnectAttempts = 2 } = {}) {
     onTakeout() { events.push("next"); },
     onPause() { events.push("pause"); },
     onResume() { events.push("resume"); },
-    onFault() { events.push("fault"); },
+    onFault(message,code) { events.push("fault"); faults.push({message,code}); },
   });
   function respond(raw) {
     const request = requests.at(-1);
@@ -33,7 +34,7 @@ function harness({ reconnectAttempts = 2 } = {}) {
     callback();
   }
   adapter.start();
-  return { adapter, events, requests, pending, respond, poll,
+  return { adapter, events, faults, requests, pending, respond, poll,
     fail() { requests.at(-1).onerror(); } };
 }
 
@@ -111,4 +112,17 @@ test("stop during pause cancels retries and ignores stale callbacks", () => {
   h.respond(state([dart("S20")]));
   assert.deepEqual(h.events, ["ready", "pause"]);
   assert.equal(h.pending.size, 0);
+});
+
+
+test("Board Manager link uses only validated private IPv4 and fixed Home port",()=>{
+  assert.equal(boardManagerUrl("192.168.1.50:3180"),"http://192.168.1.50:3180/");
+  assert.equal(boardManagerUrl("10.2.3.4"),"http://10.2.3.4:3180/");
+  for(const x of ["127.0.0.1","8.8.8.8","http://192.168.1.50/","192.168.1.50:80","192.168.1.50/path","192.168.01.50","192.168.1.50@evil.example","192.168.1.50?x=1",""])assert.equal(boardManagerUrl(x),null,x);
+});
+
+test("recognition-stopped reason only for explicitly connected, inactive board; fail closed before and after ready",()=>{
+  for(const initial of [true,false]){const h=harness();try{if(!initial){h.respond(state());h.poll();}h.respond({connected:true,running:false,status:"stopped",event:"stopped"});assert.equal(h.faults[0].code,RECOGNITION_STOPPED);assert.deepEqual(h.events,initial?["fault"]:["ready","fault"]);assert.equal(h.pending.size,0);assert.ok(h.requests.every(r=>r.method==="GET"&&r.url.endsWith("/api/state")));}finally{h.adapter.stop();}}
+  for(const raw of [{connected:false,running:false},{running:false},{connected:true,running:true,status:"stopped"},{connected:true,running:true,status:"throw"}]){const h=harness();try{h.respond(raw);assert.equal(h.faults[0].code,undefined);}finally{h.adapter.stop();}}
+  const h=harness();try{h.respond(state());h.poll();h.fail();h.poll();h.respond({connected:true,running:false,status:"stopped"});assert.equal(h.faults[0].code,RECOGNITION_STOPPED);assert.deepEqual(h.events,["ready","pause","fault"]);assert.equal(h.pending.size,0);}finally{h.adapter.stop();}
 });

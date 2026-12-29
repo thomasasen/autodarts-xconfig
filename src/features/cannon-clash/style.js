@@ -1,3 +1,4 @@
+import { PARTY_PLAYER_EDITOR_STYLE } from "../../shared/party-games/player-editor.js";
 import { CASTLE_COLLAPSE_MS } from "./logic.js";
 
 export const STYLE_ID = "ad-xconfig-cannon-clash-style";
@@ -341,5 +342,5 @@ body:has(.${ROOT_CLASS}:not(.xc-cc-hidden)) [role="img"][aria-label="Dartboard"]
   .${ROOT_CLASS} .xc-cc-falling,.${ROOT_CLASS} .xc-cc-debris{display:none!important}
   .${ROOT_CLASS} *{animation:none!important;transition:none!important}
 }
-`;
+${PARTY_PLAYER_EDITOR_STYLE}`;
 }

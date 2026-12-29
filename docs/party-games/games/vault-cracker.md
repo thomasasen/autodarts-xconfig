@@ -10,11 +10,27 @@
 
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
+**Tresor knacken · 1–8 Spieler · Gemeinsam oder gegeneinander**
+
+Fünf Codes, fünf Minuten: Erreiche mit höchstens drei Darts die angezeigte Punktesumme exakt. Übrige Darts können direkt für den nächsten Code zählen; Überwerfen beendet die Aufnahme, bereits offene Schlösser bleiben offen. Im gemeinsamen Modus knackt ihr einen Tresor, im Battle läuft für jeden Spieler eine eigene Uhr. Der schnellste vollständige Tresor gewinnt, sonst zählen die meisten geöffneten Codes.
+
+<p>
+  <a href="../media/readme/vault-cracker-code.jpg"><img src="../media/readme/vault-cracker-code.jpg" width="350" alt="Exakten Restcode treffen" title="Exakten Restcode treffen"></a>
+  <a href="../media/readme/vault-cracker-open.jpg"><img src="../media/readme/vault-cracker-open.jpg" width="350" alt="Fünf Schlösser offen – Tresor geknackt!" title="Fünf Schlösser offen – Tresor geknackt!"></a>
+</p>
+
+*Exakten Restcode treffen · Fünf Schlösser offen – Tresor geknackt!*
+
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
+
 https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 
-[Originalvideo in voller Qualität ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+</details>
 
-Die lokal gerenderte Demo von xConfig 3.11.0 zeigt Spielerauswahl, Treffer, Fehlwurf, Bust, alle fünf Codes und den geöffneten Tresor. Die Dartsignale sind simuliert; es ist kein Mitschnitt vom echten Dartboard. Der durchgehend leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
+[Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+
+Die Bilder und das Video stammen aus der lokalen xConfig-3.11.0-Demo mit simulierten Würfen. Der leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 
@@ -90,6 +106,6 @@ Damit ist **ein gemischter Aufnahme-/Übergabedurchlauf** am echten Board belegt
 
 ## xConfig 3.12.0: Übersichtliche Bedienung und frühzeitig eindeutiges Battle
 
-Die Lobby nutzt große Modus- und Schwierigkeitsoptionen, pro Platz eine Mensch-/Bot-Stufenauswahl und eine ständig sichtbare goldene Starttaste für das echte Board. Board-Einstellungen liegen separat; die Simulation bleibt eine eigene, sekundäre Option. Die vollständige lokale Spielansicht zeigt Restpunkte, Zielcode, noch verfügbare Darts und eindeutige Entnahme-/Wartehinweise. Unvollständige Teilpunkte verfallen beim Abziehen, bereits geöffnete Schlösser bleiben offen. Nach Überwerfen sind zusätzliche Simulationswürfe gesperrt; erkannte physische Extras bleiben der alten Aufnahme zugeordnet und ohne Wertung.
+Die Lobby nutzt große Modus- und Schwierigkeitsoptionen, pro Platz dieselbe Name-/Mensch-/Bot-Stufen- und Tempoauswahl wie die anderen Arcade-Spiele sowie eine ständig sichtbare goldene Starttaste für das echte Board. Board-Einstellungen liegen separat; die Simulation bleibt eine eigene, sekundäre Option. Die vollständige lokale Spielansicht zeigt Restpunkte, Zielcode, noch verfügbare Darts und eindeutige Entnahme-/Wartehinweise. Schriftgrößen berücksichtigen die tatsächliche Fensterhöhe; bei kurzen Landscape-Fenstern bleiben beide anfänglichen Spielerplätze und die Starttaste sichtbar. Die eigene Tresor-Menükachel und Spielgrafik sind vom nativen Dartboard-Renderer ausgeschlossen. Unvollständige Teilpunkte verfallen beim Abziehen, bereits geöffnete Schlösser bleiben offen. Nach Überwerfen sind zusätzliche Simulationswürfe gesperrt; erkannte physische Extras bleiben der alten Aufnahme zugeordnet und ohne Wertung.
 
 **Eigene Battle-Ergänzung:** Sobald ein eindeutiger Sieger mathematisch nicht mehr eingeholt werden kann, wird sein Ergebnis eingefroren. Ein Gegner mit abgelaufener Zeit kann nicht mehr aufholen. Solange jemand den aktuell führenden vollständigen Tresor zeitlich noch schlagen oder bei nicht vollständig geöffneten Tresoren gleichziehen/überholen kann, läuft die Partie weiter. Bei gleichen Ergebnissen wird nicht willkürlich entschieden. Die endgültige Beendigung folgt der nachweislich leeren physischen Aufnahme bzw. bestätigtem Abziehen, damit verspätete Darts nicht dem nächsten Spieler gehören. Solo und gemeinsam bleiben unverändert. Die neue Regel ist anhand synthetischer Domain-/Board-/Browser-Fälle geprüft; keine neue vollständige physische Partie behauptet.

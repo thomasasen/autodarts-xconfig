@@ -311,6 +311,24 @@ test("board lookup ignores xConfig checkout board previews as runtime board cand
   assert.notEqual(findBoardSvgRoot(documentRef), previewBoard.svg);
 });
 
+test("local Arcade vault-style keypad and rings are excluded before and after detector cache and SPA replacement", () => {
+  const doc=new FakeDocument();const root=doc.createElement("div"),svg=doc.createElementNS("http://www.w3.org/2000/svg","svg"),g=doc.createElementNS("http://www.w3.org/2000/svg","g");
+  root.__rect={width:800,height:450};svg.__rect={width:800,height:450};svg.setAttribute("viewBox","0 0 1600 900");
+  appendBoardLikeGeometry(doc,g,400);for(let n=0;n<10;n++){const label=doc.createElementNS("http://www.w3.org/2000/svg","text");label.textContent=String(n);g.appendChild(label);}svg.appendChild(g);root.appendChild(svg);doc.main.appendChild(root);
+  // Reproduces original unmarked artwork, including the cached selection.
+  assert.equal(findBoardSvgRoot(doc),svg);assert.equal(findBoardSvgGroup(doc)?.svg,svg);
+  root.setAttribute("data-xc-party-game-art","true");assert.equal(findBoardSvgRoot(doc),null);assert.equal(findBoardSvgGroup(doc),null);assert.equal(findCheckoutCompatibleBoardSnapshot(doc),null);assert.equal(resolveBoardRenderSurface(doc),null);
+  const real=createBoardFixture(doc,{boardRadius:500,withPanelControls:true});assert.equal(findBoardSvgRoot(doc),real.svg);assert.equal(findBoardSvgGroup(doc)?.svg,real.svg);assert.equal(resolveBoardRenderSurface(doc)?.svg,real.svg);
+  root.remove();const replacement=doc.createElement("div");replacement.setAttribute("data-xc-party-game-art","true");replacement.appendChild(svg);doc.main.appendChild(replacement);assert.equal(findBoardSvgRoot(doc),real.svg);assert.equal(findBoardSvgGroup(doc)?.svg,real.svg);assert.equal(resolveBoardRenderSurface(doc)?.svg,real.svg);
+});
+
+test("board cache immediately replaces a detached native SVG even when unrelated artwork remains",()=>{
+  const doc=new FakeDocument();const marker=doc.createElementNS("http://www.w3.org/2000/svg","svg");doc.main.appendChild(marker);
+  const a=createBoardFixture(doc,{boardRadius:600,withPanelControls:true});assert.equal(findBoardSvgRoot(doc),a.svg);
+  a.svg.remove();const b=createBoardFixture(doc,{boardRadius:500,withPanelControls:true});assert.equal(findBoardSvgRoot(doc),b.svg);
+  assert.equal(findBoardSvgGroup(doc)?.svg,b.svg);assert.equal(resolveBoardRenderSurface(doc)?.svg,b.svg);
+});
+
 test("findCheckoutCompatibleBoardSnapshot returns the canonical snapshot when legacy and canonical board truth match", () => {
   const documentRef = new FakeDocument();
   createBoardModeButtons(documentRef, "live");

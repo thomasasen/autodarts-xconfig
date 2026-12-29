@@ -1662,14 +1662,17 @@ test("lobby one choice per slot preserves human names, duplicate bot levels and 
     assert.equal(slot(1).children.length,12);
     assert.deepEqual([...slot(1).children].map(o=>o.textContent),["Mensch",...Array.from({length:11},(_,i)=>`Bot Stufe ${i+1} · ${(i+2)*10}+ PPR`)]);
     change(2,"6");
-    assert.equal(root.querySelectorAll(".xc-cc-lobby-slot-name input").length,1);
+    assert.equal(root.querySelectorAll(".xc-party-player-name").length,2);
+    const speed=root.querySelectorAll(".xc-party-player-speed").find(node=>node.getAttribute("aria-label")==="Bot-Tempo Spieler 2");
+    assert.equal(speed.hidden,false);speed.value="fast";speed.dispatchEvent(new FakeEvent("change"));
+    assert.equal(root.querySelectorAll(".xc-party-player-speed").find(node=>node.getAttribute("aria-label")==="Bot-Tempo Spieler 1").hidden,true);
     assert.match(collectText(root),/70\+ PPR/);
     findButton(root,"＋ Spielerplatz hinzufügen").click();
     change(3,"6");
     assert.equal(slot(2).value,"6");
     assert.equal(slot(3).value,"6");
     change(2,"human");
-    assert.equal(root.querySelectorAll(".xc-cc-lobby-rename")[1].value,"Ben");
+    assert.equal(root.querySelectorAll(".xc-cc-lobby-rename").find(node=>node.getAttribute("aria-label")==="Spielername Spielerplatz 2").value,"Ben");
     assert.equal(root.querySelectorAll(".xc-cc-lobby-slot").length,3);
   } finally {cleanup()}
 });

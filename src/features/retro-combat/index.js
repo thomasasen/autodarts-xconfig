@@ -1,6 +1,9 @@
+import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
+import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
+import { createPartyPlayerEditor, partyParticipantOptions, PARTY_PLAYER_EDITOR_STYLE } from "../../shared/party-games/player-editor.js";
 import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat,
   RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_BEST_OF, RETRO_COMBAT_FIGHTER_PRESENTATION } from "../../domain/retro-combat-rules.js";
-import { BOT_PROFILES, createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
+import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { chooseRetroCombatBotTarget } from "../../shared/party-games/retro-combat-bot.js";
 import { localPlayer, currentNativeLobbyId, nativeLobbyCandidates } from "../../shared/party-games/player-roster.js";
 import { boardEndpoint } from "../../shared/party-games/board-adapter.js";
@@ -13,7 +16,7 @@ import { createRetroCombatTileReplacer } from "./tile-replacer.js";
 import { createRetroCombatAudio } from "./audio.js";
 import { createRetroCombatAnimation } from "./animation.js";
 import { retroVictoryFeedback } from "./feedback.js";
-import { RETRO_COMBAT_STYLE } from "./style.js";
+import { RETRO_COMBAT_STYLE, RETRO_COMBAT_SHELL_STYLE } from "./style.js";
 import { RETRO_ROSTER } from "./assets.js";
 
 const DIFFICULTY = { easy: "Leicht", medium: "Mittel", hard: "Schwer" };
@@ -64,21 +67,22 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
 }
 
 function markup() {
-  return `<style>${RETRO_COMBAT_STYLE}</style>
+  return `<style>${RETRO_COMBAT_STYLE}${PARTY_PLAYER_EDITOR_STYLE}</style>
   <header class="rc-header"><div><small>AUTODARTS XCONFIG · LOKALES SPIEL</small><h1>RETRO <span>COMBAT</span></h1></div>
     <div class="rc-header-controls"><div class="rc-sound" data-rc="sound" aria-label="Audioeinstellungen"></div><button type="button" data-rc="quit" hidden>Zur Lobby</button><button type="button" data-rc="close" hidden>Schließen</button></div></header>
   <main class="rc-lobby" data-rc="lobby">
     <section class="rc-card rc-roster-art"><h2>CHOOSE YOUR FIGHTER</h2><img class="rc-hero-art" data-rc="roster-art" alt="Acht Kämpfer von Retro Combat">
       <p>Triff deine Angriffs- und Heilungszahlen. Double, Triple und Trefferketten verstärken deine Aktion. Wer den Gegner auf 0 HP bringt, gewinnt die Runde.</p></section>
-    <section class="rc-card"><h2>Lokales Duell</h2><div class="rc-settings">
+    <section class="rc-card rc-setup"><div class="rc-setup-body"><h2>Lokales Duell</h2><div class="rc-settings">
       <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht – 3 Ziele pro Typ</option><option value="medium">Mittel – 2 Ziele pro Typ</option><option value="hard">Schwer – 1 Ziel pro Typ</option></select></label>
       <label>Runden <select data-rc="best-of">${RETRO_COMBAT_BEST_OF.map(n => `<option value="${n}">${n === 1 ? "Einzelrunde" : "Best of " + n}</option>`).join("")}</select></label></div>
       <div class="rc-lobby-players" data-rc="roster"></div>
       <div class="rc-lobby-actions" data-rc="board-settings" hidden><label>Private IPv4-Adresse <input type="text" data-rc="board-ip" autocomplete="off" placeholder="192.168.x.x"></label>
-        <button type="button" class="rc-main-button" data-rc="board-start">Partie starten (echtes Board)</button>
-        <button type="button" data-rc="native-import">Native Spieler übernehmen</button><div data-rc="native-preview"></div></div>
+
+        <button type="button" data-rc="native-import">Native Spieler übernehmen</button><div data-rc="native-preview"></div></div></div>
+      <div class="rc-start-actions"><button type="button" class="rc-main-button" data-rc="board-start" hidden>Partie starten (echtes Board)</button>
       <button type="button" class="rc-secondary" data-rc="start">Simulation starten (ohne Board)</button>
-      <p class="rc-notice" role="status" aria-live="polite" data-rc="notice">Zwei Spieler · drei Darts pro Aufnahme · kein Zeitlimit.</p>
+      <p class="rc-notice" role="status" aria-live="polite" data-rc="notice">Zwei Spieler · drei Darts pro Aufnahme · kein Zeitlimit.</p></div>
     </section>
   </main>
   <main class="rc-game" data-rc="game" hidden>
@@ -124,10 +128,14 @@ export function mountRetroCombatDemo(container, {
   const doc = container.ownerDocument;
   const abort = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: abort.signal });
-  container.classList.add("rc-root");
+  container.classList.add("rc-root");container.setAttribute("data-xc-party-game-art","true");
   container.innerHTML = markup();
   const $ = (key) => container.querySelector(`[data-rc="${key}"]`);
   const game = $("game");
+  const activationLink=createBoardActivationLink(doc,container.querySelector(".rc-control-tray"));
+  const lobbyActivationLink=createBoardActivationLink(doc,container.querySelector(".rc-start-actions"));
+  function clearActivation(){setBoardActivationLink(activationLink,"");setBoardActivationLink(lobbyActivationLink,"");}
+  function showActivation(input,status){if(status.status==="stopped")return;setBoardActivationLink(activationLink,input,status.faultCode);setBoardActivationLink(lobbyActivationLink,input,status.faultCode);}
   $("roster-art").src = RETRO_ROSTER;
   let roster = asRoster(initialPlayers), state = null, live = null, boardMode = false;
   let disposed = false, generation = 0, serial = 0, importEpoch = 0;
@@ -199,26 +207,12 @@ export function mountRetroCombatDemo(container, {
   function isAnimating() { return visualQueue.length > 0 || animation.isAnimating(); }
 
   function renderRoster() {
-    const list = $("roster"); list.replaceChildren();
-    roster.forEach((p, index) => {
-      const row = doc.createElement("div"); row.className = "rc-player-editor";
-      const name = doc.createElement("input"); name.type = "text"; name.value = p.name; name.maxLength = 64;
-      name.setAttribute("aria-label", `Name Spieler ${index + 1}`);
-      const kind = doc.createElement("select"); kind.setAttribute("aria-label", `Teilnehmertyp Spieler ${index + 1}`);
-      kind.append(option("human", "Mensch"), ...BOT_PROFILES.map(x => option(x.level, `Bot Stufe ${x.level} · ${x.label} PPR`)));
-      kind.value = p.kind === "human" ? "human" : String(p.botLevel);
-      const fighter = doc.createElement("select"); fighter.setAttribute("aria-label", `Fighter Spieler ${index + 1}`);
-      fighter.append(...RETRO_COMBAT_FIGHTERS.map(id => option(id, FIGHTER_NAMES[id])));
-      fighter.value = p.fighter;
-      const speed = doc.createElement("select"); speed.setAttribute("aria-label", `Bot-Tempo Spieler ${index + 1}`);
-      speed.append(option("realistic", "Realistisch"), option("fast", "Schnell")); speed.value = p.speed ?? "realistic";
-      const update = () => {
-        roster[index] = { id: p.id, name: name.value, kind: kind.value === "human" ? "human" : "bot",
-          fighter: fighter.value, ...(kind.value === "human" ? {} : { botLevel: Number(kind.value), speed: speed.value }) };
-        speed.hidden = kind.value === "human";
-      };
-      for (const control of [name, kind, fighter, speed]) on(control, control === name ? "input" : "change", update);
-      row.append(name, kind, fighter, speed); speed.hidden = p.kind === "human"; list.append(row);
+    const list=$("roster");list.replaceChildren();
+    roster.forEach((p,index)=>{
+      const fighter=doc.createElement("select");fighter.className="xc-party-player-extra";fighter.setAttribute("aria-label",`Fighter Spieler ${index+1}`);fighter.append(...RETRO_COMBAT_FIGHTERS.map(id=>option(id,FIGHTER_NAMES[id])));fighter.value=p.fighter;
+      on(fighter,"change",()=>{roster[index].fighter=fighter.value;});
+      const {row}=createPartyPlayerEditor({documentRef:doc,player:p,slot:index+1,listen:on,extraControl:fighter,rowClass:"rc-player-editor",onChange(next){roster[index]={...next,fighter:fighter.value};}});
+      list.append(row);
     });
   }
 
@@ -326,6 +320,7 @@ export function mountRetroCombatDemo(container, {
       bestOf: Number($("best-of").value), seed: Math.floor(random() * 0x100000000) >>> 0, generation });
   }
   function start(mode, replay = false) {
+    clearActivation();
     if (disposed) return;
     if (production && isNativeRouteBlocked(windowRef?.location)) { notice("Bitte zuerst die native Lobby oder das native Match verlassen."); return; }
     if (mode === "board") {
@@ -348,10 +343,12 @@ export function mountRetroCombatDemo(container, {
       boardInfo = { status: "starting", owner: null, message: "Warte auf leeres Board." };
       message("ECHTES BOARD · Verbindung wird geprüft.");
       render();
-      live = createRetroCombatLiveController({ input: $("board-ip").value, gmRequest, windowRef, getState: () => state, apply,
+      const input=$("board-ip").value;
+      live = createRetroCombatLiveController({ input, gmRequest, windowRef, getState: () => state, apply,
         now, schedule, unschedule, random, isAnimating,
         onNotice: message,
         onStatus(info) {
+          showActivation(input,info);
           boardInfo = info;
           container.dataset.boardStatus = info.status;
           container.dataset.boardOwner = info.owner ?? "";
@@ -368,6 +365,7 @@ export function mountRetroCombatDemo(container, {
   }
 
   function quit() {
+    setBoardActivationLink(activationLink,"");
     importEpoch++; state = null; stopInputs(); clearVisual();
     boardMode = false; game.hidden = true; $("lobby").hidden = false; $("quit").hidden = true; container.classList.remove("is-in-game");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
@@ -394,7 +392,7 @@ export function mountRetroCombatDemo(container, {
       const row = doc.createElement("label"), label = doc.createElement("span"), kind = doc.createElement("select");
       label.textContent = candidate.name;
       kind.append(option("skip", "Nicht übernehmen"), option("human", "Mensch"),
-        ...BOT_PROFILES.map(x => option(x.level, `Bot Stufe ${x.level} · ${x.label} PPR`)));
+        ...partyParticipantOptions.slice(1).map(([v,label])=>option(v,label)));
       kind.value = "skip";
       row.append(label, kind); list.append(row); return { candidate, kind };
     });
@@ -416,6 +414,7 @@ export function mountRetroCombatDemo(container, {
 
   on($("start"), "click", () => start("simulation"));
   on($("board-start"), "click", () => start("board"));
+  on($("board-ip"),"input",clearActivation);
   on($("native-import"), "click", importRoster);
   on($("quit"), "click", quit);
   on($("close"), "click", () => { quit(); onClose?.(); });
@@ -457,14 +456,14 @@ export function mountRetroCombatDemo(container, {
     }
   }
   setupSound();
-  $("board-settings").hidden = !production; $("close").hidden = !production;
+  $("board-settings").hidden = !production; $("board-start").hidden = !production; $("close").hidden = !production;
   if (production) $("board-ip").value = loadBoardPreference(windowRef);
   renderRoster();
 
   return { getState: () => state, dispose() {
     if (disposed) return;
     disposed = true; importEpoch++; abort.abort(); stopInputs(); visualQueue.length = 0;
-    animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");
+    animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
   } };
 }
@@ -481,16 +480,14 @@ export function mountRetroCombat(context = {}) {
   const unsubscribe = installAuthBridge({ documentRef, windowRef, signal: abort.signal,
     onCapture(detail) { if (detail.token) capturedToken = detail.token; } });
   const api = createCannonClashApiClient({ getToken: () => capturedToken, gmRequest: context.gmRequest, fetchImpl: windowRef?.fetch?.bind(windowRef) });
+  const shellStyle=documentRef.createElement("style");shellStyle.textContent=RETRO_COMBAT_SHELL_STYLE;(documentRef.head || documentRef.body).append(shellStyle);
   const shell = documentRef.createElement("section"); shell.className = "rc-shell"; shell.hidden = true; documentRef.body.append(shell);
   const launcher = documentRef.createElement("button"); launcher.type = "button"; launcher.textContent = "Retro Combat · Native Spieler";
   launcher.style.cssText = "position:fixed;right:16px;bottom:112px;z-index:2000;padding:8px 12px;"; documentRef.body.append(launcher);
-  const close = () => { game?.dispose(); game = null; shell.hidden = true; update(); };
+  const close = () => {try{game?.dispose();}finally{game=null;shell.hidden=true;shell.replaceChildren();releasePartyGameOverlay(documentRef,shell);update();}};
   const open = () => {
-    if (!shell.hidden) return;
-    shell.hidden = false;
-    game = mountRetroCombatDemo(shell, { production: true, windowRef, gmRequest: context.gmRequest,
-      fetchLobby: id => api.fetchLobby(id), onClose: close });
-    update();
+    if (!shell.hidden||!claimPartyGameOverlay(documentRef,shell)) return;
+    try{game=mountRetroCombatDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close});shell.hidden=false;update();}catch(error){close();throw error;}
   };
   const tile = createRetroCombatTileReplacer({ documentRef, windowRef, onOpen: open }); tile.start();
   function update() { launcher.hidden = !currentNativeLobbyId(windowRef?.location) || !shell.hidden; }
@@ -498,7 +495,7 @@ export function mountRetroCombat(context = {}) {
   launcher.addEventListener("click", open, { signal: abort.signal });
   const timer = windowRef?.setInterval?.(update, 500); update();
   return () => { stopRoute(); close(); abort.abort(); unsubscribe(); tile.disconnect();
-    if (timer != null) windowRef?.clearInterval?.(timer); shell.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
+    if (timer != null) windowRef?.clearInterval?.(timer); shell.remove(); shellStyle.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
 }
 export const initialize = mountRetroCombat;
 export const mount = mountRetroCombat;

@@ -69,6 +69,16 @@ for (const width of [1280, 390]) {
     await expect(page.locator("[data-adxconfig-section='cricket-tactics'] .ad-xconfig-card")).toHaveCount(2);
     await expect(page.locator("[data-adxconfig-section='party-games'] .ad-xconfig-card")).toHaveCount(3);
     await page.screenshot({ path: testInfo.outputPath(`groups-${width}.png`), fullPage: true });
+    const retro = page.locator(".ad-xconfig-card[data-feature-key='retro-combat']");
+    const retroImage = retro.locator(".ad-xconfig-card-bg img");
+    const expectedRetro = await readFile(new URL("../src/assets/xconfig-previews/retro-combat.webp", import.meta.url));
+    await retro.scrollIntoViewIfNeeded();
+    await retroImage.evaluate(async (img) => { img.loading = "eager"; await img.decode(); });
+    const retroArt = await retroImage.evaluate((img) => ({ src: img.currentSrc, width: img.naturalWidth, height: img.naturalHeight, fit: window.getComputedStyle(img).objectFit }));
+    expect(retroArt.src).toEqual(`data:image/webp;base64,${expectedRetro.toString("base64")}`);
+    expect([retroArt.width, retroArt.height]).toEqual([640, 360]);
+    expect(retroArt.fit).toEqual("contain");
+    await retro.screenshot({ path: testInfo.outputPath(`retro-settings-card-${width}.png`), animations: "disabled" });
     const groups = await page.evaluate(() => window.groupQA.PRESENTATION_GROUPS);
     for (const group of groups) {
       const card = page.locator(`.ad-xconfig-card[data-feature-key='${group.key}']`);

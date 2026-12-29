@@ -13,6 +13,7 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
   let owner = null;
   let ready = false;
   let message = "";
+  let faultCode;
   let boardEmpty = false;
   let handoffAfterRequest = 0;
   let generation = null;
@@ -20,7 +21,7 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
   let board;
   let stopRouteObserver = null;
 
-  const getStatus = () => ({ status, owner, ready, message });
+  const getStatus = () => ({ status, owner, ready, message, ...(status==="fault"&&faultCode?{faultCode}:{}) });
   const activePlayer = (state) => state?.players[state.activePlayerIndex];
   function update(nextStatus, nextOwner, notice) {
     status = nextStatus;
@@ -37,8 +38,9 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     stopRouteObserver?.();
     stopRouteObserver = null;
   }
-  function fault(reason) {
+  function fault(reason,code) {
     if (["fault", "finished", "stopped"].includes(status)) return;
+    faultCode=code;
     stopInputs();
     update("fault", null, `${reason} Partie pausiert. Keine unbestätigten Darts gewertet; bitte neu starten.`);
     const state = getState();

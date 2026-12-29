@@ -10,6 +10,7 @@ export const USERSCRIPT_ASSET_LOADERS = Object.freeze({
 });
 
 export const USERSCRIPT_BROWSER_TARGETS = Object.freeze(["chrome111", "firefox121"]);
+export const USERSCRIPT_MINIFY_WHITESPACE = true;
 
 export const USERSCRIPT_UPDATE_URL =
   "https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/dist/autodarts-xconfig.meta.js";

@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/branding/xconfig-logo.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/branding/xconfig-logo-on-light.svg">
@@ -25,31 +25,52 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 ## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
+**Arcade-Duell · 2 Spieler · 8 Fighter.** Wähle einen von acht Kämpfern und tritt mit 100 HP gegen einen Menschen oder Bot an. Pro Aufnahme hast du drei Darts. Triff die angezeigten Angriffs- oder Heilungszahlen: Trefferketten und Double-/Triple-Ringe verstärken die Aktionen. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; ein optionaler Finisher ist rein visuell. Spiele eine Einzelrunde oder Best-of-3/5/7/9 in wechselnden Arenen.
+
+<p><a href="docs/party-games/media/readme/retro-combat-combo.jpg"><img src="docs/party-games/media/readme/retro-combat-combo.jpg" width="350" alt="3er-Kombo und Elementangriff" title="3er-Kombo und Elementangriff"></a> <a href="docs/party-games/media/readme/retro-combat-finisher.jpg"><img src="docs/party-games/media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a></p>
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
+
 https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 
-[Originalvideo in voller Qualität ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+</details>
 
-Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
-
+[Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
+Die Screenshots und das Video stammen aus der lokalen xConfig-3.12.0-Demo mit simulierten Würfen, nicht von einem echten Board. Originale Spieleffekte und die durchgehende Forge-Circuit-Musik wurden gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
 <a id="vault-cracker-demo-video-32-sekunden"></a>
-
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
+
+**Tresor knacken · 1–8 Spieler · Gemeinsam oder gegeneinander.** Fünf Codes, fünf Minuten: Erreiche mit höchstens drei Darts die angezeigte Punktesumme exakt. Übrige Darts können direkt für den nächsten Code zählen; Überwerfen beendet die Aufnahme, bereits offene Schlösser bleiben offen. Im gemeinsamen Modus knackt ihr einen Tresor, im Battle läuft für jeden Spieler eine eigene Uhr. Der schnellste vollständige Tresor gewinnt, sonst zählen die meisten geöffneten Codes.
+
+<p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakten Restcode treffen" title="Exakten Restcode treffen"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Fünf Schlösser offen – Tresor geknackt!" title="Fünf Schlösser offen – Tresor geknackt!"></a></p>
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
 
 https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 
-[Originalvideo in voller Qualität ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+</details>
 
-Die lokal gerenderte Demo von xConfig 3.11.0 zeigt Spielerauswahl, Treffer, Fehlwurf, Bust, alle fünf Codes und den geöffneten Tresor. Die Dartsignale sind simuliert; es ist kein Mitschnitt vom echten Dartboard. Der durchgehend leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
-
+[Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4) · [Spielanleitung](docs/party-games/games/vault-cracker.md)
+Die Bilder und das Video stammen aus der lokalen xConfig-3.11.0-Demo mit simulierten Würfen. Der leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
 <a id="cannon-clash-demo-video-22-sekunden"></a>
-
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
+
+**Burgen-Duell · 2–8 Spieler · Blau gegen Rot.** Zwei Teams kämpfen um ihre Burgen: Jeder erzielte Dartpunkt zieht dem gegnerischen Team XP ab, ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme wirfst du bis zu drei Darts. Große Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt – kein exakter Abschluss nötig.
+
+<p><a href="docs/party-games/media/readme/cannon-clash-attack.jpg"><img src="docs/party-games/media/readme/cannon-clash-attack.jpg" width="350" alt="Kanonenkugel und ON-FIRE-Trefferkette" title="Kanonenkugel und ON-FIRE-Trefferkette"></a> <a href="docs/party-games/media/readme/cannon-clash-victory.jpg"><img src="docs/party-games/media/readme/cannon-clash-victory.jpg" width="350" alt="Sieg mit brennender gegnerischer Ruine" title="Sieg mit brennender gegnerischer Ruine"></a></p>
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (22 s)</summary>
 
 https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 
-[Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
+</details>
 
-Die lokal gerenderte Demo zeigt die Spielerauswahl, Treffer, Fehlwurf mit Wasserspritzer, BIG HIT, gestufte Burgschäden und das Finale von xConfig 3.10.3. Für die kurze Präsentation ist die Partie verkürzt; es handelt sich nicht um einen Mitschnitt vom echten Dartboard.
+[Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
+Die Bilder und das Video zeigen die verkürzte lokale xConfig-3.10.3-Demo mit Spielgeräuschen, keine Aufzeichnung eines echten Boards.
+
+## Einheitliche Arcade-Bedienung
+
+Cannon Clash, Vault Cracker und Retro Combat verwenden dieselbe Spieler-Konfiguration: Name, Mensch oder Bot Stufe 1–11, bei Bots zusätzlich Tempo (realistisch oder schnell). Spielabhängige Auswahl wie Teams, Anzahl der Plätze und Fighter bleibt erhalten. Das echte Board ist vom Simulationsmodus getrennt; die lokalen Spielgrafiken werden nicht als native Dartboards erkannt. Retro Combat nutzt die gesamte Spielfläche, Vault Cracker passt Schrift und Anzeige an die Fensterhöhe an. Beim Schließen wird die unveränderte native Autodarts-Oberfläche wieder sichtbar. Wenn der Board Manager verbunden ist, aber die Wurferkennung gestoppt wurde, erscheint eine sichtbare Aktivierungshilfe, die den lokalen Board Manager in einer neuen Registerkarte öffnet. Dort die Erkennung manuell starten und anschließend die lokale Partie erneut verbinden.
 
 ## Installieren
 
@@ -560,7 +581,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Wähle zwei Spieler (Mensch oder Bot Stufe 1–11), acht original gestaltete Kämpfer, Easy/Medium/Hard und eine Einzelrunde oder Best-of-3/5/7/9.
 
-![Retro Combat – lokale Kampfarena](docs/screenshots/retro-combat.png)
+[Retro Combat: Bilder und Gameplay-Vorschau](#retro-combat-gameplay-demo-51-sekunden)
 
 - Angriffs- und Heilungszahlen wechseln je Aufnahme. Ein Treffer löst die Aktion aus, echte Trefferketten und Ringe bestimmen nach Schwierigkeit die Stärke. Heilung bleibt auf 100 HP begrenzt.
 - Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler letzter Dart als Finisher und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
@@ -573,7 +594,7 @@ Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben de
 
 Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Die lokale Partie braucht kein natives Cloud-Match.
 
-![Vault Cracker – lokaler Tresor](docs/screenshots/vault-cracker.png)
+[Vault Cracker: Bilder und Gameplay-Vorschau](#vault-cracker-demo-video-32-sekunden)
 
 - **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung. In Battle wird bei mathematisch eindeutig feststehendem Sieger das Ergebnis eingefroren und nach bestätigter Dartentnahme sicher beendet; Gleichstände und noch mögliche Gegenchancen bleiben offen.
 - 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat. Ab 3.12.0 bleibt der große Startbutton auch bei vielen Spielern sichtbar, die Spielansicht nutzt die verfügbare Bildschirmfläche.
@@ -587,13 +608,9 @@ Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben d
 
 ## Cannon Clash: Spielerauswahl und Animationen
 
-Ab xConfig 3.10.4 erkennst du die lokale Cannon-Clash-Kachel am neuen
-Arcade-Versus-Motiv: zwei Kanonen, blau-rotes Duell und ein integrierter
-LOKAL-Hinweis. Das Spiel öffnet sich wie bisher.
+Ab xConfig 3.10.4 erkennst du die lokale Cannon-Clash-Kachel am neuen Arcade-Versus-Motiv: zwei Kanonen, blau-rotes Duell und ein integrierter LOKAL-Hinweis. Das Spiel öffnet sich wie bisher.
 
-Ab xConfig 3.10.3 wählst du pro Spielerplatz direkt **Mensch** oder
-**Bot Stufe 1–11** (20+ bis 120+ PPR). Menschennamen bleiben beim Wechsel
-zur Bot-Auswahl erhalten; die Team-Zuordnung bleibt unabhängig.
+Ab xConfig 3.10.3 wählst du pro Spielerplatz direkt **Mensch** oder **Bot Stufe 1–11** (20+ bis 120+ PPR). Menschennamen bleiben beim Wechsel zur Bot-Auswahl erhalten; die Team-Zuordnung bleibt unabhängig.
 
 - Fehlwürfe fliegen sichtbar von der aktiven Kanone ins Wasser, ohne der Burg Schaden zuzufügen.
 - **BIG HIT!** bei T20, T19, T18 und Bullseye: stärkere Flammen, größere Kugel, kräftigere Einschläge und eigenes Feedback.
@@ -605,52 +622,22 @@ Alle Effekte bleiben visuell, ohne Änderungen an der Punktelogik. Reduzierte Be
 
 ## Cannon Clash: Soundeffekte
 
-Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss,
-Flug, Treffer, Wasserspritzer, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg.
-Die Effekte sind auf die gezeigten Animationen abgestimmt. In der Lobby und
-im Spiel kann der Ton ein- oder ausgeschaltet und die Lautstärke angepasst
-werden. Beide Einstellungen bleiben browserlokal gespeichert. Der Ton wird
-erst nach einer Nutzerinteraktion für den Browser freigegeben; es werden
-keine Audiodateien aus dem Internet nachgeladen.
+Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss, Flug, Treffer, Wasserspritzer, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg. Die Effekte sind auf die gezeigten Animationen abgestimmt. In der Lobby und im Spiel kann der Ton ein- oder ausgeschaltet und die Lautstärke angepasst werden. Beide Einstellungen bleiben browserlokal gespeichert. Der Ton wird erst nach einer Nutzerinteraktion für den Browser freigegeben; es werden keine Audiodateien aus dem Internet nachgeladen.
 
 ## Cannon Clash am echten Board einrichten
 
-Ab xConfig 3.10.1 ist das echte lokale Board der Standard. Die zusätzliche
-**Cannon Clash – LOKAL**-Kachel ist unabhängig vom nativen Autodarts-Spiel.
-Die simulierte Demo lässt sich separat starten.
+Ab xConfig 3.10.1 ist das echte lokale Board der Standard. Die zusätzliche **Cannon Clash – LOKAL**-Kachel ist unabhängig vom nativen Autodarts-Spiel. Die simulierte Demo lässt sich separat starten.
 
-1. Starte die Darterkennung auf dem Board-Rechner. Autodarts und der Browser
-   müssen im selben lokalen Netzwerk erreichbar sein.
-2. Ermittle die private LAN-IPv4-Adresse des Board-Rechners. Öffne im
-   Spielbrowser zum Test beispielsweise `http://192.168.1.50:3180/api/state`
-   (**Beispieladresse**, durch deine Board-IP ersetzen). Bei laufender
-   Erkennung sollten die JSON-Felder `connected: true`, `running: true`
-   und bei leerem Board `status: "throw"` (älter: `"Throw"`) erscheinen.
-   `127.0.0.1` bzw. `localhost` ist der Browser-Rechner, nicht das separate
-   Board im LAN; verwende für Cannon Clash dessen private LAN-IPv4-Adresse.
-3. **Falls die API direkt im Browser funktioniert, Cannon Clash aber
-   keinen Zugriff erhält:** Öffne das Tampermonkey-Dashboard, wähle das
-   Script `autodarts-xconfig`, wechsle zu **Settings / Einstellungen** und
-   suche **XHR Security**. Trage unter **User domain whitelist** nur die
-   konkrete Board-IPv4-Adresse ein (z. B. `192.168.1.50`, ohne `http://`,
-   Port oder Pfad). Speichere die Script-Einstellungen. Gib niemals per
-   Wildcard alle Domains frei und deaktiviere die Browser-Sicherheit nicht.
-4. Lade [play.autodarts.com](https://play.autodarts.com/) vollständig neu.
-   Aktiviere in xConfig das Cannon-Clash-Modul, öffne die zusätzliche
-   LOKAL-Kachel, trage die Board-IP ein und wähle **Partie starten (echtes
-   Board)**. Die Adresse bleibt in diesem Browser gespeichert.
-5. Leere das Board vor dem Spielstart. Manuelle Demo-Würfe und ein
-   automatischer Wechsel zur Simulation sind im Board-Modus nicht
-   vorgesehen. Bei einem Fehler prüfe Board-Erkennung, LAN-IP, Port und
-   einzelne Tampermonkey-IP-Freigabe.
+1. Starte die Darterkennung auf dem Board-Rechner. Autodarts und der Browser müssen im selben lokalen Netzwerk erreichbar sein.
+2. Ermittle die private LAN-IPv4-Adresse des Board-Rechners. Öffne im Spielbrowser zum Test beispielsweise `http://192.168.1.50:3180/api/state` (**Beispieladresse**, durch deine Board-IP ersetzen). Bei laufender Erkennung sollten die JSON-Felder `connected: true`, `running: true` und bei leerem Board `status: "throw"` (älter: `"Throw"`) erscheinen. `127.0.0.1` bzw. `localhost` ist der Browser-Rechner, nicht das separate Board im LAN; verwende für Cannon Clash dessen private LAN-IPv4-Adresse.
+3. **Falls die API direkt im Browser funktioniert, Cannon Clash aber keinen Zugriff erhält:** Öffne das Tampermonkey-Dashboard, wähle das Script `autodarts-xconfig`, wechsle zu **Settings / Einstellungen** und suche **XHR Security**. Trage unter **User domain whitelist** nur die konkrete Board-IPv4-Adresse ein (z. B. `192.168.1.50`, ohne `http://`, Port oder Pfad). Speichere die Script-Einstellungen. Gib niemals per Wildcard alle Domains frei und deaktiviere die Browser-Sicherheit nicht.
+4. Lade [play.autodarts.com](https://play.autodarts.com/) vollständig neu. Aktiviere in xConfig das Cannon-Clash-Modul, öffne die zusätzliche LOKAL-Kachel, trage die Board-IP ein und wähle **Partie starten (echtes Board)**. Die Adresse bleibt in diesem Browser gespeichert.
+5. Leere das Board vor dem Spielstart. Manuelle Demo-Würfe und ein automatischer Wechsel zur Simulation sind im Board-Modus nicht vorgesehen. Bei einem Fehler prüfe Board-Erkennung, LAN-IP, Port und einzelne Tampermonkey-IP-Freigabe.
 
 Die echte Board-Verbindung über diese einzelne XHR-Freigabe wurde am
-28.12.2026 nach dem Update auf xConfig 3.10.1 im installierten Browser
-bestätigt. Eine vollständige gemischte Mensch-Bot-Partie ist noch nicht
-als Live-End-to-End-Test abgenommen.
+28.12.2026 nach dem Update auf xConfig 3.10.1 im installierten Browser bestätigt. Eine vollständige gemischte Mensch-Bot-Partie ist noch nicht als Live-End-to-End-Test abgenommen.
 
-Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und
-[Spielintegration](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration).
+Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und [Spielintegration](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration).
 
 ## Weitere Dokumentation
 

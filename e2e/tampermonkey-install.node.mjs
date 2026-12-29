@@ -94,7 +94,7 @@ test("official Tampermonkey installs and runs the generated xConfig candidate in
     const dashboard = await context.newPage();
     await dashboard.goto(`chrome-extension://${extensionId}/options.html`);
     await dashboard.waitForFunction(() => document.body.children.length > 0);
-    const bundle = await readFile(path.join(root, "dist/autodarts-xconfig.user.js"));
+    const bundle = await readFile(process.env.AD_CANDIDATE_BUNDLE_PATH || path.join(root, "dist/autodarts-xconfig.user.js"));
     if (process.env.AD_EXPECTED_BUNDLE_SHA256) assert.equal(createHash("sha256").update(bundle).digest("hex"), process.env.AD_EXPECTED_BUNDLE_SHA256);
     await record("candidate-served-unchanged", { bytes: bundle.length, sha256: createHash("sha256").update(bundle).digest("hex") });
     server = createServer((request, response) => {

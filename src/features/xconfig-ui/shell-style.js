@@ -187,6 +187,7 @@ ${buildX01RemainingScoreBarStyleText()}
 #${PANEL_HOST_ID} .ad-xconfig-card-bg{position:absolute;z-index:0;inset:0 0 0 33.333%;height:auto;overflow:hidden;pointer-events:none;background:var(--adx-raised);border:0}
 #${PANEL_HOST_ID} .ad-xconfig-card-bg::after{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,rgba(27,31,41,.92) 0%,rgba(27,31,41,.72) 35%,rgba(27,31,41,.44) 62%,rgba(27,31,41,.16) 82%,rgba(27,31,41,.02) 100%)}
 #${PANEL_HOST_ID} .ad-xconfig-card-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+#${PANEL_HOST_ID} .ad-xconfig-card[data-feature-key="retro-combat"] .ad-xconfig-card-bg img{object-fit:contain;object-position:right center}
 #${PANEL_HOST_ID} .ad-xconfig-card[data-preview-kind^="theme-global-"][data-preview-display-mode="fit"] .ad-xconfig-card-bg img{object-fit:contain}
 #${PANEL_HOST_ID} .ad-xconfig-card[data-preview-kind^="theme-global-"][data-preview-display-mode="stretch"] .ad-xconfig-card-bg img{object-fit:fill}
 #${PANEL_HOST_ID} .ad-xconfig-card[data-preview-kind^="theme-global-"][data-preview-display-mode="center"] .ad-xconfig-card-bg img{object-fit:none}

@@ -1,3 +1,6 @@
+import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
+import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
+import { createPartyPlayerEditor, partyParticipantOptions } from "../../shared/party-games/player-editor.js";
 import {
   ATTAINABLE_DART_SCORES,
   createCannonClashController,
@@ -12,7 +15,7 @@ import { installAuthBridge } from "./live/auth-bridge.js";
 import { createCannonClashApiClient } from "./live/api-client.js";
 import { createCannonClashLiveAdapter } from "./live/live-adapter.js";
 import { boardEndpoint, createBoardAdapter, loadBoardPreference, saveBoardPreference } from "./live/board-adapter.js";
-import { BOT_PROFILES, createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
+import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { balancedTeams, currentNativeLobbyId, localPlayer, nativeLobbyCandidates, shuffleRoster } from "../../shared/party-games/player-roster.js";
 
 const DEMO_INFO_TEXT = "Cannon Clash · Demo – kein Live-Spiel · Klick auf einen freien Dart-Slot wirft einen simulierten Dartwert";
@@ -103,6 +106,7 @@ export function initializeCannonClash(context = {}) {
   documentRef.body.appendChild(overlay.root);
   const audio = createCannonClashAudio(windowRef);
   const showDemo = () => {
+    if(!claimPartyGameOverlay(documentRef,overlay.root))return false;
     void audio.unlock();
     overlay.root.classList.remove("xc-cc-hidden");
     liveLaunchButton.classList.add("xc-cc-live-launch--hidden");
@@ -110,10 +114,12 @@ export function initializeCannonClash(context = {}) {
     if (!liveMode && !boardMode) {
       showLobby();
     }
+    return true;
   };
   const hideDemo = () => {
     audio.stop();
     overlay.root.classList.add("xc-cc-hidden");
+    releasePartyGameOverlay(documentRef,overlay.root);
     liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
   };
   const liveLaunchButton = createButton(documentRef, "Cannon Clash · Live-Ansicht", showDemo,
@@ -329,7 +335,7 @@ export function initializeCannonClash(context = {}) {
     liveAdapter.start();
     pendingResultDarts = null;
     controller.startMatch(
-      lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
+      lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
       lobbyTeams(),
       lobbyXpPerPlayer,
     );
@@ -364,6 +370,7 @@ export function initializeCannonClash(context = {}) {
     DEMO_INFO_TEXT
   );
   hud.appendChild(demoInfo);
+  const gameActivationLink=createBoardActivationLink(documentRef,hud);
   overlay.root.appendChild(hud);
 
   // ----- Correct-dart popover (adapted from Tools for Autodarts' Quick
@@ -654,21 +661,7 @@ export function initializeCannonClash(context = {}) {
     node.value = String(selected);
     return node;
   }
-  const levelOptions = BOT_PROFILES.map((profile) => [String(profile.level), `Bot Stufe ${profile.level} · ${profile.label} PPR`]);
-  const participantOptions = [["human", "Mensch"], ...levelOptions];
-  function selectParticipant(player, choice) {
-    if (choice === "human") {
-      player.kind = "human";
-      delete player.botLevel;
-      delete player.speed;
-      return;
-    }
-    const level = Number(choice);
-    if (!BOT_PROFILES[level - 1]) return;
-    player.kind = "bot";
-    player.botLevel = level;
-    player.speed = player.speed ?? "realistic";
-  }
+  const participantOptions = partyParticipantOptions;
   const rosterActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const addPlayerButton = createButton(documentRef, "＋ Spielerplatz hinzufügen", () => {
     if (lobbyPlayers.length >= 8) return;
@@ -692,8 +685,7 @@ export function initializeCannonClash(context = {}) {
   // a local preview; the standard Autodarts UI remains the selection UI.
   const nativeLauncher = createButton(documentRef, "Cannon Clash · Native Spieler übernehmen", () => {
     if (boardMode || liveMode || botVisit) return;
-    showDemo();
-    void previewNativeLobby();
+    if(showDemo())void previewNativeLobby();
   }, "xc-cc-live-launch xc-cc-native-launch xc-cc-live-launch--hidden", signal);
   documentRef.body.appendChild(nativeLauncher);
   let nativeImportEpoch = 0;
@@ -805,6 +797,11 @@ export function initializeCannonClash(context = {}) {
     "Standard: echtes Board (experimentell). LAN-IP des Board-Rechners eingeben (Port 3180); localhost bezeichnet dieses Browser-Gerät. Die Adresse bleibt auf diesem Browser gespeichert.");
   boardStatus.setAttribute("role", "status");
   lobby.appendChild(boardStatus);
+  const lobbyActivationLink=createBoardActivationLink(documentRef,lobby);
+  let activationEvidence=null;
+  const syncActivationLinks=()=>{const evidence=activationEvidence??{};const inLobby=!lobby.classList.contains("xc-cc-lobby--hidden");setBoardActivationLink(gameActivationLink,evidence.input,inLobby?undefined:evidence.code);setBoardActivationLink(lobbyActivationLink,evidence.input,inLobby?evidence.code:undefined);};
+  const clearActivationLinks=()=>{activationEvidence=null;syncActivationLinks();};
+  boardInput.addEventListener("input",clearActivationLinks,signal?{signal}:undefined);
   const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const startBattleButton = createButton(documentRef, "Demo starten (simuliert)", startBattle, "", signal);
   const lobbyEndButton = createButton(documentRef, "Main menu", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
@@ -822,64 +819,17 @@ export function initializeCannonClash(context = {}) {
     return balancedTeams(lobbyPlayers);
   }
 
-  function renderHumanName(player, slot) {
-    const label = createElement(documentRef, "label", "xc-cc-lobby-slot-name", "Name");
-    const input = createElement(documentRef, "input", "xc-cc-lobby-rename");
-    input.type = "text";
-    input.maxLength = 16;
-    input.value = player.name;
-    input.setAttribute("aria-label", `Spielername Spielerplatz ${slot}`);
-    input.addEventListener("input", () => {
-      const name = input.value.trim();
-      if (name) player.name = name;
-    }, signal ? { signal } : undefined);
-    input.addEventListener("blur", () => { input.value = player.name; }, signal ? { signal } : undefined);
-    label.appendChild(input);
-    return label;
-  }
-
   function renderLobby() {
-    boardButton.disabled = boardMode || !lobbyPlayers.some((player) => player.kind === "human");
-    addPlayerButton.disabled = lobbyPlayers.length >= 8;
-    const teams = lobbyTeams();
-    for (const [target, team] of [[lobbyBlue, "blue"], [lobbyRed, "red"]]) {
-      while (target.list.children.length) {
-        target.list.removeChild(target.list.children[0]);
-      }
-      for (const playerId of teams[team]) {
-        const player = lobbyPlayers.find((entry) => entry.id === playerId);
-        if (!player) {
-          continue;
-        }
-        const item = createElement(documentRef, "li", "xc-cc-lobby-slot");
-        const slot = lobbyPlayers.indexOf(player) + 1;
-        item.appendChild(createElement(documentRef, "span", "xc-cc-lobby-slot-caption", `Spielerplatz ${slot}`));
-        const remove = createButton(documentRef, "×", () => {
-          if (lobbyPlayers.length <= 2) return;
-          lobbyPlayers = lobbyPlayers.filter((entry) => entry.id !== player.id);
-          renderLobby();
-        }, "", signal);
-        remove.setAttribute("aria-label", `${player.name} entfernen`);
-        remove.disabled = lobbyPlayers.length <= 2;
-        item.appendChild(remove);
-        const choice = selectControl(`Teilnehmerart Spielerplatz ${slot}`, participantOptions,
-          player.kind === "human" ? "human" : player.botLevel);
-        choice.addEventListener("change", () => {
-          selectParticipant(player, choice.value);
-          renderLobby();
-          target.list.querySelector?.(`[aria-label="Teilnehmerart Spielerplatz ${slot}"]`)?.focus?.();
-        }, signal ? { signal } : undefined);
-        item.appendChild(choice);
-        if (player.kind === "human") {
-          item.appendChild(renderHumanName(player, slot));
-        } else {
-          const profile = BOT_PROFILES[player.botLevel - 1];
-          const description = createElement(documentRef, "div", "xc-cc-lobby-slot-description",
-            `Level ${profile.level} · ${profile.label} PPR`);
-          description.appendChild(createElement(documentRef, "div", "xc-cc-lobby-note", "Lokaler Bot · Realistisch"));
-          item.appendChild(description);
-        }
-        target.list.appendChild(item);
+    boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");
+    addPlayerButton.disabled=lobbyPlayers.length>=8;
+    const teams=lobbyTeams();
+    for(const [target,team] of [[lobbyBlue,"blue"],[lobbyRed,"red"]]){
+      while(target.list.children.length)target.list.removeChild(target.list.children[0]);
+      for(const playerId of teams[team]){
+        const index=lobbyPlayers.findIndex(p=>p.id===playerId);if(index<0)continue;const player=lobbyPlayers[index],slot=index+1;
+        const {row}=createPartyPlayerEditor({documentRef,player,slot,rowTag:"li",rowClass:"xc-cc-lobby-slot",nameClass:"xc-cc-lobby-rename",nameLabel:`Spielername Spielerplatz ${slot}`,kindLabel:`Teilnehmerart Spielerplatz ${slot}`,maxLength:16,
+          listen:(el,type,fn)=>el.addEventListener(type,fn,signal?{signal}:undefined),removeDisabled:lobbyPlayers.length<=2,onRemove(){if(lobbyPlayers.length>2){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==player.id);renderLobby();}},onChange(next){lobbyPlayers[index]=next;boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");}});
+        target.list.appendChild(row);
       }
     }
   }
@@ -887,11 +837,13 @@ export function initializeCannonClash(context = {}) {
   function showLobby() {
     audio.stop();
     lobby.classList.remove("xc-cc-lobby--hidden");
+    syncActivationLinks();
     renderLobby();
   }
 
   function hideLobby() {
     lobby.classList.add("xc-cc-lobby--hidden");
+    syncActivationLinks();
   }
 
   function getBotTurn() {
@@ -962,6 +914,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function startBoard() {
+    clearActivationLinks();
     if (liveMode || boardMode || !canStartLocal()) return;
     if (!lobbyPlayers.some((player) => player.kind === "human")) { boardStatus.textContent = "Board-Modus benötigt mindestens einen Menschen."; return; }
     stopBotTurn();
@@ -984,14 +937,15 @@ export function initializeCannonClash(context = {}) {
     boardInput.disabled = true;
     setBoardNotice("Board (experimentell) · Warte auf leeres, wurfbereites Board …");
     let ready = false;
+    const input=boardInput.value;
     boardAdapter = createBoardAdapter({
-      input: boardInput.value,
+      input,
       gmRequest: context.gmRequest,
       onReady() {
         ready = true;
         closeCorrection();
         pendingResultDarts = null;
-        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })), lobbyTeams(), lobbyXpPerPlayer);
+        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
         controller.startVisit();
         syncBotTurn();
         hideLobby();
@@ -1035,7 +989,7 @@ export function initializeCannonClash(context = {}) {
         syncBotTurn();
         updateHud();
       },
-      onFault(message) {
+      onFault(message,code) {
         boardFailed = true;
         controller.cancelAll();
         stopBotTurn();
@@ -1044,6 +998,7 @@ export function initializeCannonClash(context = {}) {
           stopBoard();
           boardStatus.textContent = message + " Keine Demo gestartet. Bitte prüfen und erneut auf Partie starten klicken.";
         }
+        activationEvidence={input,code};syncActivationLinks();
         updateHud();
       },
     });
@@ -1051,13 +1006,14 @@ export function initializeCannonClash(context = {}) {
   }
 
   function startBattle() {
+    clearActivationLinks();
     if (liveMode || boardMode || !canStartLocal()) {
       return;
     }
     pendingResultDarts = null;
     stopBotTurn();
     liveAdapter.stop();
-    const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name }));
+    const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
     controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
     if (lobbyPlayers.some((player) => player.kind === "bot")) { controller.startVisit(); syncBotTurn(); }
     hideLobby();
@@ -1126,7 +1082,7 @@ export function initializeCannonClash(context = {}) {
         hideDemo();
         // Back to a clean demo state, not the frozen live snapshot.
         controller.startMatch(
-          lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
+          lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
           lobbyTeams(),
           lobbyXpPerPlayer,
         );
@@ -1200,7 +1156,7 @@ export function initializeCannonClash(context = {}) {
 
   // Render the scene behind the lobby (default 2-player demo state).
   controller.startMatch(
-    lobbyPlayers.map((player) => ({ id: player.id, name: player.kind === "bot" ? `Bot Stufe ${player.botLevel}` : player.name })),
+    lobbyPlayers.map((player) => ({ id: player.id, name: player.name })),
     lobbyTeams(),
     lobbyXpPerPlayer
   );
@@ -1227,6 +1183,7 @@ export function initializeCannonClash(context = {}) {
     controller.cancelAll();
     audio.dispose();
     if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
+    releasePartyGameOverlay(documentRef,overlay.root);
     overlay.root.remove?.();
     liveLaunchButton.remove?.();
     nativeLauncher.remove?.();

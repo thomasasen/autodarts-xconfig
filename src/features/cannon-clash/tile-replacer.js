@@ -35,6 +35,7 @@ export function buildDemoTile(documentRef, onOpen) {
   const button = documentRef.createElement("button");
   button.type = "button";
   button.className = "xc-cc-demo-tile";
+  button.setAttribute("data-xc-party-game-art", "true");
   button.setAttribute(DEMO_TILE_ATTRIBUTE, "true");
   button.setAttribute("aria-label", "Cannon Clash (Lokal) öffnen");
 

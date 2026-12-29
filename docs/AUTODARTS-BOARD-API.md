@@ -40,6 +40,10 @@ nicht abgenommen; der Modus bleibt daher experimentell.
   nicht durch den Client gestartet, beendet, neu kalibriert oder zurückgesetzt
   werden. Der Client ruft keine Schreibendpunkte auf.
 
+### Gestoppte Wurferkennung
+
+Wenn die lokale Antwort eindeutig `connected: true` und `running: false` meldet, wird in allen drei lokalen Arcade-Spielen ein hervorgehobener Board-Manager-Link angeboten. Er verwendet ausschließlich die vom Nutzer eingetragene validierte private IPv4-Adresse und den offiziellen Home-Pfad `http://<board-ip>:3180/`; keine eingebaute Anwender-IP, keine zusätzlichen Berechtigungen. Der Link öffnet bei einem Klick eine neue Registerkarte. Im Board Manager unter Controls die Erkennung manuell starten und zur Partie zurückkehren. Die lokale Erfassung bleibt nach dem Fehler sicher angehalten, bis eine neue Verbindung ausdrücklich gestartet wird. Kein automatischer Start, kein POST oder anderer Schreibzugriff; bei Netzfehlern, nicht verbundenem Board oder mehrdeutigen Antworten wird keine Start-Aufforderung abgeleitet. Siehe die offizielle [Autodarts Desktop/Board Manager-Anleitung](https://docs.autodarts.com/getting-started/detection/autodarts-desktop/).
+
 ### Zugriff aus dem installierten Browser-Userscript
 
 Eine direkte erfolgreiche Antwort auf `http://<board-ip>:3180/api/state`

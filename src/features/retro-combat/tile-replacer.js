@@ -23,6 +23,7 @@ export function buildRetroCombatTile(documentRef, onOpen) {
   const button = documentRef.createElement("button");
   button.type = "button";
   button.className = "xc-rc-local-tile";
+  button.setAttribute("data-xc-party-game-art", "true");
   button.setAttribute(RETRO_TILE_ATTRIBUTE, "true");
   button.setAttribute("aria-label", "Retro Combat (Lokal) öffnen");
   const svg = documentRef.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -48,13 +49,14 @@ export function createRetroCombatTileReplacer({ documentRef, windowRef = null, o
     if (applying || !documentRef?.body) return;
     applying = true;
     try {
-      if ((documentRef.querySelectorAll?.(selector) || []).length) return;
-      const original = findRetroCombatTileButton(documentRef);
-      if (!original?.parentNode) return;
-      const tile = buildRetroCombatTile(documentRef, onOpen);
-      const originalClass = original.getAttribute?.("class") || "";
-      if (originalClass) tile.setAttribute("class", `${originalClass} xc-rc-local-tile`);
-      original.parentNode.insertBefore(tile, original);
+      const existing=(documentRef.querySelectorAll?.(selector)||[])[0];
+      const original=findRetroCombatTileButton(documentRef);
+      if(!original?.parentNode){existing?.remove?.();return;}
+      if(existing?.parentNode===original.parentNode&&existing.nextElementSibling===original)return;
+      const tile=existing||buildRetroCombatTile(documentRef,onOpen);
+      const originalClass=original.getAttribute?.("class")||"";
+      tile.setAttribute("class",`${originalClass} xc-rc-local-tile`.trim());
+      original.parentNode.insertBefore(tile,original);
     } finally {
       applying = false;
     }

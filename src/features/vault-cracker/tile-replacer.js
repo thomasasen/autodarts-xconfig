@@ -18,6 +18,7 @@ export function buildVaultCrackerTile(documentRef, onOpen) {
   const button = documentRef.createElement("button");
   button.type = "button";
   button.className = "xc-vc-local-tile";
+  button.setAttribute("data-xc-party-game-art", "true");
   button.setAttribute(VAULT_TILE_ATTRIBUTE, "true");
   button.setAttribute("aria-label", "Vault Cracker (Lokal) öffnen");
   const svg = documentRef.createElementNS("http://www.w3.org/2000/svg", "svg");

@@ -14,6 +14,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   let owner = null;
   let ready = false;
   let message = "";
+  let faultCode;
   let boardEmpty = false;
   let board;
   let syncing = false;
@@ -22,7 +23,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   let handoffAfterRequest = 0;
   let handoffClockPaused = false;
   let clinchedBotVisit = null;
-  const getStatus = () => ({ status, owner, ready, message });
+  const getStatus = () => ({ status, owner, ready, message, ...(status==="fault"&&faultCode?{faultCode}:{}) });
   function update(nextStatus, nextOwner, notice) {
     status = nextStatus;
     owner = nextOwner;
@@ -41,8 +42,9 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
     board?.stop();
     bots.stop();
   }
-  function fault(reason) {
+  function fault(reason,code) {
     if (["stopped", "finished", "fault"].includes(status)) return;
+    faultCode=code;
     stopInputs();
     update("fault", null, `${reason} Partie pausiert. Keine unbestätigten Darts gewertet; bitte neu starten.`);
     const state = getState();

@@ -1,4 +1,4 @@
-/* global window, document, RetroProduction, history */
+/* global window, document, RetroProduction, history, getComputedStyle, innerWidth, innerHeight, process */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -21,7 +21,7 @@ test("actual Retro Combat registration tile: opt-in, exact physical snapshots an
   await page.route("**/*", route => {
     const url = route.request().url();
     if (url === fixtureUrl) return route.fulfill({ contentType: "text/html",
-      body: `<html><body><main><button id="native"><img src="${imageUrl}" alt="Retro Combat"></button></main></body></html>` });
+      body: `<html><body style="margin:0"><main id="host"><button id="native"><img src="${imageUrl}" alt="Retro Combat"></button></main><div id="native-board" role="img" aria-label="Dartboard" style="position:fixed;right:0;top:50px;width:180px;height:180px;z-index:2147483647;background:#f00;border-radius:100%"></div></body></html>` });
     if (url === imageUrl) return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
     unexpected.push(url); return route.abort();
   });
@@ -50,6 +50,12 @@ test("actual Retro Combat registration tile: opt-in, exact physical snapshots an
     assert.equal(await shell.isVisible(), false);
     await tile.click();
     assert.equal(await shell.isVisible(), true);
+    assert.equal(await page.locator("#native-board").isVisible(),false);
+    assert.equal(await shell.locator(".xc-party-player-editor").count(),2);
+    const kind=shell.locator(".xc-party-player-kind").last();await kind.selectOption("6");
+    assert.equal(await shell.locator(".xc-party-player-speed").last().isVisible(),true);
+    await kind.selectOption("human");
+    assert.equal(await shell.locator(".xc-party-player-speed").last().isVisible(),false);
     assert.equal(await requests(), 0);
     await shell.locator(field("board-ip")).fill("192.168.1.50");
     await shell.locator(field("board-start")).click();
@@ -57,6 +63,12 @@ test("actual Retro Combat registration tile: opt-in, exact physical snapshots an
     assert.deepEqual(await page.evaluate(() => { const r = window.requests[0]; return { url:r.url, method:r.method, anonymous:r.anonymous, redirect:r.redirect }; }),
       { url:"http://192.168.1.50:3180/api/state", method:"GET", anonymous:true, redirect:"error" });
     await respond(legacyFrame()); await waitRequest(2);
+    for(const [width,height] of [[1280,720],[1366,768],[1920,1080],[1024,600],[1920,600]]){
+      await page.setViewportSize({width,height});
+      const p=await page.evaluate(()=>{const shell=document.querySelector(".rc-shell"),stage=document.querySelector(".rc-stage"),tray=document.querySelector(".rc-control-tray"),r=x=>{const b=x.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,b:b.bottom}};return {shell:r(shell),stage:r(stage),tray:r(tray),action:r(document.querySelector(".rc-action")),footer:r(document.querySelector(".rc-footer")),scrollW:shell.scrollWidth,clientW:shell.clientWidth,scrollH:shell.scrollHeight,clientH:shell.clientHeight,hidden:getComputedStyle(document.querySelector("#native-board")).display,hit:shell.contains(document.elementFromPoint(innerWidth-4,70))};});
+      assert.equal(p.shell.w,width);assert.equal(p.shell.h,height);assert.equal(p.shell.x,0);assert.equal(p.shell.y,0);assert.ok(p.stage.w>=width-2);assert.ok(p.stage.h>=height*.65);assert.ok(p.tray.b<=height+1);assert.ok(p.action.b<=p.footer.y+1,"action prompt must not be obscured by footer");assert.ok(p.scrollH<=p.clientH+1);assert.ok(p.scrollW<=p.clientW+1);assert.equal(p.hidden,"none");assert.ok(p.hit);
+      if(process.env.AD_RC_SCREENSHOTS)await page.screenshot({path:`${process.env.AD_RC_SCREENSHOTS}/retro-fullscreen-${width}x${height}.png`});
+    }
     assert.equal(await shell.locator(field("sim")).isVisible(), false);
     assert.equal(await shell.locator(field("takeout")).isDisabled(), true);
     const a = dart("S18", 1), b = dart("D9", 2);

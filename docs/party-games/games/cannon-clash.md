@@ -12,11 +12,29 @@
 
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
 
+**Burgen-Duell · 2–8 Spieler · Blau gegen Rot**
+
+Zwei Teams kämpfen um ihre Burgen: Jeder erzielte Dartpunkt zieht dem gegnerischen Team XP ab, ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme wirfst du bis zu drei Darts. Große Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt – kein exakter Abschluss nötig.
+
+<p>
+  <a href="../media/readme/cannon-clash-attack.jpg"><img src="../media/readme/cannon-clash-attack.jpg" width="350" alt="Kanonenkugel und ON-FIRE-Trefferkette" title="Kanonenkugel und ON-FIRE-Trefferkette"></a>
+  <a href="../media/readme/cannon-clash-victory.jpg"><img src="../media/readme/cannon-clash-victory.jpg" width="350" alt="Sieg mit brennender gegnerischer Ruine" title="Sieg mit brennender gegnerischer Ruine"></a>
+</p>
+
+*Kanonenkugel und ON-FIRE-Trefferkette · Sieg mit brennender gegnerischer Ruine.*
+
+<details>
+<summary>▶ Gameplay-Vorschau ansehen (22 s)</summary>
+
 https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
+
+</details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
 
-Die lokal gerenderte Demo zeigt die Spielerauswahl, Treffer, Fehlwurf mit Wasserspritzer, BIG HIT, gestufte Burgschäden und das Finale von xConfig 3.10.3. Für die kurze Präsentation ist die Partie verkürzt; es handelt sich nicht um einen Mitschnitt vom echten Dartboard.
+Die Bilder und das Video zeigen die verkürzte lokale xConfig-3.10.3-Demo mit Spielgeräuschen, keine Aufzeichnung eines echten Boards.
+
+Die lokale Spieler-Konfiguration nutzt dieselben Namen-, Mensch-/Bot-Stufen- und Tempo-Felder wie Vault Cracker und Retro Combat. Die zwei Teams, 2–8 Spielerplätze und die Team-Mischen-Funktion bleiben unverändert.
 
 ## Offizielle Beschreibung (API, wörtlich)
 

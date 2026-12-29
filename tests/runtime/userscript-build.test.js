@@ -5,9 +5,11 @@ import path from "node:path";
 import { build } from "esbuild";
 import {
   buildUserscriptHeader,
+  buildUserscriptBanner,
   resolveUserscriptDownloadUrl,
   USERSCRIPT_ASSET_LOADERS,
   USERSCRIPT_BROWSER_TARGETS,
+  USERSCRIPT_MINIFY_WHITESPACE,
   USERSCRIPT_LEGACY_DOWNLOAD_URL,
   USERSCRIPT_RELEASE_DOWNLOAD_URL,
   USERSCRIPT_UPDATE_URL,
@@ -233,8 +235,17 @@ test("source userscript bundle embeds only approved runtime assets", async () =>
 });
 
 test("source userscript bundle stays within the 25 MiB budget", async () => {
-  const text = await buildSourceBundle();
-  const byteSize = Buffer.byteLength(text, "utf8");
+  const version = JSON.parse(readFileSync(packageJsonPath, "utf8")).version;
+  const options = { entryPoints: [loaderPath], bundle: true, format: "iife", platform: "browser", target: USERSCRIPT_BROWSER_TARGETS,
+    charset: "utf8", legalComments: "none", loader: USERSCRIPT_ASSET_LOADERS, minifyWhitespace: USERSCRIPT_MINIFY_WHITESPACE,
+    banner: { js: buildUserscriptBanner(version) }, write: false, logLevel: "silent" };
+  const first = (await build(options)).outputFiles[0].contents;
+  const second = (await build(options)).outputFiles[0].contents;
+  assert.deepEqual(first, second, "release bundle must be reproducible");
+  const text = Buffer.from(first).toString("utf8");
+  assert.ok(text.startsWith(buildUserscriptBanner(version)), "full metadata and licensing banner are preserved");
+  assert.match(text, new RegExp(String.raw`(?:var|const)\s+API_VERSION\s*=\s*"${escapeRegExp(version)}";`));
+  const byteSize = first.byteLength;
   assert.ok(
     byteSize <= SOURCE_BUNDLE_BYTE_BUDGET,
     `source userscript bundle uses ${byteSize} bytes; budget is ${SOURCE_BUNDLE_BYTE_BUDGET}`
@@ -249,7 +260,7 @@ test("bundle, runtime API version and package version stay in sync", () => {
   const loader = readFileSync(loaderPath, "utf8");
 
   const sourceApiVersion = sourceBootstrap.match(/const API_VERSION = "([^"]+)";/)?.[1] || "";
-  const bundleApiVersion = bundle.match(/var API_VERSION = "([^"]+)";/)?.[1] || "";
+  const bundleApiVersion = bundle.match(/(?:var|const)\s+API_VERSION\s*=\s*"([^"]+)";/)?.[1] || "";
   const metadataVersion = bundle.match(/@version\s+([0-9]+\.[0-9]+\.[0-9]+)/)?.[1] || "";
   const metaMetadataVersion = meta.match(/@version\s+([0-9]+\.[0-9]+\.[0-9]+)/)?.[1] || "";
   const loaderMetadataVersion = loader.match(/@version\s+([0-9]+\.[0-9]+\.[0-9]+)/)?.[1] || "";

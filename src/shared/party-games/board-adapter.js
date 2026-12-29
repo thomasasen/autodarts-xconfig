@@ -10,6 +10,12 @@ export function boardEndpoint(input) {
   return `http://${octets.join(".")}:3180/api/state`;
 }
 
+// The official Board Manager Home page is separate from the read-only API.
+export function boardManagerUrl(input){const endpoint=boardEndpoint(input);return endpoint?new URL("/",endpoint).href:null;}
+export const RECOGNITION_STOPPED="recognition-stopped";
+function stoppedRecognition(raw){return raw?.connected===true&&raw.running===false;}
+const RECOGNITION_STOPPED_MESSAGE="Board Manager erreichbar, aber die Erkennung ist angehalten. Erkennung dort starten.";
+
 // Board Manager 2.1 uses camelCase status/event names and flat dart fields.
 // Verified against HomeDarts' published real 2.1.0 captures; the legacy
 // nested representation remains separately accepted.
@@ -98,9 +104,9 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
   let taking = false;
   let accepted = [];
   let lastSnapshot = null;
-  const fail = (message) => {
+  const fail = (message,code) => {
     failed = true;
-    onFault(message);
+    onFault(message,code);
   };
   return {
     accept(raw, metadata) {
@@ -108,7 +114,7 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
       const snapshot = normalizeBoardState(raw);
       if (!snapshot) {
         if (raw?.connected === false) fail("Board Manager erreichbar, aber die Board-Erkennung ist nicht verbunden.");
-        else if (raw?.running === false) fail("Board Manager erreichbar, aber die Erkennung ist angehalten. Erkennung dort starten.");
+        else if (raw?.running === false) fail(RECOGNITION_STOPPED_MESSAGE,stoppedRecognition(raw)?RECOGNITION_STOPPED:undefined);
         else fail("Board-Zustand unbekannt oder nicht wurfbereit.");
         return;
       }
@@ -196,9 +202,9 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
     request?.abort?.();
     request = null;
   }
-  function fail(message) {
+  function fail(message,code) {
     stop();
-    onFault(message);
+    onFault(message,code);
   }
   const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot });
   function transportFault(message) {
@@ -241,6 +247,7 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
       }
       try {
         if (reconnecting) {
+          if (stoppedRecognition(raw)){fail(RECOGNITION_STOPPED_MESSAGE,RECOGNITION_STOPPED);return;}
           if (!cursor.isAligned(raw)) {
             fail("Board-Zustand nach Verbindungsfehler nicht identisch. Keine weiteren Darts gewertet.");
             return;

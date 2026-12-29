@@ -23,6 +23,9 @@ const IGNORED_BOARD_SVG_ANCESTOR_SELECTOR = [
   "#adt-zoom",
   ".adt-zoom-view",
   "[data-adxconfig-checkout-board-preview-kind]",
+  // Local Arcade artwork contains keypad numbers, rings and SVG shapes, but
+  // is never the native dartboard or a native board render surface.
+  "[data-xc-party-game-art]",
 ].join(",");
 const BOARD_SNAPSHOT_CACHE = new WeakMap();
 const SVG_QUERY_CACHE = new WeakMap();
@@ -652,8 +655,8 @@ function queryCandidateSvgNodes(documentRef) {
   if (cached && cached.expiry > Date.now()) {
     // Validate that at least one cached node is still in the DOM.
     // If all nodes were removed, skip the stale cache.
-    const stillLive = cached.nodes.some((node) => {
-      return node && typeof documentRef.contains === "function" && documentRef.contains(node);
+    const stillLive = cached.nodes.length > 0 && cached.nodes.every((node) => {
+      return node && !isIgnoredBoardSvgCandidate(node) && typeof documentRef.contains === "function" && documentRef.contains(node);
     });
     if (stillLive) {
       return cached.nodes;

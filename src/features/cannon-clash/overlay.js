@@ -241,6 +241,7 @@ export function renderVisitFeedback(overlay, darts) {
 export function buildCannonClashOverlay(documentRef) {
   const root = documentRef.createElement("div");
   root.className = ROOT_CLASS;
+  root.setAttribute("data-xc-party-game-art", "true");
   root.setAttribute("data-testid", "cannon-clash-overlay");
 
   const svg = svgEl(documentRef, "svg", {

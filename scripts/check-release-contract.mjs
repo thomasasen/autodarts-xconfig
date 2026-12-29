@@ -81,7 +81,7 @@ function validateVersionContract(errors, context) {
     ["loader metadata", extractVersion(loader, /@version\s+([^\s]+)/)],
     ["meta metadata", extractVersion(meta, /@version\s+([^\s]+)/)],
     ["bundle metadata", extractVersion(bundle, /@version\s+([^\s]+)/)],
-    ["bundle API_VERSION", extractVersion(bundle, /(?:var|const) API_VERSION = "([^"]+)";/)],
+    ["bundle API_VERSION", extractVersion(bundle, /(?:var|const)\s+API_VERSION\s*=\s*"([^"]+)";/)],
   ]);
   for (const [label, version] of versions) {
     if (version !== packageVersion) {
