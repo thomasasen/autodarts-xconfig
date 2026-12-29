@@ -22,6 +22,7 @@ export const XCONFIG_PREVIEW_ASSET_FILES = Object.freeze({
   "turn-score-counter": "turn-score-counter.webp",
   "cannon-clash": "cannon-clash.webp",
   "vault-cracker": "vault-cracker.webp",
+  "retro-combat": "retro-combat.webp",
 });
 
 // Card previews are all static captures; live animation happens in the settings

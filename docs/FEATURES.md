@@ -1,9 +1,9 @@
 <!-- xconfig-generated:start -->
 # Feature-Übersicht
 
-`autodarts-xconfig` bündelt `21` Module in einem Userscript:
+`autodarts-xconfig` bündelt `22` Module in einem Userscript:
 
-- `17` Anzeigen und Komfortfunktionen
+- `18` Anzeigen und Komfortfunktionen
 - `4` Designmodule
 
 Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln stehen gemeinsam auf einer Seite in den Bereichen **Design**, **Alle Modi**, **X01**, **Cricket / Tactics** und **Party-Spiele**. Die schnelle Benutzer-Einführung findest du in der [README](../README.md).
@@ -20,7 +20,7 @@ Die gesamte Steuerung läuft über **AD xConfig** direkt im Spiel. Alle Kacheln 
 
 ## Hinweise zur Konfiguration
 
-- Insgesamt `21` Module: `17` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `22` Module: `18` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -1159,6 +1159,16 @@ Die Aktion `Empfohlene Standards` wendet aktuell dieses Profil an:
 - Kurz: Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.
 - Grafisch: Rechteckiger Tresor mit großem orangefarbenem Zielcode, fünf Schlossanzeigen, Restzeit und Spielstand.
 - Wann sinnvoll? Wenn du auf dem Dartboard oder in der Simulation gemeinsam oder im Wettkampf Zielcodes knacken möchtest.
+- `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
+
+<a id="retro-combat-lokal"></a>
+
+### Retro Combat (Lokal)
+
+- Gilt für: `alle Modi`
+- Kurz: Zwei Teilnehmer treten mit wechselnden Angriffs- und Erholungszielen gegeneinander an, bis die vereinbarte Rundenzahl gewonnen ist. Echtes lokales Board oder separate Simulation.
+- Grafisch: Zwei stilisierte Arcade-Figuren, Lebensbalken, Zielanzeigen, Treffer- und KO-Effekte.
+- Wann sinnvoll? Wenn du ein lokales, abwechslungsreiches Dart-Duell gegen Freunde oder Bots spielen möchtest.
 - `Diagnose`: Aktiviert zusätzliche Debug-Ausgaben für die Fehlersuche.
 <!-- xconfig-generated:end -->
 ## Weitere Hinweise zur Konfiguration

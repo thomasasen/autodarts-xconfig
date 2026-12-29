@@ -1186,6 +1186,13 @@ export const xconfigFeatureCopy = deepFreeze({
     usefulWhen: "Wenn du Cannon Clash lokal mit Freunden oder Bots spielen oder ein echtes Board experimentell anbinden möchtest.",
     fields: { debug: DEBUG_FIELD },
   }),
+  "retro-combat": featureCopy({
+    cardDescription: "Retro Combat: Arcade-Dart-Duell mit Menschen und Bots.",
+    visibleDescription: "Zwei Teilnehmer treten mit wechselnden Angriffs- und Erholungszielen gegeneinander an, bis die vereinbarte Rundenzahl gewonnen ist. Echtes lokales Board oder separate Simulation.",
+    visualDescription: "Zwei stilisierte Arcade-Figuren, Lebensbalken, Zielanzeigen, Treffer- und KO-Effekte.",
+    usefulWhen: "Wenn du ein lokales, abwechslungsreiches Dart-Duell gegen Freunde oder Bots spielen möchtest.",
+    fields: { debug: DEBUG_FIELD },
+  }),
   "vault-cracker": featureCopy({
     cardDescription: "Vault Cracker mit lokalen Spielern, Bots, Battle und Collab.",
     visibleDescription: "Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.",

@@ -446,6 +446,7 @@ const DEFAULT_FEATURE_CONFIGS = Object.freeze({
   turnDartDisplay: DEFAULT_TURN_DART_DISPLAY_CONFIG,
   cannonClash: { enabled: false, debug: false },
   vaultCracker: { enabled: false, debug: false },
+  retroCombat: { enabled: false, debug: false },
 });
 
 const RECOMMENDED_FEATURE_CONFIGS = Object.freeze({
@@ -858,6 +859,9 @@ const FEATURE_NORMALIZERS = Object.freeze({
     return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
   },
   vaultCracker(rawConfig = {}) {
+    return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
+  },
+  retroCombat(rawConfig = {}) {
     return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
   },
 });

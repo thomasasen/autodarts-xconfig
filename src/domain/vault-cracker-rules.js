@@ -79,7 +79,7 @@ export function createVaultCrackerState({ players, mode = "collab", difficulty =
   const keys = mode === "collab" ? ["shared"] : roster.map((player) => player.id);
   return { mode, difficulty, codes: [...sequence], clockMs, players: roster, status: "ready", activePlayerIndex: 0,
     activePlayerId: roster[0].id, vaults: Object.fromEntries(keys.map((id) => [id, newVault(clockMs)])),
-    visit: newVisit(1), lastNow: null, result: null, eventSequence: 0 };
+    visit: newVisit(1), lastNow: null, result: null, pendingResult: null, eventSequence: 0 };
 }
 
 export function getActiveVault(state) {
@@ -104,20 +104,57 @@ function monotonic(state, now) {
 
 function finish(state, events, winnerIds, reason) {
   state.status = "finished";
+  state.pendingResult = null;
   state.visit.ended = true;
   state.result = { winnerIds, reason, tie: winnerIds.length > 1 && state.mode === "battle" };
   emit(state, events, "gameFinished", { result: state.result });
 }
 
+// A clinch is a proof about all remaining contenders, not a prediction.
+// An incomplete contestant may still open all five codes; an active
+// contestant's elapsed time can only increase under the monotonic clock.
+function guaranteedBattleWinner(state) {
+  if (state.mode !== "battle" || state.players.length < 2) return null;
+  const active = state.players.filter((p) => state.vaults[p.id].status === "active");
+  if (!active.length) return null;
+  const cracked = state.players.filter((p) => state.vaults[p.id].status === "cracked");
+  if (cracked.length) {
+    const shortest = Math.min(...cracked.map((p) => state.vaults[p.id].elapsedMs));
+    const leaders = cracked.filter((p) => state.vaults[p.id].elapsedMs === shortest);
+    // Equality is intentionally NOT sufficient: a same-time crack can tie.
+    if (leaders.length === 1 && active.every((p) => state.vaults[p.id].elapsedMs > shortest)) {
+      return { winnerIds: [leaders[0].id], reason: "clinchedFastestCrack", tie: false };
+    }
+    return null;
+  }
+  if (active.length !== 1) return null;
+  const leader = active[0];
+  const count = state.vaults[leader.id].codeIndex;
+  if (state.players.every((p) => p.id === leader.id || state.vaults[p.id].codeIndex < count)) {
+    return { winnerIds: [leader.id], reason: "clinchedMostCodes", tie: false };
+  }
+  return null;
+}
+
+function clinch(state, events, result) {
+  state.pendingResult = result;
+  endScoring(state, events, "clinched");
+  emit(state, events, "winnerClinched", { result });
+}
 function finishIfResolved(state, events) {
+  if (state.pendingResult) return;
   const vaults = Object.values(state.vaults);
   if (state.mode === "collab") {
     if (vaults[0].status === "cracked") finish(state, events, state.players.map((p) => p.id), "cracked");
     if (vaults[0].status === "timed-out") finish(state, events, [], "timeout");
     return;
   }
-  // Earlier completion does not steal the opportunity from the other players.
-  if (vaults.some((vault) => vault.status === "active")) return;
+  // Stop early only when every remaining contender is mathematically eliminated.
+  if (vaults.some((vault) => vault.status === "active")) {
+    const guaranteed = guaranteedBattleWinner(state);
+    if (guaranteed) clinch(state, events, guaranteed);
+    return;
+  }
   // In a solo Battle there is no opponent to outrank; beat the clock or lose.
   if (state.players.length === 1 && vaults[0].status === "timed-out") {
     finish(state, events, [], "timeout"); return;
@@ -145,7 +182,7 @@ function settle(state, events, now) {
   const delta = currentNow - (state.lastNow ?? currentNow);
   state.lastNow = currentNow;
   const vault = getActiveVault(state);
-  if (state.status !== "playing" || vault.status !== "active") return;
+  if (state.status !== "playing" || state.pendingResult || vault.status !== "active") return;
   const consumed = Math.min(vault.remainingMs, delta);
   vault.remainingMs -= consumed;
   vault.elapsedMs += consumed;
@@ -153,8 +190,8 @@ function settle(state, events, now) {
     vault.status = "timed-out";
     endScoring(state, events, "timeout");
     emit(state, events, "vaultTimedOut", { playerId: state.activePlayerId, codeIndex: vault.codeIndex });
-    finishIfResolved(state, events);
   }
+  finishIfResolved(state, events);
 }
 
 export function beginVaultCracker(state, now) {
@@ -168,7 +205,7 @@ export function beginVaultCracker(state, now) {
 }
 
 export function tickVaultCracker(state, now) {
-  if (state.status !== "playing") return noOp(state);
+  if (state.status !== "playing" || state.pendingResult) return noOp(state);
   if (monotonic(state, now) === state.lastNow) return noOp(state);
   const next = copy(state);
   const events = [];
@@ -208,8 +245,8 @@ export function submitVaultCrackerDart(state, dart, now) {
       vault.status = "cracked";
       endScoring(next, events, "cracked");
       emit(next, events, "vaultCracked", { playerId: next.activePlayerId, elapsedMs: vault.elapsedMs });
-      finishIfResolved(next, events);
     }
+    finishIfResolved(next, events);
   }
   if (visit.darts.length === VAULT_CRACKER_DARTS_PER_VISIT) endScoring(next, events, "threeDarts");
   return { state: next, events };
@@ -221,6 +258,10 @@ export function confirmVaultCrackerTakeout(state, now, visitId = state.visit.id)
   const events = [];
   settle(next, events, now);
   if (next.status !== "playing") return { state: next, events };
+  if (next.pendingResult) {
+    finish(next, events, next.pendingResult.winnerIds, next.pendingResult.reason);
+    return { state: next, events };
+  }
   endScoring(next, events, "takeout");
   const count = next.players.length;
   for (let offset = 1; offset <= count; offset++) {

@@ -2,7 +2,7 @@ import { createBoardAdapter } from "../../../shared/party-games/board-adapter.js
 import { createBotTurnCoordinator } from "../../../shared/party-games/bot-engine.js";
 import { chooseVaultCrackerBotTarget } from "../../../shared/party-games/vault-cracker-bot.js";
 import { beginVaultCracker, submitVaultCrackerDart, confirmVaultCrackerTakeout,
-  pauseVaultCracker, resumeVaultCracker, quitVaultCracker, getActiveVault } from "../../../domain/vault-cracker-rules.js";
+  pauseVaultCracker, resumeVaultCracker, quitVaultCracker, getActiveVault, tickVaultCracker } from "../../../domain/vault-cracker-rules.js";
 
 // Owns transport and input arbitration, never a second game state. `apply`
 // must synchronously publish the returned domain state before it returns.
@@ -21,6 +21,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   let timeoutClear = null;
   let handoffAfterRequest = 0;
   let handoffClockPaused = false;
+  let clinchedBotVisit = null;
   const getStatus = () => ({ status, owner, ready, message });
   function update(nextStatus, nextOwner, notice) {
     status = nextStatus;
@@ -76,7 +77,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
       if (status !== "playing" || state?.status !== "playing") { bots.stop(); return; }
       if (owner === "human" && state.visit.ended && !state.visit.darts.length && !timeoutClear) {
         timeoutClear = { visitId: state.visit.id, afterRequest: board.getRequestSequence(), emptyCount: 0 };
-        update("playing", "human", "Zeit abgelaufen. Warte auf erneut bestätigtes leeres Board; bitte keine neuen Darts werfen.");
+        update("playing", "human", state.pendingResult ? "Ergebnis steht fest. Warte auf erneut bestätigtes leeres Board; bitte nicht werfen." : "Zeit abgelaufen. Warte auf erneut bestätigtes leeres Board; bitte keine neuen Darts werfen.");
       }
       bots.sync();
     } finally { syncing = false; }
@@ -105,11 +106,25 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
       update("playing", "handoff", "Bot-Aufnahme beendet. Warte auf erneut bestätigtes leeres Board.");
       boardEmpty = false;
       handoffAfterRequest = board.getRequestSequence();
+      // The clock may cross a completed rival's exact time while waiting for
+      // the bot's end callback. Settle that clock before deciding whether
+      // finalization requires a fresh physical observation.
+      const handoffNow = now();
+      const elapsed = tickVaultCracker(state, handoffNow);
+      if (elapsed.state !== state) apply(elapsed);
+      const settled = getState();
+      if (settled.status === "finished") { finish(); return; }
+      // A mathematically clinched bot result awaits newly verified empty
+      // physical evidence, not the snapshot preceding this handoff.
+      if (settled.pendingResult) {
+        clinchedBotVisit = settled.visit.id;
+        sync();
+        return;
+      }
       // In Battle, a new player must not lose clock time while board ownership
       // remains unverified. Collab retains its continuous shared clock.
-      handoffClockPaused = state.mode === "battle";
-      const handoffNow = now();
-      apply(confirmVaultCrackerTakeout(state, handoffNow, turn.visitId));
+      handoffClockPaused = settled.mode === "battle";
+      apply(confirmVaultCrackerTakeout(settled, handoffNow, turn.visitId));
       if (getState()?.status === "finished") { finish(); return; }
       if (handoffClockPaused) apply(pauseVaultCracker(getState(), handoffNow));
       sync();
@@ -119,6 +134,13 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   function syncBotSnapshot(requestSequence) {
     if (!boardEmpty) { fault("Unerwartete physische Board-Aktivität während Bot-Aufnahme oder Übergabe."); return false; }
     if (owner === "handoff" && requestSequence > handoffAfterRequest) {
+      if (clinchedBotVisit !== null) {
+        const state = getState(); const visitId = clinchedBotVisit; clinchedBotVisit = null;
+        if (state?.status !== "playing" || !state.pendingResult || state.visit.id !== visitId) { fault("Ergebnisübergabe nicht eindeutig."); return false; }
+        apply(confirmVaultCrackerTakeout(state, now(), visitId));
+        if (getState()?.status === "finished") { finish(); return false; }
+        fault("Ergebnisübergabe nicht eindeutig."); return false;
+      }
       owner = null;
       if (handoffClockPaused) {
         handoffClockPaused = false;

@@ -53,6 +53,7 @@ const rawFeatureCatalog = [
   catalogEntry("turn-dart-display", "turnDartDisplay", "Darts in der Wurfanzeige", ["all"], "", "", immediate),
   catalogEntry("cannon-clash", "cannonClash", "Cannon Clash (Demo)", ["all"]),
   catalogEntry("vault-cracker", "vaultCracker", "Vault Cracker (Lokal)", ["all"]),
+  catalogEntry("retro-combat", "retroCombat", "Retro Combat (Lokal)", ["all"]),
 ];
 
 const FEATURE_KEY_ALIASES = Object.freeze({

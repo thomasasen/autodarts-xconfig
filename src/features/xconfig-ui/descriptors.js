@@ -840,6 +840,12 @@ export const xconfigDescriptors = Object.freeze([
     description: "Fünf Zielcodes in fünf Minuten knacken: lokales Spiel mit Battle, Collab und Bots.",
     fields: [],
   }),
+  animationDescriptorEntry({
+    featureKey: "retro-combat",
+    readmeAnchor: "retro-combat-lokal",
+    description: "Lokales Arcade-Dart-Duell mit Angriff, Erholung, Rundensiegen und Bots.",
+    fields: [],
+  }),
 ]);
 
 export const xconfigDescriptorOrder = buildFeatureIndex(

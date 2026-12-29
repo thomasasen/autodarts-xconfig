@@ -223,3 +223,131 @@ test("solo Battle is a genuine race against time, not an automatic win on timeou
   assert.equal(state.vaults.a.codeIndex, 1);
   assert.deepEqual(state.result, { winnerIds: [], reason: "timeout", tie: false });
 });
+test("Battle incomplete unique winner clinches only after strictly overtaking the exhausted rival, then frozen takeout", () => {
+  let s = start("battle", 1000);
+  s = visit(s, [21, 22, 24], 1, 10);
+  s = visit(s, [21, 22, 24], 11, 20);
+  s = tickVaultCracker(s, 1010).state;
+  assert.equal(s.vaults.a.status, "timed-out");
+  assert.equal(s.vaults.a.codeIndex, 3);
+  assert.equal(s.vaults.b.codeIndex, 3);
+  assert.equal(s.pendingResult, null); // tie still possible and B can win
+  s = confirmVaultCrackerTakeout(s, 1020).state;
+  assert.equal(s.activePlayerId, "b");
+  const clinch = submitVaultCrackerDart(s, { score: 25 }, 1021);
+  s = clinch.state;
+  assert.equal(s.status, "playing");
+  assert.equal(s.result, null);
+  assert.equal(s.visit.ended, true);
+  assert.deepEqual(s.pendingResult, { winnerIds: ["b"], reason: "clinchedMostCodes", tie: false });
+  assert.equal(s.vaults.b.codeIndex, 4);
+  assert.equal(s.vaults.b.status, "active");
+  assert.equal(clinch.events.filter((e) => e.type === "winnerClinched").length, 1);
+  const remaining = s.vaults.b.remainingMs;
+  assert.equal(tickVaultCracker(s, 9999).state, s);
+  const extra = submitVaultCrackerDart(s, { score: 26 }, 1050);
+  s = extra.state;
+  assert.deepEqual(extra.events.map(e => e.type), ["dartTracked"]);
+  assert.equal(s.vaults.b.codeIndex, 4);
+  assert.equal(s.vaults.b.remainingMs, remaining);
+  assert.equal(s.visit.darts.at(-1).scored, false);
+  assert.equal(confirmVaultCrackerTakeout(s, 1051, s.visit.id - 1).state, s);
+  const finish = confirmVaultCrackerTakeout(s, 1060);
+  assert.deepEqual(finish.events.map(e => e.type), ["gameFinished"]);
+  assert.equal(finish.state.status, "finished");
+  assert.equal(finish.state.pendingResult, null);
+  assert.deepEqual(finish.state.result, { winnerIds: ["b"], reason: "clinchedMostCodes", tie: false });
+  assert.equal(finish.state.vaults.b.codeIndex, 4);
+  assert.equal(finish.state.vaults.b.remainingMs, remaining);
+  assert.equal(confirmVaultCrackerTakeout(finish.state, 1061).state, finish.state);
+});
+
+// Explicit valid vault fixtures keep multi-contender proof tests independent
+// of thousands of irrelevant simulated darts and clocks.
+function battleFixture(rows, active = 0) {
+  const roster = rows.map((row, i) => ({ id: String(i), name: "Player "+i }));
+  const base = start("battle", 1000, roster);
+  return { ...base, activePlayerIndex: active, activePlayerId: String(active),
+    vaults: Object.fromEntries(rows.map(([status, codeIndex, elapsedMs], i) => [String(i), {
+      status, codeIndex, elapsedMs, remainingMs: 1000 - elapsedMs,
+    }])) };
+}
+
+test("all incomplete contenders are checked, behind/tied does not clinch, three/eight players", () => {
+  const expired = (count) => ["timed-out", count, 1000];
+  const active = (count) => ["active", count, 100];
+  for (const count of [2,3]) {
+    const s = battleFixture([active(count), expired(3)]);
+    assert.equal(tickVaultCracker(s, 1).state.pendingResult, null);
+  }
+  for (const n of [3,8]) {
+    const rows = [active(4), ...Array.from({ length:n-1 }, () => expired(3))];
+    let s = battleFixture(rows);
+    let next = tickVaultCracker(s, 1).state;
+    assert.deepEqual(next.pendingResult?.winnerIds, ["0"]);
+    rows[n-1] = active(0);
+    s = battleFixture(rows);
+    assert.equal(tickVaultCracker(s, 1).state.pendingResult, null); // another contender can crack
+    rows[n-1] = expired(4);
+    s = battleFixture(rows);
+    assert.equal(tickVaultCracker(s, 1).state.pendingResult, null); // exact tie remains open
+  }
+  // An exhausted participant cannot clinch on code count alone if an active
+  // player has any chance to match or fully crack.
+  const behind = battleFixture([expired(4), active(0), expired(2)], 1);
+  assert.equal(tickVaultCracker(behind, 1).state.pendingResult, null);
+});
+
+test("unique completed fastest winner clinches only when ALL active elapsed times are strictly greater", () => {
+  const cracked = (elapsed) => ["cracked", 5, elapsed];
+  const active = (elapsed, count=3) => ["active", count, elapsed];
+  const expired = ["timed-out", 3, 1000];
+  let s = battleFixture([cracked(200),active(199),active(201),expired],1);
+  s = tickVaultCracker(s, 1).state;
+  assert.equal(s.vaults["1"].elapsedMs, 200);
+  assert.equal(s.pendingResult, null);
+  const decided = tickVaultCracker(s, 2);
+  assert.deepEqual(decided.state.pendingResult, { winnerIds:["0"], reason:"clinchedFastestCrack", tie:false });
+  assert.equal(decided.state.vaults["1"].elapsedMs, 201);
+  assert.equal(decided.state.activePlayerId, "1");
+  assert.equal(decided.state.visit.ended, true);
+  assert.equal(tickVaultCracker(decided.state,500).state,decided.state);
+  assert.equal(confirmVaultCrackerTakeout(decided.state,500).state.result.reason,"clinchedFastestCrack");
+  // A second active contender with equal/less elapsed time blocks clinching.
+  s=battleFixture([cracked(200),active(201),active(200)],1);
+  assert.equal(tickVaultCracker(s,1).state.pendingResult,null);
+  s=battleFixture([cracked(200),active(201),active(199)],1);
+  assert.equal(tickVaultCracker(s,1).state.pendingResult,null);
+  // A tied pair of completed leaders is not a unique early winner.
+  s=battleFixture([cracked(200),cracked(200),active(301)],2);
+  assert.equal(tickVaultCracker(s,1).state.pendingResult,null);
+  s=tickVaultCracker(s,1000).state;
+  assert.deepEqual(s.result,{winnerIds:["0","1"],reason:"fastestCrack",tie:true});
+  // Equality may really lead to an exact final tie at the same timestamp.
+  s=battleFixture([cracked(200),active(200,4)],1);
+  s=submitVaultCrackerDart(s,{score:26},0).state;
+  assert.deepEqual(s.result,{winnerIds:["0","1"],reason:"fastestCrack",tie:true});
+});
+
+test("pending result survives pause/resume, solo/collab unchanged, reset discards proof", () => {
+  let s=battleFixture([["active",4,100],["timed-out",3,1000]]);
+  s=tickVaultCracker(s,1).state;
+  const proof=s.pendingResult;
+  s=pauseVaultCracker(s,200).state;
+  assert.equal(s.status,"paused");
+  assert.deepEqual(s.pendingResult,proof);
+  assert.equal(confirmVaultCrackerTakeout(s,300).state,s);
+  s=resumeVaultCracker(s,400).state;
+  assert.deepEqual(s.pendingResult,proof);
+  assert.equal(resetVaultCracker(s,{codes}).state.pendingResult,null);
+  for(const mode of ["battle","collab"]){
+    let solo=start(mode,1000,[players[0]]);
+    solo=visit(solo,[21,22,24],1,10);
+    solo=throwAt(solo,25,11);
+    assert.equal(solo.pendingResult,null);
+    assert.equal(solo.status,"playing");
+    solo=throwAt(solo,26,12);
+    assert.equal(solo.status,"finished");
+    assert.equal(solo.pendingResult,null);
+  }
+});

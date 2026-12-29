@@ -70,12 +70,20 @@ Spieler, Teams, Punktestand, Trefferwirkung, Siegbedingungen und Darstellung
 verwaltet das jeweilige Spiel. Ein API-Client liefert dafür normalisierte
 Wurf- und Aufnahme-Ende-Ereignisse; er kennt keine Spielregeln.
 
-- Für neue Spiele dieselbe Zustandsnormalisierung und dieselben
-  Regressionstestdaten wiederverwenden. Der erste konkrete Adapter liegt
-  derzeit in [board-adapter.js](../src/features/cannon-clash/live/board-adapter.js).
-  Vor einer zweiten Integration den spielneutralen Anteil gezielt in ein
-  gemeinsam genutztes Modul extrahieren, statt die Erkennungslogik zu kopieren.
-  Der gemeinsame Transport, Snapshot-Cursor und Wurfnormalisierung liegen jetzt in `src/shared/party-games/board-adapter.js`. Cannon Clash verwendet einen kompatiblen Adapter; sein bisheriges Fail-stop-Verhalten bleibt unverändert. Für weitere Spiele ist ein begrenzter Reconnect nach identischem, akzeptiertem Snapshot optional; Abweichungen bleiben pausiert und erzeugen keine abgeleiteten Würfe.
+- Für alle eigenen Spiele denselben [gemeinsamen Adapter](../src/shared/party-games/board-adapter.js)
+  für Transport, Snapshot-Cursor und Wurfnormalisierung verwenden. Cannon Clash
+  verwendet einen kompatiblen Adapter; sein bisheriges Fail-stop-Verhalten
+  bleibt unverändert. Für weitere Spiele ist ein begrenzter Reconnect nach
+  identischem, akzeptiertem Snapshot optional; Abweichungen bleiben pausiert
+  und erzeugen keine abgeleiteten Würfe.
+- Der Dart-Callback liefert `onDart(score, entry)`. Das primäre
+  numerische Argument ist abwärtskompatibel. Das normalisierte zweite
+  Argument enthält `segment`, `score` und den unveränderten Identitätsschlüssel
+  `key`. Für feldabhängige Spielregeln sind z. B. S18, D9 und T6 getrennt
+  zu behandeln, obwohl alle 18 Punkte ergeben. Erkannte Bull- und Miss-Aliase
+  werden eindeutig zu S25, D25 und MISS normalisiert; unbekannte oder
+  widersprüchliche Angaben bleiben ungültig. Das Segment nie aus dem
+  numerischen Score zurückrechnen.
 - Im Userscript nur explizit angegebene private IPv4-Adressen (optional
   Port 3180) akzeptieren. Anonymer GET per GM_xmlhttpRequest, ohne Redirect,
   3 s Transport-Timeout (4 s zusätzlicher Watchdog) und 500 ms Poll-Intervall. Einzelne IP freigeben, niemals alle

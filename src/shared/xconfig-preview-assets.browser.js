@@ -19,6 +19,7 @@ import singleBullHitSoundWebp from "../assets/xconfig-previews/single-bull-hit-s
 import turnScoreCounterWebp from "../assets/xconfig-previews/turn-score-counter.webp";
 import cannonClashWebp from "../assets/xconfig-previews/cannon-clash.webp";
 import vaultCrackerWebp from "../assets/xconfig-previews/vault-cracker.webp";
+import retroCombatWebp from "../assets/xconfig-previews/retro-combat.webp";
 
 export const XCONFIG_PREVIEW_ASSETS = Object.freeze({
   "theme-global-background": themeGlobalTypographyWebp,
@@ -44,6 +45,7 @@ export const XCONFIG_PREVIEW_ASSETS = Object.freeze({
   "turn-score-counter": turnScoreCounterWebp,
   "cannon-clash": cannonClashWebp,
   "vault-cracker": vaultCrackerWebp,
+  "retro-combat": retroCombatWebp,
 });
 
 export function resolveXConfigPreviewAsset(featureKey) {

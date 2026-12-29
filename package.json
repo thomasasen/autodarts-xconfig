@@ -1,6 +1,6 @@
 {
   "name": "autodarts-xconfig",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "description": "Clean successor architecture for autodarts xConfig userscript modules",
   "type": "module",
   "imports": {

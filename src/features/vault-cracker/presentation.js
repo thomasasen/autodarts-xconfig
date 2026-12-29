@@ -1,4 +1,4 @@
-import { getActiveVault } from "../../domain/vault-cracker-rules.js";
+import { getActiveVault, isReachableVaultCrackerTotal } from "../../domain/vault-cracker-rules.js";
 
 // Presentation does not advance domain state or guess an unconfirmed turn.
 export function vaultCrackerPresentation(state, { boardMode = false, boardStatus = null, boardOwner = null } = {}) {
@@ -7,22 +7,26 @@ export function vaultCrackerPresentation(state, { boardMode = false, boardStatus
   const finished = state.status === "finished";
   const winners = state.players.filter((p) => state.result?.winnerIds.includes(p.id));
   const vault = finished && state.mode === "battle" && winners.length ? state.vaults[winners[0].id] : active;
-  const next = finished ? null : Array.from({ length: state.players.length }, (_, i) =>
+  const decided = Boolean(state.pendingResult);
+  const early = ["clinchedMostCodes", "clinchedFastestCrack"].includes(state.result?.reason);
+  const next = finished || decided ? null : Array.from({ length: state.players.length }, (_, i) =>
     state.players[(state.activePlayerIndex + i + 1) % state.players.length]).find((p) =>
     state.mode === "collab" || state.vaults[p.id].status === "active");
   const elapsed = vault.status === "cracked";
-  const exhausted = finished && !elapsed;
-  const clockLabel = getClockLabel(state, elapsed, exhausted);
+  const exhausted = finished && !elapsed && !early;
+  const clockLabel = getClockLabel(state, elapsed, exhausted, early);
   const clockMs = getClockMs(vault, elapsed, exhausted);
   const banner = getBanner({ state, boardMode, boardStatus, boardOwner, finished, player, active, next });
   const name = getDisplayName(state, finished, winners, player);
   const turn = getTurnLabel(state, finished, boardStatus, boardOwner, player);
-  return { vault, clockLabel, clockMs, elapsed, exhausted, banner, name, turn, winners, next };
+  return { vault, clockLabel, clockMs, elapsed, exhausted, early, decided, banner, name, turn, winners, next };
 }
 
-function getClockLabel(state, elapsed, exhausted) {
+function getClockLabel(state, elapsed, exhausted, early) {
   if (elapsed) return "Benötigte Zeit";
   if (exhausted) return "Zeitlimit erreicht";
+  if (early) return "Restzeit bei Spielende";
+  if (state.pendingResult) return "Ergebnis steht fest";
   return state.mode === "collab" ? "Gemeinsame Restzeit" : "Persönliche Restzeit";
 }
 
@@ -43,31 +47,50 @@ function getTurnLabel(state, finished, boardStatus, boardOwner, player) {
   if (boardStatus === "fault") return "FEHLER";
   if (boardOwner === "handoff") return "ÜBERGABE";
   if (state.status === "paused") return "PAUSIERT";
+  if (state.pendingResult) return player?.kind === "bot" ? "ERGEBNIS" : "ABZIEHEN";
   if (state.visit.ended) return "ABZIEHEN";
   return player?.kind === "bot" ? "BOT WIRFT" : "AM ZUG";
 }
 
 function getBanner({ state, boardMode, boardStatus, boardOwner, finished, player, active, next }) {
+  const pendingWinner = state.players.find((p) => state.pendingResult?.winnerIds.includes(p.id));
   // Board status takes precedence over a stale visit label. No next player
   // is announced as active until the controller confirms physical ownership.
-  if (boardMode && boardStatus === "fault") return { kind: "fault", title: "BOARD-FEHLER – NICHT WERFEN", detail: "Partie sicher pausiert" };
-  if (boardMode && boardStatus === "starting") return { kind: "wait", title: "BOARD MUSS LEER SEIN", detail: "Warte auf Bestätigung" };
-  if (boardMode && boardOwner === "handoff") return { kind: "wait", title: "BOARD-FREIGABE WIRD GEPRÜFT", detail: "Noch nicht werfen" };
-  if (state.status === "paused") return { kind: "wait", title: "PAUSIERT – NICHT WERFEN", detail: "Warte auf sichere Freigabe" };
+  if (boardMode && boardStatus === "fault") return { kind: "fault", title: "BOARD-FEHLER – NICHT WERFEN", detail: "Nicht werfen · Verbindung prüfen" };
+  if (boardMode && boardStatus === "starting") return { kind: "wait", title: "BITTE ALLE PFEILE ABZIEHEN", detail: "Warte auf ein leeres Board" };
+  if (boardMode && boardOwner === "handoff") return { kind: "wait", title: state.pendingResult ? "ERGEBNIS STEHT FEST - NICHT WERFEN" : "WARTE AUF LEERES BOARD", detail: state.pendingResult ? `Sieger: ${pendingWinner?.name ?? ""} · Warte auf ein bestätigtes leeres Board` : "Nicht werfen – wir prüfen automatisch" };
+  if (state.status === "paused") return { kind: "wait", title: "PAUSIERT – NICHT WERFEN", detail: "Bitte nicht werfen" };
   if (finished) {
+    if (["clinchedMostCodes", "clinchedFastestCrack"].includes(state.result?.reason)) return null;
     if (boardMode && player?.kind === "human" && state.visit.darts.length) return { kind: "takeout", title: "PFEILE ABZIEHEN", detail: "Partie beendet" };
     return null;
+  }
+  if (state.pendingResult) {
+    const detail = `Sieger: ${pendingWinner?.name ?? ""} · Ergebnis steht fest`;
+    if (player?.kind === "bot" || (boardMode && !state.visit.darts.length)) {
+      return { kind: "wait", title: "ERGEBNIS STEHT FEST - NICHT WERFEN", detail: `${detail} · Warte auf leeres Board` };
+    }
+    return { kind: "takeout", title: "ERGEBNIS STEHT FEST - PFEILE ABZIEHEN", detail };
   }
   return getActiveBanner({ state, boardMode, player, active, next });
 }
 
 function getActiveBanner({ state, boardMode, player, active, next }) {
-  if (boardMode && active.status === "timed-out" && !state.visit.darts.length && player?.kind === "human") return { kind: "wait", title: "ZEIT ABGELAUFEN – NICHT WERFEN", detail: next ? `Warte auf leeres Board · Danach: ${next.name}` : "Warte auf leeres Board" };
+  if (boardMode && active.status === "timed-out" && !state.visit.darts.length && player?.kind === "human") return { kind: "wait", title: "ZEIT ABGELAUFEN – NICHT WERFEN", detail: next ? `Nicht werfen · Danach: ${next.name}` : "Nicht werfen · Warte auf leeres Board" };
   if (state.visit.ended && player?.kind !== "bot") {
-    const detail = next ? `Danach: ${next.name}` : "Warte auf bestätigte Freigabe";
-    return { kind: "takeout", title: "PFEILE ABZIEHEN", detail: state.mode === "battle" && active.status === "cracked" ? `Tresor geöffnet – Runde läuft weiter · ${detail}` : detail };
+    const nextText = next ? `Danach: ${next.name}` : "Warte auf ein leeres Board";
+    const target = state.codes[active.codeIndex];
+    const reset = active.status === "active" && state.visit.total > 0 ? `Teilpunkte verfallen · Nächster Versuch: ${target} · ` : "";
+    const detail = state.mode === "battle" && active.status === "cracked" ? `Tresor geöffnet · ${nextText}` : `${reset}${nextText}`;
+    return { kind: "takeout", title: state.visit.busted ? "ZU VIEL - PFEILE ABZIEHEN" : "PFEILE ABZIEHEN", detail };
   }
-  if (boardMode && player?.kind === "bot") return { kind: "bot", title: "BOT WIRFT – NICHT WERFEN", detail: "Board freihalten" };
-  if (active.status === "cracked") return { kind: "open", title: "TRESOR GEÖFFNET", detail: "Runde läuft weiter" };
+  if (player?.kind === "bot") return { kind: "bot", title: "BOT WIRFT", detail: `${player.name} · Bitte warten – nicht werfen` };
+  if (active.status === "cracked") return { kind: "open", title: "TRESOR GEÖFFNET", detail: "Partie läuft weiter" };
+  if (state.status === "playing") {
+    const darts = 3 - state.visit.darts.length;
+    const remaining = state.codes[active.codeIndex] - state.visit.total;
+    const reachable = isReachableVaultCrackerTotal(remaining, darts);
+    return { kind: "throw", title: reachable ? `${player?.name ?? "Spieler"} · JETZT WERFEN` : "NEUER VERSUCH MÖGLICH", detail: reachable ? `${darts} Dart${darts === 1 ? "" : "s"} übrig · genau ${remaining} Punkt${remaining===1?"":"e"}` : "Rest nicht mehr erreichbar · Pfeile abziehen für neuen Versuch" };
+  }
   return null;
 }

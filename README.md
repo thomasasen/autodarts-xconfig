@@ -9,7 +9,7 @@
 # xConfig für Autodarts
 
 > **Inoffizielle Erweiterung für Autodarts.** Visuelle Erweiterungen für bessere Lesbarkeit, klarere Hinweise, Themes und optionale Effekte.  
-> Die Spiellogik bleibt unverändert.
+> Die native Autodarts-Spiellogik bleibt unverändert; eigene lokale Partyspiele sind separat.
 
 ## Version 3.0: Migration auf die neue Autodarts-Oberfläche abgeschlossen
 
@@ -20,6 +20,14 @@ Noch konnten nicht alle Funktionen in jeder Spielsituation ausführlich getestet
 Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
+
+## Retro Combat: Gameplay-Demo (51 Sekunden)
+
+[![Retro Combat – Gameplay-Demo abspielen](docs/party-games/media/retro-combat-demo-v3.12.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+
+[Gameplay-Demo mit Ton ansehen oder herunterladen (MP4, Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+
+Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
 
 ## Vault Cracker: Demo-Video (32 Sekunden)
 
@@ -77,7 +85,7 @@ Alles wird direkt im Spiel über **xConfig** eingestellt. Du findest den Eintrag
 
 ## Im Überblick
 
-- Insgesamt `21` Module: `17` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `22` Module: `18` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -251,6 +259,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | [Wurfanzeige](#animation-autodarts-animate-turn-score-counter) | Funktion | `alle Modi` | Gestaltet Dart-Symbole, Trefferfeedback und die animierte Wurfsumme in einer gemeinsamen Kachel. |
 | [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus. |
 | [Vault Cracker (Lokal)](#vault-cracker-lokal) | Funktion | `alle Modi` | Vault Cracker mit lokalen Spielern, Bots, Battle und Collab. |
+| [Retro Combat (Lokal)](#retro-combat-lokal) | Funktion | `alle Modi` | Retro Combat: Arcade-Dart-Duell mit Menschen und Bots. |
 
 ## Empfohlene Standards
 
@@ -529,7 +538,30 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 - Wann sinnvoll? Wenn du auf dem Dartboard oder in der Simulation gemeinsam oder im Wettkampf Zielcodes knacken möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#vault-cracker-lokal)
+
+<a id="retro-combat-lokal"></a>
+
+### Retro Combat (Lokal)
+
+- Gilt für: `alle Modi`
+- Was macht es sichtbar? Zwei Teilnehmer treten mit wechselnden Angriffs- und Erholungszielen gegeneinander an, bis die vereinbarte Rundenzahl gewonnen ist. Echtes lokales Board oder separate Simulation.
+- Wann sinnvoll? Wenn du ein lokales, abwechslungsreiches Dart-Duell gegen Freunde oder Bots spielen möchtest.
+
+[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#retro-combat-lokal)
 <!-- xconfig-generated:end -->
+
+## Retro Combat: Dart-Duell im Arcade-Stil
+
+Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Wähle zwei Spieler (Mensch oder Bot Stufe 1–11), acht original gestaltete Kämpfer, Easy/Medium/Hard und eine Einzelrunde oder Best-of-3/5/7/9.
+
+![Retro Combat – lokale Kampfarena](docs/screenshots/retro-combat.png)
+
+- Angriffs- und Heilungszahlen wechseln je Aufnahme. Ein Treffer löst die Aktion aus, echte Trefferketten und Ringe bestimmen nach Schwierigkeit die Stärke. Heilung bleibt auf 100 HP begrenzt.
+- Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler letzter Dart als Finisher und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
+- Echt-Board-Modus mit privater LAN-IPv4 des Board Managers (nur diese IP in Tampermonkey für XHR freigeben, falls erforderlich); bei einem Mensch-Bot-Duell erst nach bestätigtem leeren Board werfen. Getrennte Simulation ohne Board; keine native Cloud-Partie.
+- Originale, offline eingebettete Musik für fünf Arenen, inklusive Forge Circuit in Foundry. Originale kurze Effekte und Ansager; Musik und Ton separat einstellbar. Browser-Spielablauf, isolierte Board-Snapshots und Bot-Übergabe wurden geprüft. Ein vollständiger physischer Retro-Combat-Board-Test steht aus.
+
+[Spielanleitung und lokal festgelegte Regeln](docs/party-games/games/retro-combat.md) · [Medienherkunft, Lizenz und vollständige Quellen](docs/party-games/games/retro-combat-assets.md) · [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md).
 
 ## Vault Cracker: Fünf Codes, fünf Minuten
 
@@ -537,15 +569,15 @@ Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben d
 
 ![Vault Cracker – lokaler Tresor](docs/screenshots/vault-cracker.png)
 
-- **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung.
-- 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat.
+- **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung. In Battle wird bei mathematisch eindeutig feststehendem Sieger das Ergebnis eingefroren und nach bestätigter Dartentnahme sicher beendet; Gleichstände und noch mögliche Gegenchancen bleiben offen.
+- 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat. Ab 3.12.0 bleibt der große Startbutton auch bei vielen Spielern sichtbar, die Spielansicht nutzt die verfügbare Bildschirmfläche.
 - Fünf sichtbare Schlösser, großer Restcode, Timer und beständige Abzieh-Aufforderung. Eigene kurze Effekte und originaler „Code Red“-Soundtrack mit unabhängig einstellbarer Lautstärke.
 - Für das echte Board wird eine private LAN-IPv4-Adresse eingegeben; falls nötig in Tampermonkey ausschließlich diese Adresse für XHR freigeben. Native Lobby oder Match vor Spielbeginn verlassen.
 - Ein realer Mensch-Bot-Durchlauf mit tatsächlichen Würfen, Takeout und bestätigter Bot-Übergabe ist geprüft. Die vollständigen Partien und Fehlerpfade wurden synthetisch im Testbrowser geprüft; eine vollständige physische Partie bleibt Praxisprüfung.
 
 [Spielanleitung und lokale Board-Anbindung](docs/party-games/games/vault-cracker.md) · [Code Red: Medienlizenz und vollständige Quelle](docs/party-games/music/code-red/README.md).
 
-**Lizenz:** Der Programmcode bleibt [MIT](LICENSE). Der separate Code-Red-Soundtrack (Ogg und eingebettete Audiodaten) wird unter GPL-2.0-only mit [vollständigem entsprechenden Quellarchiv](docs/party-games/music/code-red/Code-Red-Complete-Source.zip) angeboten. Das SoundFont-Instrument ist nicht im Userscript enthalten.
+**Lizenz:** Der Programmcode bleibt [MIT](LICENSE). Die getrennten Musikdaten (Ogg und eingebettete Audiodaten) von Code Red und Retro Combat werden unter GPL-2.0-only mit vollständigen entsprechenden Quellen angeboten: [Code Red](docs/party-games/music/code-red/Code-Red-Complete-Source.zip), [Retro Combat – Arenen](docs/party-games/games/retro-combat-arena-music-source.zip), [Forge Circuit](docs/party-games/games/retro-combat-forge-circuit-source.zip). Das SoundFont-Instrument ist nur in den Quellarchiven, nicht im Userscript enthalten.
 
 ## Cannon Clash: Spielerauswahl und Animationen
 
@@ -622,6 +654,7 @@ Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und
 - [Feature-Übersicht](docs/FEATURES.md)
 - [Cannon Clash: lokale Spieler, Bots und Board-Modus](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration)
 - [Vault Cracker: Spielanleitung und Board-Modus](docs/party-games/games/vault-cracker.md)
+- [Retro Combat: Spielanleitung und Board-Modus](docs/party-games/games/retro-combat.md)
 - [Party-Spiele und gemeinsame Schnittstellen](docs/party-games/README.md)
 
 ### Für Entwicklung und Maintenance

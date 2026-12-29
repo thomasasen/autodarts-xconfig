@@ -177,7 +177,7 @@ export function createVaultCrackerAudio(windowRef) {
         case "turnChanged": choose("turn", 0); break;
         case "vaultCracked": choose("vault", 4); break;
         case "vaultTimedOut": choose("timeout", 4); break;
-        case "gameFinished": choose(["cracked", "fastestCrack"].includes(event.result?.reason) ? "victory" : "timeout", 5); break;
+        case "gameFinished": choose(["cracked", "fastestCrack", "clinchedMostCodes", "clinchedFastestCrack"].includes(event.result?.reason) ? "victory" : "timeout", 5); break;
         case "gamePaused": case "gameQuit": case "cancel": cancelCue(); break;
         default: break;
       }

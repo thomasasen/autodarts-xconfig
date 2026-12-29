@@ -25,6 +25,7 @@ export const XCONFIG_PREVIEW_SOURCE_FILES = Object.freeze({
   "turn-score-counter": "animation-turn-points-count.png",
   "cannon-clash": "cannon-clash.png",
   "vault-cracker": "vault-cracker.png",
+  "retro-combat": "retro-combat.png",
 });
 
 export const XCONFIG_PREVIEW_SOURCE_START_SECONDS = Object.freeze({});

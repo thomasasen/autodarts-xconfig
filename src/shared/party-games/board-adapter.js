@@ -59,7 +59,10 @@ function dart(raw) {
   const coords = flat ? { x: raw.coordsX, y: raw.coordsY } : raw.coords;
   if (coords != null && (!Number.isFinite(coords.x) || !Number.isFinite(coords.y))) return null;
   const position = raw.failed === true ? null : coords;
-  return { score, key: JSON.stringify([segment, position?.x ?? null, position?.y ?? null]) };
+  // Preserve the exact recognized ring for games whose rules depend on
+  // segment identity, not merely score. Keep the existing key unchanged.
+  const canonicalSegment = score === 0 ? "MISS" : score === 50 ? "D25" : score === 25 ? "S25" : segment;
+  return { score, segment: canonicalSegment, key: JSON.stringify([segment, position?.x ?? null, position?.y ?? null]) };
 }
 
 export function normalizeBoardState(raw) {
@@ -146,7 +149,7 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
       for (const entry of darts.slice(accepted.length)) {
         accepted.push(entry);
         // Returning false signals a finished game; do not score remaining darts.
-        if (onDart(entry.score) === false) { failed = true; break; }
+        if (onDart(entry.score, entry) === false) { failed = true; break; }
       }
       if (!failed) lastSnapshot = snapshot;
     },

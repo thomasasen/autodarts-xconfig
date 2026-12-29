@@ -133,9 +133,9 @@ test("README and FEATURES no longer reference the deprecated AD xConfig overview
 });
 
 test("xConfig presentation counts reflect grouped cards while registry descriptors remain stable", () => {
-  assert.equal(xconfigDescriptors.length, 26);
-  assert.equal(overviewCounts.totalModules, 21);
-  assert.equal(overviewCounts.animationModules, 17);
+  assert.equal(xconfigDescriptors.length, 27);
+  assert.equal(overviewCounts.totalModules, 22);
+  assert.equal(overviewCounts.animationModules, 18);
   assert.equal(overviewCounts.themeModules, 4);
 });
 

@@ -12,6 +12,27 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.12.0] - 2026-12-29
+
+### Added
+
+- Nutzerwirkung: **Retro Combat (Lokal)** bringt ein eigenständiges Dart-Kampfspiel für zwei Menschen oder Bots, acht eigene Figuren, fünf Arenen, Einzelrunden oder Best-of-3/5/7/9, drei Schwierigkeitsstufen und elf Bot-Stufen. Treffer auf Angriffs- und Heilungsziele lösen unterschiedliche Bewegungen, Kombos und Elementeffekte aus; ein K.O. leitet den individuellen Finisher und Runden- oder Matchsieg ein.
+  Technik: Opt-in-Registrierung mit eigener Arcade-Versus-Kachel (echte Spielsprites), vom Board getrenntem deterministischen Reducer, exakt normalisierten Segmenten, legalen Zielzahlen, Bot-Sampler und rein visueller Animationswarteschlange. Lebensanzeige folgt dem sichtbaren Einschlag, bestätigte Regeln und Board-Eigentümerschaft ändern sich unmittelbar. Korrektur, Pause, Abbruch, reduzierte Bewegung und Native-Route-Isolation sind berücksichtigt.
+- Nutzerwirkung: Retro Combat kann am lokalen Board oder in einer getrennten Simulation gespielt werden; die offizielle Autodarts-Kachel bleibt unberührt. Eigene Musik und Effekte, getrennte Lautstärke und Ansager begleiten den Kampf.
+  Technik: Wiederverwendbarer schreibgeschützter lokaler Board-Transport, exakte Ringidentität statt Rückrechnung aus Punkten, bestätigtes Abziehen und Bot-Übergabe, eingebettete Originalgrafik und fünf Original-Ogg-Schleifen (Foundry: Forge Circuit). Separat lizenzierte Musikdaten und vollständige entsprechende Quellen werden getrennt vom MIT-Programmcode angeboten; reale Retro-Board-Partie noch nicht abgenommen, synthetische Board- und tatsächliche Browser-Spieltests bestanden.
+
+### Changed
+
+- Nutzerwirkung: Vault Cracker zeigt ein übersichtlicheres Vollbild, verständliche Modus-/Schwierigkeitswahl, ein gemeinsames Mensch-/Bot-Auswahlfeld je Spieler, immer sichtbaren Start am echten Board sowie klare Restpunkte, Darts und Abziehhinweise. Die Simulation bleibt separat; keine weiteren simulierten Würfe nach Überwerfen.
+  Technik: Responsive, viewport-getestete Lobby und Spielansicht, native Oberfläche beim lokalen Spiel isoliert und wiederhergestellt, zustandsbasierte dauerhaft sichtbare Handlungsanweisung, unveränderte physische Wurfzuordnung und getrennte außer Wertung erfasste Board-Darts.
+- Nutzerwirkung: Bei Battle wird das Ergebnis eingefroren, sobald der Sieger mathematisch nicht mehr eingeholt werden kann. Die Partie endet erst mit sicher bestätigter Dartentnahme; bei Gleichstand oder verbleibender Gegenchance läuft sie weiter.
+  Technik: Strikte Entscheidbarkeitsprüfung aller aktiven Tresore und persönlichen Zeiten, eingefrorener Ergebniszustand bis zur verifizierten Board-Leere bzw. bestätigtem Abziehen, ohne verspätete Darts einem falschen Spieler zuzuordnen. Gemeinsam- und Solo-Regeln bleiben unverändert.
+
+### Documentation
+
+- Nutzerwirkung: README, Partyspiel-Anleitungen und Gameplay-Demo erklären das lokale Retro Combat, die Vault-Änderungen und die Board-Einrichtung.
+  Technik: Spielneutraler Board-API-Vertrag mit exakt normalisierten Segmenten; dokumentierte lokal gewählte Regeln, Testgrenzen und bytegenaue vollständige Medienquellen; keine privaten Netzwerkadressen oder personenbezogenen Testdaten im Release.
+
 ## [3.11.0] - 2026-12-28
 
 ### Added
@@ -2611,6 +2632,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.12.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.11.0...v3.12.0
 [3.11.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.4...v3.11.0
 [3.10.4]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.3...v3.10.4
 [3.10.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.2...v3.10.3

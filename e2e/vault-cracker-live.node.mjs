@@ -77,7 +77,7 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await shell.getByRole("button", { name: "Ton an" }).getAttribute("aria-pressed"), "false");
     await shell.getByRole("button", { name: "Musik aus" }).click();
     assert.equal(await requestCount(), 0);
-    await field("board-ip").fill("192.168.1.50"); // illustrative, injected transport only
+    await field("board-ip").evaluate(el=>el.closest("details").open=true);await field("board-ip").fill("192.168.1.50"); // illustrative, injected transport only
     await field("board-start").click();
     await waitStatus("starting");
     assert.equal(await field("sim-controls").isVisible(), false);
@@ -109,7 +109,7 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await requestCount(), handled, "failed startup cannot keep polling");
     await shell.getByRole("button", { name: "Schließen" }).click();
     await localTile.click();
-    await field("board-ip").fill("192.168.1.50");
+    await field("board-ip").evaluate(el=>el.closest("details").open=true);await field("board-ip").fill("192.168.1.50");
     await field("board-start").click();
     await waitStatus("starting");
     await snapshot(legacy([legacyDart("S1", 1)])); // pre-existing dart: not counted
@@ -120,7 +120,7 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     // long buffer on the explicitly restarted, connected local game.
     await page.waitForFunction(count => window.musicStarts > count, failedMusicStarts);
     assert.equal(await textOf("target"), "21");
-    assert.equal(await textOf("player"), "Alice");
+    assert.equal(await textOf("player"), "Spieler 1");
 
     const a = legacyDart("S20", 1);
     await snapshot(legacy([a])); await waitText("need", "1");
@@ -143,7 +143,7 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await textOf("opened"), "1 / 5");
     assert.equal(await shell.locator(".vc-impact-tag.is-unlock").count(), 1); assert.equal(await shell.locator("[data-vc-clamp].is-retracted").count(), 1);
     await snapshot(legacy([a, b, c], "Throw detected", "Takeout")); await waitText("need", "2");
-    assert.equal(await textOf("player"), "Alice");
+    assert.equal(await textOf("player"), "Spieler 1");
     await waitText("turn-banner-title", "PFEILE ABZIEHEN");
     await page.waitForTimeout(800);
     for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 600]]) {
@@ -171,12 +171,12 @@ test("production local tile: board failure/music gate, exact scoring, responsive
       assert.equal(await textOf("turn-banner-title"), "PFEILE ABZIEHEN", diagnostic);
     }
     await snapshot(legacy([a, b, c], "Takeout started", "Takeout in progress"));
-    assert.equal(await textOf("player"), "Alice");
-    await snapshot(legacy([], "Takeout finished")); await waitText("player", "Ben");
+    assert.equal(await textOf("player"), "Spieler 1");
+    await snapshot(legacy([], "Takeout finished")); await waitText("player", "Spieler 2");
     await snapshot(legacy([], "Takeout finished"));
-    assert.equal(await textOf("player"), "Ben");
+    assert.equal(await textOf("player"), "Spieler 2");
     const x = modernDart("T20", 20, 3, 1), y = modernDart("S1", 1, 1, 2), z = modernDart("S2", 2, 1, 3);
-    await snapshot(modern([x])); await waitText("need", "BUST");
+    await snapshot(modern([x])); await waitText("need", "ZU VIEL");
     assert.equal(await field("bust-display").isVisible(), true);
     assert.equal(await shell.locator(".vc-impact-tag.is-bust").count(), 1);
     await snapshot(modern([x, y]));
@@ -184,9 +184,9 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     await snapshot(modern([x, y, z], "throwDetected", "takeout"));
     assert.equal(await field("darts").locator(".vc-dart.is-scored").count(), 1);
     assert.equal(await field("darts").locator(".vc-dart.is-ignored").count(), 2);
-    assert.equal(await textOf("player"), "Ben");
+    assert.equal(await textOf("player"), "Spieler 2");
     await snapshot(modern([x, y, z], "takeoutStarted", "takeoutInProgress"));
-    await snapshot(modern([], "takeoutFinished")); await waitText("player", "Alice");
+    await snapshot(modern([], "takeoutFinished")); await waitText("player", "Spieler 1");
     await snapshot(modern([modernDart("MISS", 0, 0, 4)]));
     assert.equal(await shell.locator(".vc-impact-tag.is-miss").count(), 1); assert.equal(await textOf("need"), "22");
     await page.waitForFunction(index => window.mockRequests.length > index, handled);
@@ -208,7 +208,7 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await requestCount(), beforeClose, "native match route must stop board repolling");
     // Even a manually retained local tile may not start a parallel game on a match route.
     await localTile.click();
-    await field("board-ip").fill("192.168.1.50");
+    await field("board-ip").evaluate(el=>el.closest("details").open=true);await field("board-ip").fill("192.168.1.50");
     await field("board-start").click();
     assert.match(await textOf("board-notice"), /native Lobby oder das native Match verlassen/);
     assert.equal(await field("lobby").isVisible(), true);

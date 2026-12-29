@@ -9,10 +9,10 @@ const dart=(state,score,now)=>submitVaultCrackerDart(state,{score,playerId:state
 
 test("takeout is persistent for ignored physical leftovers and reliably shows the next active player",()=>{
   let state=dart(begin(),60,10); const first=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"});
-  assert.deepEqual(first.banner,{kind:"takeout",title:"PFEILE ABZIEHEN",detail:"Danach: Ben"});
+  assert.equal(first.banner.kind,"takeout");assert.match(first.banner.title,/ZU VIEL.*PFEILE ABZIEHEN/);assert.match(first.banner.detail,/Nächster Versuch: 21.*Danach: Ben/);
   state=dart(state,0,20);assert.deepEqual(vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"}).banner,first.banner);
   assert.equal(first.name,"Alice");assert.equal(first.turn,"ABZIEHEN");
-  const waiting=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"paused",boardOwner:"handoff"});assert.equal(waiting.banner.title,"BOARD-FREIGABE WIRD GEPRÜFT");assert.equal(waiting.turn,"ÜBERGABE");
+  const waiting=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"paused",boardOwner:"handoff"});assert.equal(waiting.banner.title,"WARTE AUF LEERES BOARD");assert.equal(waiting.turn,"ÜBERGABE");
 });
 test("battle winner focus and elapsed time stay aligned, even after the last active player times out",()=>{
   let state=begin("battle",1000);
@@ -21,7 +21,7 @@ test("battle winner focus and elapsed time stay aligned, even after the last act
   state=confirmVaultCrackerTakeout(state,40).state;state=dart(state,0,50);state=confirmVaultCrackerTakeout(state,60).state;
   state=dart(state,20,70);state=dart(state,3,80);state=dart(state,24,90);state=confirmVaultCrackerTakeout(state,100).state;
   state=dart(state,0,110);state=confirmVaultCrackerTakeout(state,120).state;state=dart(state,25,130);
-  assert.equal(state.vaults.a.status,"cracked");const open=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"});assert.equal(open.clockLabel,"Benötigte Zeit");assert.match(open.banner.detail,/Runde läuft weiter/);
+  assert.equal(state.vaults.a.status,"cracked");const open=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"});assert.equal(open.clockLabel,"Benötigte Zeit");assert.match(open.banner.detail,/Tresor geöffnet/);
   state=confirmVaultCrackerTakeout(state,140).state;state=tickVaultCracker(state,1140).state;assert.equal(state.status,"finished");
   const result=vaultCrackerPresentation(state);assert.equal(result.name,"Alice");assert.equal(result.vault,state.vaults.a);assert.equal(result.clockMs,state.vaults.a.elapsedMs);assert.equal(result.clockLabel,"Benötigte Zeit");assert.equal(result.turn,"ERGEBNIS");
 });
@@ -34,4 +34,61 @@ test("expired empty human visit waits for fresh board proof; a late dart changes
   const expired=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"});
   assert.equal(expired.name,"Alice");assert.equal(expired.banner.title,"ZEIT ABGELAUFEN – NICHT WERFEN");assert.match(expired.banner.detail,/Danach: Ben/);
   state=dart(state,20,11);const late=vaultCrackerPresentation(state,{boardMode:true,boardStatus:"playing",boardOwner:"human"});assert.equal(late.banner.title,"PFEILE ABZIEHEN");assert.equal(state.visit.darts[0].scored,false);
+});
+// Explicit remaining points, darts left, reset and safety without changing rules.
+test("clear human instructions follow legal score, missed dart and confirmed handoff",()=>{
+ let state=begin("collab"); let view=vaultCrackerPresentation(state);
+ assert.match(view.banner.title,/Alice.*JETZT WERFEN/);assert.match(view.banner.detail,/3 Darts.*21 Punkt/);
+ state=dart(state,20,10);view=vaultCrackerPresentation(state);assert.match(view.banner.detail,/2 Darts.*1 Punkt/);
+ state=dart(state,0,20);view=vaultCrackerPresentation(state);assert.match(view.banner.detail,/1 Dart.*1 Punkt/);
+ state=dart(state,0,30);view=vaultCrackerPresentation(state);assert.equal(view.banner.title,"PFEILE ABZIEHEN");assert.match(view.banner.detail,/Nächster Versuch: 21.*Danach: Ben/);
+ state=confirmVaultCrackerTakeout(state,40).state;view=vaultCrackerPresentation(state);assert.match(view.banner.title,/Ben.*JETZT WERFEN/);assert.match(view.banner.detail,/3 Darts.*21 Punkt/);
+});
+
+test("mathematically decided Battle preserves physical owner, persistent takeout and true unfinished code count", () => {
+  let s=begin("battle");
+  s={...s,vaults:{a:{status:"active",codeIndex:4,elapsedMs:100,remainingMs:900},
+    b:{status:"timed-out",codeIndex:3,elapsedMs:1000,remainingMs:0}}};
+  s=tickVaultCracker(s,1).state;
+  let v=vaultCrackerPresentation(s,{boardMode:true,boardStatus:"playing",boardOwner:"human"});
+  assert.equal(v.decided,true);
+  assert.equal(v.name,"Alice");
+  assert.match(v.banner.title,/ERGEBNIS STEHT FEST.*NICHT WERFEN/);
+  assert.match(v.banner.detail,/Sieger: Alice/);
+  assert.equal(v.next,null);
+  s=dart(s,25,2); // physical leftover, not awarded fifth code
+  v=vaultCrackerPresentation(s,{boardMode:true,boardStatus:"playing",boardOwner:"human"});
+  assert.equal(v.banner.kind,"takeout");
+  assert.match(v.banner.title,/ERGEBNIS STEHT FEST.*PFEILE ABZIEHEN/);
+  assert.equal(v.vault.codeIndex,4);
+  assert.equal(v.clockLabel,"Ergebnis steht fest");
+  s=confirmVaultCrackerTakeout(s,3).state;
+  v=vaultCrackerPresentation(s);
+  assert.equal(v.early,true);
+  assert.equal(v.elapsed,false);
+  assert.equal(v.exhausted,false);
+  assert.equal(v.vault.codeIndex,4);
+  assert.equal(v.clockMs,899);
+  assert.equal(v.clockLabel,"Restzeit bei Spielende");
+  assert.equal(v.name,"Alice");
+  assert.equal(vaultCrackerPresentation(s,{boardMode:true,boardStatus:"finished"}).banner,null);
+});
+
+test("completed fastest winner presentation keeps real time and does not announce a next physical player",()=>{
+ let s=begin("battle");
+ s={...s,vaults:{a:{status:"active",codeIndex:2,elapsedMs:150,remainingMs:850},
+   b:{status:"cracked",codeIndex:5,elapsedMs:100,remainingMs:900}}};
+ s=tickVaultCracker(s,1).state;
+ const pending=vaultCrackerPresentation(s,{boardMode:true,boardStatus:"playing",boardOwner:"human"});
+ assert.equal(pending.name,"Alice");
+ assert.match(pending.banner.detail,/Sieger: Ben/);
+ assert.equal(pending.next,null);
+ const handoff=vaultCrackerPresentation(s,{boardMode:true,boardStatus:"playing",boardOwner:"handoff"});
+ assert.match(handoff.banner.title,/ERGEBNIS STEHT FEST.*NICHT WERFEN/);
+ s=confirmVaultCrackerTakeout(s,2).state;
+ const result=vaultCrackerPresentation(s);
+ assert.equal(result.name,"Ben");
+ assert.equal(result.clockLabel,"Benötigte Zeit");
+ assert.equal(result.clockMs,100);
+ assert.equal(result.vault.codeIndex,5);
 });

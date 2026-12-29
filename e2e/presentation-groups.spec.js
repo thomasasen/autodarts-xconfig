@@ -63,11 +63,11 @@ for (const width of [1280, 390]) {
       document.getElementById("ad-xconfig-panel-host").style.display = "block";
       api.render();
     });
-    await expect(page.locator(".ad-xconfig-card")).toHaveCount(21);
+    await expect(page.locator(".ad-xconfig-card")).toHaveCount(22);
     await expect(page.locator("[data-adxconfig-section='all-modes'] .ad-xconfig-card")).toHaveCount(8);
     await expect(page.locator("[data-adxconfig-section='x01'] .ad-xconfig-card")).toHaveCount(5);
     await expect(page.locator("[data-adxconfig-section='cricket-tactics'] .ad-xconfig-card")).toHaveCount(2);
-    await expect(page.locator("[data-adxconfig-section='party-games'] .ad-xconfig-card")).toHaveCount(2);
+    await expect(page.locator("[data-adxconfig-section='party-games'] .ad-xconfig-card")).toHaveCount(3);
     await page.screenshot({ path: testInfo.outputPath(`groups-${width}.png`), fullPage: true });
     const groups = await page.evaluate(() => window.groupQA.PRESENTATION_GROUPS);
     for (const group of groups) {

@@ -21,6 +21,10 @@ Ab xConfig 3.10.0 stehen eine lokale Auswahl für 2–8 Teilnehmer, 11 Bot-Stufe
 
 Ab xConfig 3.11.0 bietet die separate lokale Kachel 1–8 Menschen und Bots, Battle/Collab, drei Schwierigkeitsstufen sowie elf Bot-Stufen. Echtes Board ist der Standard, Simulation bleibt separat; keine native Cloud-Partie wird gestartet. Ein echter gemischter Aufnahme-/Übergabedurchlauf (Mensch, bestätigtes Abziehen, Bot, bestätigtes leeres Board) ist verifiziert, vollständige physische Partien bleiben Praxisprüfung. [Spielanleitung](games/vault-cracker.md). Der separate Code-Red-Soundtrack ist unter GPL-2.0-only mit [vollständiger entsprechender Quelle](music/code-red/README.md) veröffentlicht; der Programmcode bleibt MIT.
 
+## Eigener lokaler Retro-Combat-Modus
+
+Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, fünf Arenen, Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
+
 ## Inhalt
 
 | Spiel | Typ | Spieler | Version | Doku |

@@ -24,7 +24,10 @@ export function buildVaultCrackerTile(documentRef, onOpen) {
   svg.setAttribute("viewBox", "0 0 1600 900");
   svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = VAULT_TILE_ART;
+  // Inline SVG ids are document-global. Isolate the menu gradients and clips
+  // so hiding the host menu cannot break the actual game's vault artwork.
+  svg.innerHTML = VAULT_TILE_ART.replace(/\bid="([^"]+)"/g, 'id="xc-vc-menu-$1"')
+    .replace(/url\(#([^)]*)\)/g, "url(#xc-vc-menu-$1)");
   button.appendChild(svg);
   button.addEventListener("click", (event) => {
     event.preventDefault?.();

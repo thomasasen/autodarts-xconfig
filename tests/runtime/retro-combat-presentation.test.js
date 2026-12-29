@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRetroCombatState, reduceRetroCombat } from "../../src/domain/retro-combat-rules.js";
+import { retroDartFeedback, retroVictoryFeedback } from "../../src/features/retro-combat/feedback.js";
+import { retroCombatPresentation } from "../../src/features/retro-combat/index.js";
+
+const players = [
+  { id: "a", name: "Alice", fighter: "inferno", kind: "human" },
+  { id: "b", name: "Ben", fighter: "tempest", kind: "human" },
+];
+let serial = 0;
+function event(state, type, extra = {}) {
+  const p = state.players[state.activePlayerIndex];
+  return { type, id: String(++serial), generation: state.generation, visitId: state.visit?.id,
+    playerId: p.id, source: p.kind, dartIndex: state.visit?.darts.length, ...extra };
+}
+function go(state, type, extra) { return reduceRetroCombat(state, event(state, type, extra)).state; }
+function ready(roster = players) {
+  return go(createRetroCombatState({ players: roster, seed: 12 }), "begin", { empty: true });
+}
+
+test("physical mode has no simulated inputs, even when confirmed playing", () => {
+  const s = ready();
+  let view = retroCombatPresentation(s, { boardMode: true, boardStatus: "playing", boardOwner: "human" });
+  assert.equal(view.canDart, false);
+  assert.equal(view.canTakeout, false);
+  assert.equal(view.player.name, "Alice");
+  assert.deepEqual(view.targets, s.visit.targets);
+  assert.equal(view.atFull, true);
+  view = retroCombatPresentation(s, { boardMode: true, boardStatus: "paused", boardOwner: "human", boardNotice: "Verbindung fehlt." });
+  assert.equal(view.prompt, "BOARD PAUSIERT");
+  assert.equal(view.detail, "Verbindung fehlt.");
+  view = retroCombatPresentation(s, { boardMode: true, boardStatus: "playing", boardOwner: "handoff" });
+  assert.equal(view.prompt, "WARTE AUF LEERES BOARD");
+  assert.equal(view.canDart, false);
+});
+
+test("view exposes exact segments, actual HP, and persistent human takeout", () => {
+  let s = ready();
+  assert.equal(retroCombatPresentation(s).canTakeout, false);
+  s = go(s, "dart", { segment: "D" + s.visit.targets.attack[0] });
+  const first = retroCombatPresentation(s);
+  assert.equal(first.darts[0].segment, s.visit.darts[0].segment);
+  assert.equal(first.health[1], 88);
+  assert.equal(first.canTakeout, true);
+  s = go(s, "dart", { segment: "MISS" });
+  s = go(s, "dart", { segment: "MISS" });
+  const live = retroCombatPresentation(s, { boardMode: true, boardStatus: "playing", boardOwner: "human" });
+  assert.equal(live.prompt, "DARTS ENTNEHMEN");
+  assert.equal(live.canTakeout, false);
+  assert.equal(retroCombatPresentation(s).canTakeout, true);
+});
+
+test("optional finisher instruction and terminal result cannot masquerade as another scoring turn", () => {
+  let s = ready();
+  s = { ...s, health: [100, 7] };
+  s = go(s, "dart", { segment: "S" + s.visit.targets.attack[0] });
+  let view = retroCombatPresentation(s);
+  assert.equal(view.prompt, "FINISH HER");
+  assert.deepEqual(view.health, [100, 0]);
+  assert.equal(view.canDart, true);
+  s = go(s, "dart", { segment: "T20" });
+  view = retroCombatPresentation(s);
+  assert.equal(view.darts.at(-1).kind, "finisher");
+  assert.equal(view.prompt, "DARTS ENTNEHMEN");
+  assert.equal(view.canDart, false);
+  assert.equal(view.ended, false);
+  s = go(s, "takeout", { empty: true });
+  view = retroCombatPresentation(s);
+  assert.equal(view.prompt, "MATCHSIEGER");
+  assert.equal(view.detail, "Alice");
+  assert.equal(view.ended, true);
+  assert.equal(view.canDart, false);
+});
+
+test("bot turn and bot takeout never expose simulated human entry", () => {
+  let s = ready([{ ...players[0], kind: "bot", botLevel: 4 }, players[1]]);
+  assert.equal(retroCombatPresentation(s).canDart, false);
+  for (let i = 0; i < 3; i++) s = go(s, "dart", { segment: "MISS" });
+  const view = retroCombatPresentation(s);
+  assert.equal(view.prompt, "BOT-AUFNAHME BEENDET");
+  assert.equal(view.canTakeout, false);
+});
+
+test("accepted dart causes, not ring or move guesses, distinguish combo, recovery and bull",()=>{
+ const base={segment:"S9",ring:"S",kind:"attack",damage:7,healing:0,actionCause:"ring",streakCount:1};
+ const double=retroDartFeedback({...base,segment:"D9",ring:"D",damage:12},"DISTANZANGRIFF");assert.equal(double.title,"DISTANZANGRIFF");assert.match(double.before,/D9.*Double/);assert.doesNotMatch(double.before,/12 HP/);assert.match(double.after,/12 HP Gegner/);
+ const combo=retroDartFeedback({...base,damage:12,actionCause:"combo",streakCount:2},"DISTANZANGRIFF");assert.equal(combo.title,"2ER-KOMBO");assert.match(combo.after,/12 HP Gegner/);
+ const triple=retroDartFeedback({...base,ring:"T",segment:"T9",streakCount:3,damage:20},"PHÖNIX");assert.equal(triple.title,"PHÖNIX");assert.match(triple.before,/Triple/);
+ assert.equal(retroDartFeedback({...base,kind:"recovery",segment:"T11",ring:"T",damage:0,healing:11}).title,"HEILUNG");
+ assert.equal(retroDartFeedback({...base,kind:"recovery",fullRecovery:true,damage:0}).title,"VOLLE HP");
+ assert.equal(retroDartFeedback({...base,kind:"chip",damage:1}).title,"STREIFTREFFER");
+ assert.equal(retroDartFeedback({...base,segment:"MISS",kind:"neutral",damage:0}).title,"VORBEI");
+ const bull=retroDartFeedback({...base,segment:"D25",kind:"bull",bonus:"bullseye",damage:8,healing:4});assert.equal(bull.title,"BULLSEYE");assert.match(bull.after,/8 HP Gegner.*4 HP selbst/);
+});
+test("round victory and actual match victory are separate visual results",()=>{
+ let s=go(createRetroCombatState({players,seed:12,bestOf:3}),"begin",{empty:true});s={...s,health:[100,7]};s=go(s,"dart",{segment:"S"+s.visit.targets.attack[0]});assert.equal(s.matchWinner,null);assert.equal(retroVictoryFeedback(s,0).title,"RUNDENSIEG");
+ s=go(s,"dart",{segment:"MISS"});s=go(s,"takeout",{empty:true,confirmed:true});assert.equal(s.round,2);assert.equal(s.wins[0],1);s={...s,activePlayerIndex:0,health:[100,7]};
+ // Pure display never calls a single round a match, and uses the reducer's actual result.
+ assert.equal(retroVictoryFeedback({...s,matchWinner:0},0).title,"MATCHSIEGER");
+});

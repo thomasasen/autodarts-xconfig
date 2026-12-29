@@ -6,6 +6,14 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/retro-combat-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/retro-combat/43f4987c2e59e004/media/`
 
+## Retro Combat: Gameplay-Demo (51 Sekunden)
+
+[![Retro Combat – Gameplay-Demo abspielen](../media/retro-combat-demo-v3.12.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+
+[Gameplay-Demo mit Ton ansehen oder herunterladen (MP4, Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
+
+Die lokal gerenderte Demo von xConfig 3.12.0 zeigt die tatsächliche Spieloberfläche mit der neuen Arcade-Kachel, Fighter-Auswahl, Inferno gegen Tidal CPU, exakt gewerteten simulierten Dartsegmenten, Trefferketten, Heilung, K.O., optionalem Finisher und Matchsieg. Die eingeblendete Simulation ist **kein Mitschnitt eines echten Dartboards**. Originale Spielgeräusche und die separate, leise durchgehende Forge-Circuit-Musik wurden für die Demo gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
+
 ## Offizielle Beschreibung (API, wörtlich)
 
 > Choose your element. Hit your number. Finish the fight.
@@ -62,3 +70,31 @@
 - Healing-Menge pro Recovery-Treffer.
 - Ob Treffer auf eine Zahl im Double-/Triple-Ring anders zählt als
   Single (außer Hard-Regel).
+
+## xConfig 3.12.0: Eigene lokale Umsetzung
+
+Die folgenden Festlegungen gehören zur **eigenen** lokalen Variante; sie sind keine verifizierten nativen Autodarts-Regeln.
+
+### Spielen
+
+1. In xConfig unter **Party-Spiele → Retro Combat (Lokal)** aktivieren und die zusätzliche lokale Arcade-Kachel öffnen. Die offizielle Kachel bleibt unverändert.
+2. Zwei Teilnehmer wählen (Mensch oder Bot Stufe 1–11), je einen der acht eigenen Fighter, Schwierigkeit und Einzelrunde oder Best-of-3/5/7/9. Bot-Tempo Normal/Schnell beeinflusst nur das Timing, nicht seine Genauigkeit.
+3. Am echten lokalen Board private LAN-IPv4 des Board Managers angeben; falls erforderlich ausschließlich diese IP in Tampermonkey für XHR zulassen. Native Lobby bzw. Match vor lokalem Start verlassen. Mindestens ein Mensch muss teilnehmen. In der separaten Simulation werden exakte Dartsegmente eingegeben.
+4. Jede Aufnahme zeigt neue Angriffs- und Heilungsziele. Easy: drei Ziele je Typ, zwei benachbart; Medium: zwei; Hard: eins. Höchstens drei Darts. Die bestätigte Entnahme wechselt die Aufnahme. Der nächste physische Spieler beginnt erst nach sicherer Board-Zuordnung.
+
+### Trefferwerte der lokalen Variante
+
+| Aktion | Stufe 1 | Stufe 2 | Stufe 3 |
+| --- | ---: | ---: | ---: |
+| Angriff | −7 HP | −12 HP | −20 HP |
+| Heilung | +4 HP | +7 HP | +11 HP |
+
+Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette innerhalb der Aufnahme; Hard verwendet den Ring. Die beiden Effekte werden nicht addiert. Miss, Wechsel des Aktionstyps, Bull und Heilungsziel bei voller HP unterbrechen die Kette. Nicht-Ziel-Felder sind kleine Streiftreffer (Single/Double/Triple: 1/2/3 HP), Outer Bull heilt bis zu 4 HP, Bullseye verursacht bis zu 8 HP Schaden und heilt bis zu 4 HP. Schaden/Heilung werden am tatsächlichen HP-Bestand begrenzt.
+
+Ein K.O. entscheidet die Runde sofort. Bleibt ein Dart übrig, löst ein weiterer Dart einen rein visuellen Finisher ohne zusätzlichen Punkteschaden aus; bestätigte frühe Entnahme oder K.O. mit dem letzten Dart löst ihn automatisch aus. Die nächste Runde startet erst nach bestätigter Entnahme, der Matchsieger wird nach der benötigten Zahl Rundensiege ermittelt. Es gibt keinen Zeitdruck. Die Lebensanzeige folgt der Trefferanimation; die bestätigte Wurfwertung und Board-Entnahme bleiben unabhängig.
+
+### Board, Prüfung und Medien
+
+Der gemeinsame [Board-API-Vertrag](../../AUTODARTS-BOARD-API.md) beschreibt den ausschließlich lesenden lokalen Zugriff. Die lokale Variante nutzt das exakte Segment, nicht bloß den numerischen Score. Native Spieler können ausdrücklich aus einer geöffneten eigenen Lobby übernommen werden, ohne dort eine Partie zu starten. Verbindungsfehler pausieren bzw. stoppen die Erfassung kontrolliert; keine stillen Simulationswechsel. Letzten Dart in der Simulation korrigieren; bei unklarer Live-Zuordnung wird sicher pausiert, statt einen physischen Wurf zu erfinden.
+
+Synthetische Board-Zustände, Native-Route-Isolation, Bot-Übergaben, echte Browser-Simulation, K.O./Finisher und Best-of-3-Runden-/Matchsieg sind geprüft. **Ein vollständiger physischer Retro-Combat-Board-Test steht noch aus.** Der [Mediennachweis](retro-combat-assets.md) beschreibt die eigenständige Grafik, Original-Audio, getrennte GPL-2.0-only-Musikdaten und vollständige entsprechende Quellen (Programmcode MIT).

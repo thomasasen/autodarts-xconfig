@@ -176,7 +176,7 @@ test("one distinct matching sound per reducer dispatch, including bust, tracked 
   const audio = createVaultCrackerAudio(f.windowRef);
   await audio.unlock();
   const cues = renderVaultCrackerCueBuffers(f.contexts[0]);
-  const expected = ["dart", "miss", "code", "bust", "tracked", "timeout", "victory"];
+  const expected = ["dart", "miss", "code", "bust", "tracked", "timeout", "victory", "victory", "victory"];
   const batches = [
     [{ type: "dartScored", score: 20, sequence: 1 }],
     [{ type: "dartScored", score: 0, sequence: 2 }],
@@ -186,6 +186,8 @@ test("one distinct matching sound per reducer dispatch, including bust, tracked 
     [{ type: "vaultTimedOut", sequence: 8 }, { type: "gameFinished", result: { reason: "timeout" }, sequence: 9 }],
     [{ type: "dartScored", score: 25, sequence: 10 }, { type: "codeOpened", sequence: 11 },
       { type: "vaultCracked", sequence: 12 }, { type: "gameFinished", result: { reason: "cracked" }, sequence: 13 }],
+    [{ type: "gameFinished", result: { reason: "clinchedMostCodes" }, sequence: 14 }],
+    [{ type: "gameFinished", result: { reason: "clinchedFastestCrack" }, sequence: 15 }],
   ];
   for (const [index, batch] of batches.entries()) {
     audio.handle(batch);
