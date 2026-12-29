@@ -6,6 +6,14 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/vault-cracker-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/vault-cracker/b3e41bf1c93385db/media/`
 
+## Vault Cracker: Demo-Video (32 Sekunden)
+
+[![Vault Cracker - Tresor geknackt! - Demo abspielen](../media/vault-cracker-demo-v3.11.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+
+[Demo-Video mit Ton ansehen oder herunterladen (MP4, 32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+
+Die lokal gerenderte Demo von xConfig 3.11.0 zeigt Spielerauswahl, Treffer, Fehlwurf, Bust, alle fünf Codes und den geöffneten Tresor. Die Dartsignale sind simuliert; es ist kein Mitschnitt vom echten Dartboard. Der durchgehend leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
+
 ## Offizielle Beschreibung (API, wörtlich)
 
 > Five codes. Five minutes. Can you crack the vault before you get caught?

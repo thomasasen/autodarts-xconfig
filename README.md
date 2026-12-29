@@ -21,6 +21,14 @@ Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
 
+## Vault Cracker: Demo-Video (32 Sekunden)
+
+[![Vault Cracker - Tresor geknackt! - Demo abspielen](docs/party-games/media/vault-cracker-demo-v3.11.0.png)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+
+[Demo-Video mit Ton ansehen oder herunterladen (MP4, 32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
+
+Die lokal gerenderte Demo von xConfig 3.11.0 zeigt Spielerauswahl, Treffer, Fehlwurf, Bust, alle fünf Codes und den geöffneten Tresor. Die Dartsignale sind simuliert; es ist kein Mitschnitt vom echten Dartboard. Der durchgehend leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
+
 ## Cannon Clash: Demo-Video (22 Sekunden)
 
 [![Cannon Clash – BIG HIT! – Demo abspielen](docs/party-games/media/cannon-clash-demo-v3.10.3.jpg)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
