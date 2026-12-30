@@ -23,20 +23,34 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 <a id="retro-combat-gameplay-demo-51-sekunden"></a>
 
-## Retro Combat: Gameplay-Vorschau (25 Sekunden)
+<a id="retro-combat-gameplay-vorschau-25-sekunden"></a>
 
-**Arcade-Duell · 2 Spieler · 8 Kämpfer.** Beide starten mit 100 HP. Triff mit bis zu drei Darts die angezeigten Angriffszahlen, um dem Gegner HP abzuziehen, oder die Heilungszahlen für eigene HP. Drei Angriffstreffer, die alle aktuellen Angriffsziele mindestens einmal treffen, ergeben eine Perfect Combo mit bis zu 10 zusätzlichen Schadenspunkten. Je nach Schwierigkeit gibt es drei, zwei oder eine Angriffszahl. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; der Finisher ist rein visuell. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
+<a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a>
 
-<p><a href="docs/party-games/media/readme/retro-combat-combo.jpg"><img src="docs/party-games/media/readme/retro-combat-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Bonus" title="Perfect Combo mit 10 HP Bonus"></a> <a href="docs/party-games/media/readme/retro-combat-finisher.jpg"><img src="docs/party-games/media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a></p>
+<a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a>
+
+<a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
+
+## Retro Combat: Aktuelle Gameplay-Demo (77 Sekunden)
+
+**Arcade-Duell · 2 Spieler · 8 Kämpfer.** Beide starten mit 100 HP. Triff mit bis zu drei Darts eine der drei Angriffszahlen für Schaden oder eine der drei Heilungszahlen für eigene HP. Single, Double und Triple zählen; falsche Zahlen werden blockiert. Triff alle drei verschiedenen Zahlen einer Gruppe in einer Aufnahme für **Perfect Combo** (bis zu 10 zusätzliche HP Schaden) oder **Perfect Heal** (bis zu 10 zusätzliche HP Heilung). Bei 0 HP gewinnt der Gegner; nur bei Restdart und Treffer der markierten Zahl gibt es einen rein visuellen Finisher. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple. Mit **Dart korrigieren** lässt sich ausschließlich die aktuelle Aufnahme neu berechnen; am echten Board erst nach einem frisch abgeglichenen, eindeutigen Board-Snapshot, solange die Pfeile noch stecken. Keine Board-Schreibzugriffe.
+
+<p><a href="docs/party-games/media/readme/retro-combat-current-combo.jpg"><img src="docs/party-games/media/readme/retro-combat-current-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Zusatzschaden" title="Perfect Combo mit 10 HP Zusatzschaden"></a> <a href="docs/party-games/media/readme/retro-combat-current-heal.jpg"><img src="docs/party-games/media/readme/retro-combat-current-heal.jpg" width="350" alt="Perfect Heal mit 10 HP Zusatzheilung" title="Perfect Heal mit 10 HP Zusatzheilung"></a></p>
+
+[Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 77 s)](docs/party-games/media/retro-combat-demo-gameplay.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
+
+Aktuelle Aufnahme und Screenshots: xConfig 3.13.0, mit simulierten Würfen, nicht von einem echten Board. Musik: **Street Chaos** von Eric Matyas ([soundimage.org](https://soundimage.org/), [Soundimage International Public License](https://soundimage.org/sample-page/)); Die 24 neuen aufgenommenen Kontaktgeräusche (Henri K. W. Rapp, CC BY 3.0 US; Kenney, CC0) sind enthalten. 34 gezielt geprüfte Figuren-Posen wurden anatomisch überarbeitet; sichtbare Ergebnis-Hinweise bleiben bis zu 1,8 Sekunden lesbar. Drei unterscheidbare verlangsamte Kontaktbilder zeigen Berührung, Kompression und Rückstoß in 200–300 ms je Trefferstufe, bei Blocks in 240 ms. Jeder nicht tödliche Schadenstreffer – auch Single und Perfect Combo – bringt den Gegner vollständig zu Boden; danach steht er wieder auf. Blocks bleiben aufrecht, der K.O. und Finisher bleiben unverändert. Die Bewegung entsteht im Spiel, nicht durch Zeitlupe im Video. Kurze gerichtete Arcade-Funken unterscheiden Single-, Double- und Triple-Wirkung von kühler Blockabwehr; der anschließende Rückstoß passt zur Angriffsart, starke Treffer erschüttern dezent nur die Szenerie, nicht die Anzeige. Spielton, Ansagen und Musik wurden während der tatsächlichen Spielsimulation gemeinsam aufgenommen; nur Vorspann und Abspann nutzen denselben lokal bereitgestellten, normalisierten Musiktitel als leise Ergänzung. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md). [Foley- und Bildquellen](docs/party-games/games/retro-combat-assets.md).
+
 <details>
-<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
+
+<summary>Historische Gameplay-Vorschau v3.12.0 (25 s)</summary>
 
 https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 
+[Historisches vollständiges Video v3.12.0 (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
+
 </details>
 
-[Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.12.0 mit originalen Spieleffekten und durchgehender Forge-Circuit-Musik. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
@@ -51,7 +65,7 @@ https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 </details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4) · [Spielanleitung](docs/party-games/games/vault-cracker.md)
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
+Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
 
@@ -66,7 +80,7 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 </details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
+Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
 ## Einheitliche Arcade-Bedienung
 
@@ -583,8 +597,8 @@ Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben de
 
 [Retro Combat: Bilder und Gameplay-Vorschau](#retro-combat-gameplay-demo-51-sekunden)
 
-- Angriffs- und Heilungszahlen wechseln je Aufnahme. Ein Treffer löst die Aktion aus, echte Trefferketten und Ringe bestimmen nach Schwierigkeit die Stärke. Heilung bleibt auf 100 HP begrenzt. **PERFECT COMBO:** Drei Angriffstreffer, jedes angezeigte Angriffsziel mindestens einmal (Leicht 3 verschiedene, Mittel 2 + Wiederholung, Schwer 3× dasselbe); bis zu 10 HP Zusatzschaden und charaktertypischer Spezialangriff. Nebentreffer bleiben bei 1/2/3 HP und kurzer, dezenter Trefferanimation.
-- Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler letzter Dart als Finisher und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
+- Je drei verschiedene, nicht überlappende Angriffs- und Heilungszahlen wechseln je Aufnahme; Leicht mit benachbartem Paar, Mittel zufällig, Schwer ohne benachbarte Ziele je Gruppe. S/D/T bestimmt die Stärke, Wiederholungen zählen normal, aber nicht erneut zum Bonus. Nicht-Ziele inklusive Bull und Miss werden blockiert (0 HP). Drei verschiedene Treffer einer Gruppe in einer Aufnahme ergeben Perfect Combo (+bis zu 10 HP Schaden) oder Perfect Heal (+bis zu 10 HP Heilung). HP bleiben 0–100.
+- Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler Finisher nur mit Restdart und markierter Zielzahl und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
 - Echt-Board-Modus mit privater LAN-IPv4 des Board Managers (nur diese IP in Tampermonkey für XHR freigeben, falls erforderlich); bei einem Mensch-Bot-Duell erst nach bestätigtem leeren Board werfen. Getrennte Simulation ohne Board; keine native Cloud-Partie.
 - Zwei Arenen: Foundry und Storm Temple. Hintergrundmusik aus 3 neuen lizenzierten Release-Titeln und 3 CC0-Streams mit automatischem Ausfallwechsel, zuletzt eingebettete Originalmusik; neue lokal eingebettete Ansagen und Effekte. Musik und Ton separat einstellbar, **Credits** direkt im Spiel. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md). Browser-Spielablauf, isolierte Board-Snapshots und Bot-Übergabe wurden geprüft. Ein vollständiger physischer Retro-Combat-Board-Test steht aus.
 

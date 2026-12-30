@@ -12,6 +12,27 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.13.0] - 2026-12-30
+
+### Added
+
+- Nutzerwirkung: Retro Combat zeigt jeden nicht tödlichen Treffer mit drei verlangsamten Kontaktbildern, eindeutigen gerichteten Single-/Double-/Triple-Funken, vollständigem Sturz und anschließendem Aufstehen. Blocks bleiben aufrecht; K.O. und Finisher erzwingen kein Aufstehen. Acht eigene Fighter mit differenzierten Angriffs- und Abwehrposen, authentischen Kontaktgeräuschen und echten Vollbild-Partien.
+  Technik: Originale Posen pro Fighter, anatomische Kontaktanker, separate 200/250/300-ms-Kontaktsequenzen und 240-ms-Blocksequenz, gepflanzte Boden- und Aufrichtanimation, 24 lizenzierte Foley-Aufnahmen, nur bei starken Treffern gedämpfte Szenerie-Bewegung nach dem Kontakt. Reduced Motion, einmalige HP-/Tonereignisse und Abbruch der Warteschlange bleiben abgesichert.
+- Nutzerwirkung: Drei unterschiedliche passende Angriffs- bzw. Heilungsziele in einer Aufnahme ergeben PERFECT COMBO bzw. PERFECT HEAL. Gegnerische Fehlziele werden sichtbar geblockt, ohne Schaden. Ein markierter Finisher-Dart nach K.O. löst bei Erfolg einen elementtypischen Abschluss aus.
+  Technik: Je Schwierigkeitsstufe drei Angriffs- und drei Heilungsziele; Trefferstufen 7/12/20 HP Schaden bzw. 4/7/11 HP Heilung; auf Leicht/Mittel Streak-Aufwertung, auf Schwer nur Ring; bis zu 10 zusätzliche HP beim vollständigen Zielgruppen-Treffer. Getrennte animierte Bonusattacke, begrenzte HP, präzise Bot-Zielwahl und eindeutige Segmentidentität.
+
+### Fixed
+
+- Nutzerwirkung: Die aktuelle Aufnahme lässt sich auch bei lokalem Board-Spiel sicher korrigieren, solange die Pfeile stecken; bei Unsicherheit wird die Partie nicht durch vermutete Treffer fortgeführt.
+  Technik: Eindeutiger frischer nur lesender Board-Snapshot, Rekonstruktion ab Aufnahmebeginn, Generation-/Identitätsprüfung und Abbruch veralteter Animations-/Tonereignisse. Keine Schreibzugriffe am Board.
+- Nutzerwirkung: Unbeabsichtigt pausierte Musik setzt bei gültiger Verbindung begrenzt an derselben Stelle fort; Fehler bleiben sichtbar und sichere Ersatzquellen werden versucht.
+  Technik: Maximal zwei Wiederanläufe mit fester Frist, generation- und identitätsgeprüfter Medien-Lifecycle; unveränderte lizenzierte vorhandene v3.12.2-Release-Musikquellen.
+
+### Documentation
+
+- Nutzerwirkung: Neue 77-Sekunden-Gameplay-Demo in Full HD mit tatsächlichen simulierten Würfen, sieben aktuelle Screenshots, aktualisierte Spielregeln, Credits und Quellen.
+  Technik: Exakte freigegebene Video-/Asset-Hashes, historische Release-Medien unverändert, dokumentierte ursprüngliche Grafik- und Audioquellen; unabhängige technische/visuelle Reviews und tatsächliche Browser-Tests mit simulierten Würfen und Board-Mocks. Physische Retro-Board-Partie weiterhin Praxisprüfung.
+
 ## [3.12.2] - 2026-12-30
 
 ### Added
@@ -2669,6 +2690,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.13.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.2...v3.13.0
 [3.12.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.11.0...v3.12.0

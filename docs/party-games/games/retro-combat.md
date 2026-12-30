@@ -8,29 +8,49 @@
 
 <a id="retro-combat-gameplay-demo-51-sekunden"></a>
 
-## Retro Combat: Gameplay-Vorschau (25 Sekunden)
+<a id="retro-combat-gameplay-vorschau-25-sekunden"></a>
+
+<a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a>
+
+<a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a>
+
+<a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
+
+## Retro Combat: Aktuelle Gameplay-Demo (77 Sekunden)
 
 **Arcade-Duell · 2 Spieler · 8 Kämpfer**
 
-Beide starten mit 100 HP. Triff mit bis zu drei Darts die angezeigten Angriffszahlen, um dem Gegner HP abzuziehen, oder die Heilungszahlen für eigene HP. Drei Angriffstreffer, die alle aktuellen Angriffsziele mindestens einmal treffen, ergeben eine Perfect Combo mit bis zu 10 zusätzlichen Schadenspunkten. Je nach Schwierigkeit gibt es drei, zwei oder eine Angriffszahl. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; der Finisher ist rein visuell. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
+Beide starten mit 100 HP. Triff mit bis zu drei Darts eine der drei Angriffszahlen für Schaden oder eine der drei Heilungszahlen für eigene HP. Single, Double und Triple zählen; falsche Zahlen werden blockiert. Triff alle drei verschiedenen Zahlen einer Gruppe in einer Aufnahme für **Perfect Combo** (bis zu 10 zusätzliche HP Schaden) oder **Perfect Heal** (bis zu 10 zusätzliche HP Heilung). Bei 0 HP gewinnt der Gegner; nur bei Restdart und Treffer der markierten Zahl gibt es einen rein visuellen Finisher. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
 
-<p>
-  <a href="../media/readme/retro-combat-combo.jpg"><img src="../media/readme/retro-combat-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Bonus" title="Perfect Combo mit 10 HP Bonus"></a>
-  <a href="../media/readme/retro-combat-finisher.jpg"><img src="../media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a>
-</p>
+<p><a href="../media/readme/retro-combat-current-targets.jpg"><img src="../media/readme/retro-combat-current-targets.jpg" width="350" alt="Aktive Angriffs- und Heilungsziele" title="Aktive Angriffs- und Heilungsziele"></a> <a href="../media/readme/retro-combat-current-combo.jpg"><img src="../media/readme/retro-combat-current-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Zusatzschaden" title="Perfect Combo mit 10 HP Zusatzschaden"></a></p>
 
-*Perfect Combo mit 10 HP Bonus · Phönix-Finisher nach dem K.O.*
+*Aktive Angriffs- und Heilungsziele · Perfect Combo mit 10 HP Zusatzschaden*
+
+<p><a href="../media/readme/retro-combat-current-heal.jpg"><img src="../media/readme/retro-combat-current-heal.jpg" width="350" alt="Perfect Heal mit 10 HP Zusatzheilung" title="Perfect Heal mit 10 HP Zusatzheilung"></a> <a href="../media/readme/retro-combat-current-block.jpg"><img src="../media/readme/retro-combat-current-block.jpg" width="350" alt="Ein Fehlwurf wird geblockt" title="Ein Fehlwurf wird geblockt"></a></p>
+
+*Perfect Heal mit 10 HP Zusatzheilung · Ein Fehlwurf wird geblockt*
+
+<p><a href="../media/readme/retro-combat-current-finisher.jpg"><img src="../media/readme/retro-combat-current-finisher.jpg" width="350" alt="Die markierte Finisher-Zahl nach K.O." title="Die markierte Finisher-Zahl nach K.O."></a> <a href="../media/readme/retro-combat-current-victory.jpg"><img src="../media/readme/retro-combat-current-victory.jpg" width="350" alt="Matchsieger Inferno mit 38 HP" title="Matchsieger Inferno mit 38 HP"></a></p>
+
+*Die markierte Finisher-Zahl nach K.O. · Matchsieger Inferno mit 38 HP*
+
+<p><a href="../media/readme/retro-combat-current-knockdown.jpg"><img src="../media/readme/retro-combat-current-knockdown.jpg" width="350" alt="Nicht tödlicher Treffer: Gegner liegt vor dem Aufstehen vollständig am Boden" title="Nicht tödlicher Treffer: Gegner liegt vor dem Aufstehen vollständig am Boden"></a></p>
+
+*Jeder echte, nicht tödliche Treffer bringt den Gegner zu Boden – hier bei 88 verbleibenden HP.*
+
+[Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 77 s)](../media/retro-combat-demo-gameplay.mp4)
+
+Aktuelle Aufnahme und Screenshots: xConfig 3.13.0, mit simulierten Würfen, nicht von einem echten Board. Musik: **Street Chaos** von Eric Matyas ([soundimage.org](https://soundimage.org/), [Soundimage International Public License](https://soundimage.org/sample-page/)); Die 24 neuen aufgenommenen Kontaktgeräusche (Henri K. W. Rapp, CC BY 3.0 US; Kenney, CC0) sind enthalten. 34 gezielt geprüfte Figuren-Posen wurden anatomisch überarbeitet; sichtbare Ergebnis-Hinweise bleiben bis zu 1,8 Sekunden lesbar. Drei unterscheidbare verlangsamte Kontaktbilder zeigen Berührung, Kompression und Rückstoß in 200–300 ms je Trefferstufe, bei Blocks in 240 ms. Jeder nicht tödliche Schadenstreffer – auch Single und Perfect Combo – bringt den Gegner vollständig zu Boden; danach steht er wieder auf. Blocks bleiben aufrecht, der K.O. und Finisher bleiben unverändert. Die Bewegung entsteht im Spiel, nicht durch Zeitlupe im Video. Kurze gerichtete Arcade-Funken unterscheiden Single-, Double- und Triple-Wirkung von kühler Blockabwehr; der anschließende Rückstoß passt zur Angriffsart, starke Treffer erschüttern dezent nur die Szenerie, nicht die Anzeige. Spielton, Ansagen und Musik wurden während der tatsächlichen Spielsimulation gemeinsam aufgenommen; nur Vorspann und Abspann nutzen denselben lokal bereitgestellten, normalisierten Musiktitel als leise Ergänzung. [Audioquellen und Lizenzen](../audio-sources.md). [Foley- und Bildquellen](retro-combat-assets.md).
 
 <details>
-<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
+
+<summary>Historische Gameplay-Vorschau v3.12.0 (25 s)</summary>
 
 https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 
+[Historisches vollständiges Video v3.12.0 (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
+
 </details>
-
-[Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
-
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.12.0 mit originalen Spieleffekten und durchgehender Forge-Circuit-Musik. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 
@@ -98,7 +118,7 @@ Die folgenden Festlegungen gehören zur **eigenen** lokalen Variante; sie sind k
 1. In xConfig unter **Party-Spiele → Retro Combat (Lokal)** aktivieren und die zusätzliche lokale Arcade-Kachel öffnen. Die offizielle Kachel bleibt unverändert.
 2. Zwei Teilnehmer wählen (Mensch oder Bot Stufe 1–11), je einen der acht eigenen Fighter, Schwierigkeit und Einzelrunde oder Best-of-3/5/7/9. Bot-Tempo Normal/Schnell beeinflusst nur das Timing, nicht seine Genauigkeit.
 3. Am echten lokalen Board private LAN-IPv4 des Board Managers angeben; falls erforderlich ausschließlich diese IP in Tampermonkey für XHR zulassen. Native Lobby bzw. Match vor lokalem Start verlassen. Mindestens ein Mensch muss teilnehmen. In der separaten Simulation werden exakte Dartsegmente eingegeben.
-4. Jede Aufnahme zeigt neue Angriffs- und Heilungsziele. Easy: drei Ziele je Typ, zwei benachbart; Medium: zwei; Hard: eins. Höchstens drei Darts. Die bestätigte Entnahme wechselt die Aufnahme. Der nächste physische Spieler beginnt erst nach sicherer Board-Zuordnung.
+4. Jede Aufnahme zeigt drei verschiedene Angriffs- und drei verschiedene Heilungszahlen (keine Überlappung). Leicht: je zwei benachbart; Mittel: zufällig; Schwer: je keine benachbarten Zahlen. Pro Aufnahme höchstens drei Darts, Zielzahlen akzeptieren Single/Double/Triple. Bestätigte Entnahme wechselt die Aufnahme. Der nächste physische Spieler beginnt erst nach sicherer Board-Zuordnung.
 
 ### Trefferwerte der lokalen Variante
 
@@ -107,17 +127,17 @@ Die folgenden Festlegungen gehören zur **eigenen** lokalen Variante; sie sind k
 | Angriff | −7 HP | −12 HP | −20 HP |
 | Heilung | +4 HP | +7 HP | +11 HP |
 
-Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette innerhalb der Aufnahme; Hard verwendet den Ring. Die beiden Effekte werden nicht addiert. Miss, Wechsel des Aktionstyps, Bull und Heilungsziel bei voller HP unterbrechen die Kette. Nicht-Ziel-Felder sind kleine Nebentreffer (Single/Double/Triple: 1/2/3 HP) mit einem kurzen Jab statt einer großen Attacke, Outer Bull heilt bis zu 4 HP, Bullseye verursacht bis zu 8 HP Schaden und heilt bis zu 4 HP. Schaden/Heilung werden am tatsächlichen HP-Bestand begrenzt.
+Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette innerhalb der Aufnahme; Hard verwendet den Ring. Die beiden Effekte werden nicht addiert. Miss, Off-Target inkl. Bull und Wechsel des Aktionstyps unterbrechen die Kette. Falsche Zahlen führen zu einem sichtbaren abgeblockten Angriff ohne HP-Änderung. Wiederholung einer richtigen Zahl wertet den normalen Treffer, zählt aber nicht erneut zum Bonus. Schaden und Heilung bleiben auf den tatsächlichen HP-Bestand (0–100) begrenzt.
 
-**PERFECT COMBO:** Drei gewertete Angriffstreffer innerhalb derselben Aufnahme, dabei alle angezeigten Angriffsziele mindestens einmal treffen. Leicht: drei verschiedene Zahlen; Mittel: beide Zahlen und eine beliebige Wiederholung; Schwer: dreimal dieselbe Zahl. Single/Double/Triple sind beliebig. Der dritte Dart verursacht seinen normalen Schaden plus bis zu 10 zusätzliche HP und löst die charaktertypische Sonderattacke aus. Keine Zusatzwertung bei Heilung, Nebentreffer, Bull oder Miss; kein weiterer Schaden nach K.O. Die Trefferanzeige markiert erfüllte Zielzahlen, `PERFECT 0/3` bis `3/3` zeigt den Fortschritt. Die Chance verfällt nach einem unpassenden Wurf oder mathematisch unmöglichem vollständigem Zielset. Undo/Korrektur berechnet aus den tatsächlichen Darts neu; Bots bevorzugen fehlende Zielzahlen, wenn sie angreifen und Perfect noch möglich ist.
+**PERFECT COMBO / PERFECT HEAL:** Drei verschiedene gewertete Treffer derselben Zielgruppe innerhalb einer Aufnahme, Reihenfolge und Single/Double/Triple beliebig. Der dritte Dart verursacht seinen normalen Schaden bzw. seine normale Heilung plus bis zu 10 zusätzliche HP, begrenzt auf 0–100 HP; ein charakteristischer Elementangriff bzw. Heilungseffekt und eigener Ton begleiten das Ergebnis. Bei voller Gesundheit wird ausdrücklich 0 HP angezeigt. Wiederholungen, gemischte Gruppen, falsche Zahlen und Miss verhindern den Bonus. Alle sechs Zahlen bleiben sichtbar, erfüllte Zielzahlen sind markiert, beide Fortschritte werden unabhängig angezeigt. Undo/Korrektur rekonstruiert deterministisch; Bots bevorzugen fehlende Zahlen der gewählten Gruppe.
 
-Ein K.O. entscheidet die Runde sofort. Bleibt ein Dart übrig, löst ein weiterer Dart einen rein visuellen Finisher ohne zusätzlichen Punkteschaden aus; bestätigte frühe Entnahme oder K.O. mit dem letzten Dart löst ihn automatisch aus. Die nächste Runde startet erst nach bestätigter Entnahme, der Matchsieger wird nach der benötigten Zahl Rundensiege ermittelt. Es gibt keinen Zeitdruck. Die Lebensanzeige folgt der Trefferanimation; die bestätigte Wurfwertung und Board-Entnahme bleiben unabhängig.
+Ein K.O. entscheidet die Runde sofort. Nur wenn noch ein Dart der Aufnahme übrig ist, erscheint FINISH HIM/HER und eine noch ungetroffene Angriffszahl wird farblich hervorgehoben. Nur der exakte Single-/Double-/Triple-Treffer dieser Zahl löst den kosmetischen Finisher aus, ohne den bereits feststehenden Sieg zu beeinflussen. Ein falscher Versuch verbraucht einen Dart; bei Restdart darf derselbe Zielwert erneut versucht werden. Letzter Dart-K.O., erschöpfte Versuche oder frühe bestätigte Entnahme führen lediglich zum regulären Sieg (kein automatischer Finisher). Die nächste Runde startet erst nach bestätigter Entnahme. Kein Zeitdruck; Lebensanzeige folgt der Trefferanimation, Board-Wertung und Entnahme bleiben unabhängig.
 
 ### Board, Prüfung und Medien
 
 Name, Mensch/Bot Stufe 1–11 und Bot-Tempo werden in derselben Spieler-Konfiguration wie bei Cannon Clash und Vault Cracker gewählt; genau zwei Fighter bleiben wählbar. Im lokalen Spiel füllt die Arena den verfügbaren Browserbereich aus, ohne den nativen Spielzustand zu verändern. Native Overlays werden nur während der lokalen Partie verborgen und nach Schließen wiederhergestellt.
 
-Der gemeinsame [Board-API-Vertrag](../../AUTODARTS-BOARD-API.md) beschreibt den ausschließlich lesenden lokalen Zugriff. Die lokale Variante nutzt das exakte Segment, nicht bloß den numerischen Score. Native Spieler können ausdrücklich aus einer geöffneten eigenen Lobby übernommen werden, ohne dort eine Partie zu starten. Verbindungsfehler pausieren bzw. stoppen die Erfassung kontrolliert; keine stillen Simulationswechsel. Letzten Dart in der Simulation korrigieren; bei unklarer Live-Zuordnung wird sicher pausiert, statt einen physischen Wurf zu erfinden.
+Der gemeinsame [Board-API-Vertrag](../../AUTODARTS-BOARD-API.md) beschreibt den ausschließlich lesenden lokalen Zugriff. Die lokale Variante nutzt das exakte Segment, nicht bloß den numerischen Score. Native Spieler können ausdrücklich aus einer geöffneten eigenen Lobby übernommen werden, ohne dort eine Partie zu starten. Verbindungsfehler pausieren bzw. stoppen die Erfassung kontrolliert; keine stillen Simulationswechsel. Mit **Dart korrigieren** einen bereits erkannten Dart der aktuellen Aufnahme auswählen, das genaue Segment (z. B. D16, T20, SB, DB, MISS) eingeben und bestätigen. In der Simulation wird die Aufnahme direkt neu berechnet. Am echten Board müssen die Pfeile noch stecken: Das Spiel gleicht die Korrektur mit einem frischen, eindeutig zugeordneten Board-Snapshot ab. Währenddessen bitte nicht werfen oder abziehen. Keine Board-Schreibzugriffe; nur lokale Spielwertung. Bei unklarer Zuordnung wird sicher pausiert. Alte Animationen/Ansagen werden abgebrochen, HP, Kombos und eventuell veränderte KO-/Finisher-Zustände deterministisch rekonstruiert. Bereits beendete Aufnahmen lassen sich nicht nachträglich umwerten.
 
 Synthetische Board-Zustände, Native-Route-Isolation, Bot-Übergaben, echte Browser-Simulation, K.O./Finisher und Best-of-3-Runden-/Matchsieg sind geprüft. **Ein vollständiger physischer Retro-Combat-Board-Test steht noch aus.** Der [Mediennachweis](retro-combat-assets.md) beschreibt die eigenständige Grafik, Original-Audio, getrennte GPL-2.0-only-Musikdaten und vollständige entsprechende Quellen (Programmcode MIT).
 

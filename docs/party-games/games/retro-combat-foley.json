@@ -1,0 +1,941 @@
+{
+  "intro": "Recorded nonmusical contact Foley, adapted. Program code license unchanged. Runtime PCM signed 16-bit mono 24000 Hz, per-family variants; gain calibrated by runtime ring intensity.",
+  "sources": [
+    {
+      "author": "Henri K. W. Rapp",
+      "title": "Free Kick & Punch Impact Sound Effects Library",
+      "source": "https://henrirapp.com/free-kick-punch-impact-sound-effects-library/",
+      "download": "https://henrirapp.com/wp-content/uploads/2018/10/Punch-Kick-Impact-Sound-Library.zip",
+      "license": "CC BY 3.0 US",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/",
+      "archiveSHA256": "218e485dfd2c546978b724427729a297a7456b1e4132f2be7caf10c00f23df6e"
+    },
+    {
+      "author": "Kenney",
+      "title": "Impact Sounds 1.0",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "pinnedMirror": "https://github.com/GeorgeQLe/assets-sfx-combat/tree/9662dc1bed3b06ae753045915f9accfac044c7ce/assets/kenney/impact-sounds/Audio",
+      "originalLicense": "https://github.com/GeorgeQLe/assets-sfx-combat/blob/9662dc1bed3b06ae753045915f9accfac044c7ce/LICENSES/kenney-impact-sounds-license.txt"
+    }
+  ],
+  "adaptation": "Decoded to mono 24kHz; per source two-pole high/low-pass filters; threshold 3.8% crop with 1ms pre-roll; short 1.5ms/19ms fades; layers with specified delay/gain, soft saturation, normalized to 0.70 peak and final fade; signed 16-bit PCM. Independent recordings used for guards, no franchise sounds.",
+  "moduleSha256": "00bb38102ed13e63f83374f3e6d66d1c2815a21ea0076cb589944c08009a52e7",
+  "variants": [
+    {
+      "family": "punch",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "Impact 11.wav",
+          "sha256": "99e9424c4506b34698eca9634d312259618a25e420bce3f11c126b5945e453fe",
+          "hp": 100,
+          "lp": 5200,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.19,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_000.ogg",
+          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+          "hp": 140,
+          "lp": 3400,
+          "vol": 0.25,
+          "delay": 0.006,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "a91db2a02fbca2b10aa20b7e0d9a8189a71ba1129a9c498af4f06ee7c30a814f",
+      "durationSec": 0.19,
+      "peak": 0.699999988079071,
+      "rms": 0.0929991157816162,
+      "bytes": 9120
+    },
+    {
+      "family": "punch",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "Impact 15.wav",
+          "sha256": "2c000816284088924561321555e5f97475b774e959a17bd5694716a94c5802f4",
+          "hp": 100,
+          "lp": 5200,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.19,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_002.ogg",
+          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
+          "hp": 140,
+          "lp": 3400,
+          "vol": 0.25,
+          "delay": 0.006,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "c7b6a84ed2886df400347b5a7d004904669be059faad478e2732e0199f8c906e",
+      "durationSec": 0.19,
+      "peak": 0.699999988079071,
+      "rms": 0.10812185281073339,
+      "bytes": 9120
+    },
+    {
+      "family": "punch",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "Impact 19.wav",
+          "sha256": "b2918b8a84025c595ae239e636a64b65a1933942300861d675cca8ed3657403f",
+          "hp": 100,
+          "lp": 5200,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.19,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_004.ogg",
+          "sha256": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+          "hp": 140,
+          "lp": 3400,
+          "vol": 0.25,
+          "delay": 0.006,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "9c2c8eef50620f3a38daccd2783820d6437a755f301531da036a03107291d2bb",
+      "durationSec": 0.19,
+      "peak": 0.699999988079071,
+      "rms": 0.07600319372752837,
+      "bytes": 9120
+    },
+    {
+      "family": "highkick",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "Impact 34.wav",
+          "sha256": "4affbe29623eb7867bcefb0c7766c8652121b27b67dfd5141bdcf2ad2f8e2cf8",
+          "hp": 150,
+          "lp": 7800,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.245,
+          "power": 0.95
+        },
+        {
+          "source": "impactWood_light_000.ogg",
+          "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
+          "hp": 350,
+          "lp": 6800,
+          "vol": 0.19,
+          "delay": 0.003,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "e8ddab0b100d289db676898f51388c1a8600827a0044ec2e310208fcf9d85cac",
+      "durationSec": 0.245,
+      "peak": 0.699999988079071,
+      "rms": 0.07578626893213132,
+      "bytes": 11760
+    },
+    {
+      "family": "highkick",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "Impact 35.wav",
+          "sha256": "600f4eaee761aa5672fdd57fc5ff654e35e70e996a98267a0dcf1e38d7babe02",
+          "hp": 150,
+          "lp": 7800,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.245,
+          "power": 0.95
+        },
+        {
+          "source": "impactWood_light_002.ogg",
+          "sha256": "b183cf7a5bd783817e0e4b82af34ac6658fa1927049089dadc8b15c2ecc771dc",
+          "hp": 350,
+          "lp": 6800,
+          "vol": 0.19,
+          "delay": 0.003,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "83a7888369d78458698ac0a2d9924294cd50d5357e96a2d93d2d0bea70ba2fa5",
+      "durationSec": 0.245,
+      "peak": 0.699999988079071,
+      "rms": 0.07756203655154721,
+      "bytes": 11760
+    },
+    {
+      "family": "highkick",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "Impact 36.wav",
+          "sha256": "552117496a610484845c4e95d20f5840a011938e60f2e415d5a6fc6710257a06",
+          "hp": 150,
+          "lp": 7800,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.245,
+          "power": 0.95
+        },
+        {
+          "source": "impactWood_light_004.ogg",
+          "sha256": "e10009f67ddaeb3a59a3e1129cfc1615d84ba60ab578eae07e7092ac223f099c",
+          "hp": 350,
+          "lp": 6800,
+          "vol": 0.19,
+          "delay": 0.003,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "704bf7d257457bd0b55bedd2a1ba13d2f946532d54095e766f6ffee9ba108c74",
+      "durationSec": 0.245,
+      "peak": 0.699999988079071,
+      "rms": 0.07982268814652768,
+      "bytes": 11760
+    },
+    {
+      "family": "lowkick",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "Impact 6.wav",
+          "sha256": "ea3fb84bde5f28f5f75bd437e163397a96f52ed803bff7bec5a292051cadc8f0",
+          "hp": 95,
+          "lp": 3600,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.215,
+          "power": 0.95
+        },
+        {
+          "source": "footstep_concrete_001.ogg",
+          "sha256": "507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d",
+          "hp": 180,
+          "lp": 3600,
+          "vol": 0.32,
+          "delay": 0.008,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "21c69fa51ef45e4080e115b4e12e0dbe975fb544c647ec1ebe57d475d9f73768",
+      "durationSec": 0.215,
+      "peak": 0.699999988079071,
+      "rms": 0.11560861314260591,
+      "bytes": 10320
+    },
+    {
+      "family": "lowkick",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "Impact 10.wav",
+          "sha256": "158499bdfc0713861dc9e6c8dd62d4ab996850ef786bd85231979ea5a94a964f",
+          "hp": 95,
+          "lp": 3600,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.215,
+          "power": 0.95
+        },
+        {
+          "source": "footstep_concrete_003.ogg",
+          "sha256": "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b",
+          "hp": 180,
+          "lp": 3600,
+          "vol": 0.32,
+          "delay": 0.008,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "a97faeb1b0d5ef691af11959b3985062c4dcc90893f1bf685ba15805c127999c",
+      "durationSec": 0.215,
+      "peak": 0.699999988079071,
+      "rms": 0.12003692109399645,
+      "bytes": 10320
+    },
+    {
+      "family": "lowkick",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "Impact 24.wav",
+          "sha256": "1b80d2d972e3cdcc7f63be76969153c07f97d21471bd5b9fc58dd8e3d37e3d75",
+          "hp": 95,
+          "lp": 3600,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.215,
+          "power": 0.95
+        },
+        {
+          "source": "footstep_concrete_004.ogg",
+          "sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+          "hp": 180,
+          "lp": 3600,
+          "vol": 0.32,
+          "delay": 0.008,
+          "dur": 0.1,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "cedd89ded006d150f49edaa68d7353f8feec7259850d27413f588dacd190265d",
+      "durationSec": 0.215,
+      "peak": 0.699999988079071,
+      "rms": 0.09556361655048956,
+      "bytes": 10320
+    },
+    {
+      "family": "jumpkick",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "Impact 26.wav",
+          "sha256": "2a9507924d3c3b5b969f57463d8e8622fe0ee2180bc1106a1f51dcd4369d47f3",
+          "hp": 90,
+          "lp": 6500,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.32,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_004.ogg",
+          "sha256": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+          "hp": 90,
+          "lp": 3900,
+          "vol": 0.45,
+          "delay": 0.014,
+          "dur": 0.15,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "82c3ca532974e059ae29232614dec8ad3008c369fbfcee6ad5a14aca666711fa",
+      "durationSec": 0.32,
+      "peak": 0.699999988079071,
+      "rms": 0.08973309723444982,
+      "bytes": 15360
+    },
+    {
+      "family": "jumpkick",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "Impact 27.wav",
+          "sha256": "fdb087278cac05a1c3796abe604405ee5b868f0ca8b8508b963354462fbb947d",
+          "hp": 90,
+          "lp": 6500,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.32,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_000.ogg",
+          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+          "hp": 90,
+          "lp": 3900,
+          "vol": 0.45,
+          "delay": 0.014,
+          "dur": 0.15,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "f316c59c9ee29a315b496755e80a396bde204ecfe278cdb924a87c079479b354",
+      "durationSec": 0.32,
+      "peak": 0.699999988079071,
+      "rms": 0.09185999358677267,
+      "bytes": 15360
+    },
+    {
+      "family": "jumpkick",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "Impact 28.wav",
+          "sha256": "5e43115240e1d62e4050be271040b58fc3ae0b0ac0f206d973c06ccc300221bd",
+          "hp": 90,
+          "lp": 6500,
+          "vol": 0.9,
+          "delay": 0,
+          "dur": 0.32,
+          "power": 0.95
+        },
+        {
+          "source": "impactSoft_medium_002.ogg",
+          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
+          "hp": 90,
+          "lp": 3900,
+          "vol": 0.45,
+          "delay": 0.014,
+          "dur": 0.15,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "ad8ab2473b26231e9e52e0f546ea19fb2eb471ff3908362d5d151cb36aa4644e",
+      "durationSec": 0.32,
+      "peak": 0.699999988079071,
+      "rms": 0.08173527901241653,
+      "bytes": 15360
+    },
+    {
+      "family": "blockhigh",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_000.ogg",
+          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+          "hp": 280,
+          "lp": 5200,
+          "vol": 0.42,
+          "delay": 0,
+          "dur": 0.09,
+          "power": 1
+        },
+        {
+          "source": "impactWood_light_002.ogg",
+          "sha256": "b183cf7a5bd783817e0e4b82af34ac6658fa1927049089dadc8b15c2ecc771dc",
+          "hp": 420,
+          "lp": 7500,
+          "vol": 0.7,
+          "delay": 0.018,
+          "dur": 0.07,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "87122037a0f059051b7da2a031998684ba3e7cc54556b17ccc9e6d6823ae4c89",
+      "durationSec": 0.18,
+      "peak": 0.699999988079071,
+      "rms": 0.0987923831837337,
+      "bytes": 8640
+    },
+    {
+      "family": "blockhigh",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_002.ogg",
+          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
+          "hp": 280,
+          "lp": 5200,
+          "vol": 0.42,
+          "delay": 0,
+          "dur": 0.09,
+          "power": 1
+        },
+        {
+          "source": "impactWood_light_004.ogg",
+          "sha256": "e10009f67ddaeb3a59a3e1129cfc1615d84ba60ab578eae07e7092ac223f099c",
+          "hp": 420,
+          "lp": 7500,
+          "vol": 0.7,
+          "delay": 0.018,
+          "dur": 0.07,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "839b2501c9ac94ea13c637baa1636dcb0ab66d903e5d56e21279da23e671e9c8",
+      "durationSec": 0.18,
+      "peak": 0.699999988079071,
+      "rms": 0.08879381006728336,
+      "bytes": 8640
+    },
+    {
+      "family": "blockhigh",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_004.ogg",
+          "sha256": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+          "hp": 280,
+          "lp": 5200,
+          "vol": 0.42,
+          "delay": 0,
+          "dur": 0.09,
+          "power": 1
+        },
+        {
+          "source": "impactWood_light_000.ogg",
+          "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
+          "hp": 420,
+          "lp": 7500,
+          "vol": 0.7,
+          "delay": 0.018,
+          "dur": 0.07,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "e95974b394e9ed3bde451813100506887084eb6634087cdbb48440c00aa943a7",
+      "durationSec": 0.18,
+      "peak": 0.699999988079071,
+      "rms": 0.08773038786234899,
+      "bytes": 8640
+    },
+    {
+      "family": "blocklow",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "footstep_concrete_001.ogg",
+          "sha256": "507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d",
+          "hp": 190,
+          "lp": 4800,
+          "vol": 0.78,
+          "delay": 0,
+          "dur": 0.105,
+          "power": 1
+        },
+        {
+          "source": "impactSoft_medium_002.ogg",
+          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
+          "hp": 180,
+          "lp": 2600,
+          "vol": 0.2,
+          "delay": 0.016,
+          "dur": 0.09,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "6021ab8b2e0994481a5fef45ef2cda4883bc4733d6f8536475fe98976363cdcb",
+      "durationSec": 0.205,
+      "peak": 0.699999988079071,
+      "rms": 0.06304492059513911,
+      "bytes": 9840
+    },
+    {
+      "family": "blocklow",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "footstep_concrete_003.ogg",
+          "sha256": "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b",
+          "hp": 190,
+          "lp": 4800,
+          "vol": 0.78,
+          "delay": 0,
+          "dur": 0.105,
+          "power": 1
+        },
+        {
+          "source": "impactSoft_medium_004.ogg",
+          "sha256": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+          "hp": 180,
+          "lp": 2600,
+          "vol": 0.2,
+          "delay": 0.016,
+          "dur": 0.09,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "c156e8f7a846c9d9de54e173da7d1374f7c2b49c716f3d299ed6f4927a393f62",
+      "durationSec": 0.205,
+      "peak": 0.699999988079071,
+      "rms": 0.0661427735810604,
+      "bytes": 9840
+    },
+    {
+      "family": "blocklow",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "footstep_concrete_004.ogg",
+          "sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+          "hp": 190,
+          "lp": 4800,
+          "vol": 0.78,
+          "delay": 0,
+          "dur": 0.105,
+          "power": 1
+        },
+        {
+          "source": "impactSoft_medium_000.ogg",
+          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+          "hp": 180,
+          "lp": 2600,
+          "vol": 0.2,
+          "delay": 0.016,
+          "dur": 0.09,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "15f7b1a50688f9adacb3c4023fc115058f8bf13777b1530916dc830c06c9efdf",
+      "durationSec": 0.205,
+      "peak": 0.699999988079071,
+      "rms": 0.06600274651706776,
+      "bytes": 9840
+    },
+    {
+      "family": "landing",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "footstep_carpet_004.ogg",
+          "sha256": "4ae7454338d57c7d102145919ae653c7d010eb542797c4f25a1c7470be3a7e4c",
+          "hp": 125,
+          "lp": 4000,
+          "vol": 0.72,
+          "delay": 0,
+          "dur": 0.15,
+          "power": 1
+        },
+        {
+          "source": "footstep_concrete_003.ogg",
+          "sha256": "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b",
+          "hp": 170,
+          "lp": 4200,
+          "vol": 0.24,
+          "delay": 0.033,
+          "dur": 0.08,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "3339ccb0542e04bb09e45296f67610d67a0b555ab2e348be6d981bed24202464",
+      "durationSec": 0.23,
+      "peak": 0.699999988079071,
+      "rms": 0.0677588488913252,
+      "bytes": 11040
+    },
+    {
+      "family": "landing",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "footstep_carpet_000.ogg",
+          "sha256": "b9524658b52a99a20590f8feefc103088637fd13ea8ec35811aee785e1f2f330",
+          "hp": 125,
+          "lp": 4000,
+          "vol": 0.72,
+          "delay": 0,
+          "dur": 0.15,
+          "power": 1
+        },
+        {
+          "source": "footstep_concrete_004.ogg",
+          "sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+          "hp": 170,
+          "lp": 4200,
+          "vol": 0.24,
+          "delay": 0.033,
+          "dur": 0.08,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "7788ab62fe651f5228fead3ad02b11e1e2ce40b0cc83bce891fa609d2b90d749",
+      "durationSec": 0.23,
+      "peak": 0.699999988079071,
+      "rms": 0.06933258927405628,
+      "bytes": 11040
+    },
+    {
+      "family": "landing",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "footstep_carpet_002.ogg",
+          "sha256": "9af3c3f76705107339e72036e4053bdca3eaa50ad31c8c929f42ce8d40e5d781",
+          "hp": 125,
+          "lp": 4000,
+          "vol": 0.72,
+          "delay": 0,
+          "dur": 0.15,
+          "power": 1
+        },
+        {
+          "source": "footstep_concrete_001.ogg",
+          "sha256": "507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d",
+          "hp": 170,
+          "lp": 4200,
+          "vol": 0.24,
+          "delay": 0.033,
+          "dur": 0.08,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "346ae65c66cbf96c12f99af365584a09ab9fd80ee0d7723d32600ed00e0c3efd",
+      "durationSec": 0.23,
+      "peak": 0.699999988079071,
+      "rms": 0.07934356134326744,
+      "bytes": 11040
+    },
+    {
+      "family": "blockjump",
+      "variant": 0,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_004.ogg",
+          "sha256": "b0a4dea90eed47accf50b768beff1166f2f1486fb139e4d025b2427637624bca",
+          "hp": 220,
+          "lp": 4700,
+          "vol": 0.52,
+          "delay": 0,
+          "dur": 0.11,
+          "power": 1
+        },
+        {
+          "source": "footstep_carpet_000.ogg",
+          "sha256": "b9524658b52a99a20590f8feefc103088637fd13ea8ec35811aee785e1f2f330",
+          "hp": 260,
+          "lp": 5500,
+          "vol": 0.68,
+          "delay": 0.027,
+          "dur": 0.11,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "5ec15f455defa21c97f9fd094c46cfe61a511227e5fb97335ce10bd65f783bac",
+      "durationSec": 0.275,
+      "peak": 0.699999988079071,
+      "rms": 0.10872236188377771,
+      "bytes": 13200
+    },
+    {
+      "family": "blockjump",
+      "variant": 1,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_000.ogg",
+          "sha256": "7d3ba0bb5e60a11b5d3e558c141303dcf494256675fbf753c0d252d2cf0481e3",
+          "hp": 220,
+          "lp": 4700,
+          "vol": 0.52,
+          "delay": 0,
+          "dur": 0.11,
+          "power": 1
+        },
+        {
+          "source": "footstep_carpet_002.ogg",
+          "sha256": "9af3c3f76705107339e72036e4053bdca3eaa50ad31c8c929f42ce8d40e5d781",
+          "hp": 260,
+          "lp": 5500,
+          "vol": 0.68,
+          "delay": 0.027,
+          "dur": 0.11,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "d255727f8ceaad39c82a90244b6d4fc17e70f253f60777b74e09dc48eb0981bd",
+      "durationSec": 0.275,
+      "peak": 0.699999988079071,
+      "rms": 0.07242742052231288,
+      "bytes": 13200
+    },
+    {
+      "family": "blockjump",
+      "variant": 2,
+      "sourceLayers": [
+        {
+          "source": "impactSoft_medium_002.ogg",
+          "sha256": "5069e3571a77d7f7aae9ef71d0364aa245fb7d64a7c8cc9956f221d03088c089",
+          "hp": 220,
+          "lp": 4700,
+          "vol": 0.52,
+          "delay": 0,
+          "dur": 0.11,
+          "power": 1
+        },
+        {
+          "source": "footstep_carpet_004.ogg",
+          "sha256": "4ae7454338d57c7d102145919ae653c7d010eb542797c4f25a1c7470be3a7e4c",
+          "hp": 260,
+          "lp": 5500,
+          "vol": 0.68,
+          "delay": 0.027,
+          "dur": 0.11,
+          "power": 1
+        }
+      ],
+      "pcmSha256": "8bdb9a5682734060206d7c36062e9a5f1b39d4dbf048c740eb651db097dbe798",
+      "durationSec": 0.275,
+      "peak": 0.699999988079071,
+      "rms": 0.1023588050209099,
+      "bytes": 13200
+    }
+  ],
+  "spectrum": [
+    {
+      "family": "punch",
+      "variant": 0,
+      "maxBinPct": 3.5,
+      "low80Pct": 24.7,
+      "centroid": 754
+    },
+    {
+      "family": "punch",
+      "variant": 1,
+      "maxBinPct": 5.3,
+      "low80Pct": 27.3,
+      "centroid": 553
+    },
+    {
+      "family": "punch",
+      "variant": 2,
+      "maxBinPct": 2.9,
+      "low80Pct": 15,
+      "centroid": 1050
+    },
+    {
+      "family": "highkick",
+      "variant": 0,
+      "maxBinPct": 1.6,
+      "low80Pct": 1,
+      "centroid": 537
+    },
+    {
+      "family": "highkick",
+      "variant": 1,
+      "maxBinPct": 1.5,
+      "low80Pct": 0.9,
+      "centroid": 503
+    },
+    {
+      "family": "highkick",
+      "variant": 2,
+      "maxBinPct": 1.8,
+      "low80Pct": 0.9,
+      "centroid": 512
+    },
+    {
+      "family": "lowkick",
+      "variant": 0,
+      "maxBinPct": 4.3,
+      "low80Pct": 27.4,
+      "centroid": 481
+    },
+    {
+      "family": "lowkick",
+      "variant": 1,
+      "maxBinPct": 3.5,
+      "low80Pct": 37.5,
+      "centroid": 886
+    },
+    {
+      "family": "lowkick",
+      "variant": 2,
+      "maxBinPct": 1.9,
+      "low80Pct": 16,
+      "centroid": 374
+    },
+    {
+      "family": "jumpkick",
+      "variant": 0,
+      "maxBinPct": 4.6,
+      "low80Pct": 13.5,
+      "centroid": 357
+    },
+    {
+      "family": "jumpkick",
+      "variant": 1,
+      "maxBinPct": 2.8,
+      "low80Pct": 12.3,
+      "centroid": 429
+    },
+    {
+      "family": "jumpkick",
+      "variant": 2,
+      "maxBinPct": 4.8,
+      "low80Pct": 25.2,
+      "centroid": 411
+    },
+    {
+      "family": "blockhigh",
+      "variant": 0,
+      "maxBinPct": 2.6,
+      "low80Pct": 2.8,
+      "centroid": 313
+    },
+    {
+      "family": "blockhigh",
+      "variant": 1,
+      "maxBinPct": 3.1,
+      "low80Pct": 9.3,
+      "centroid": 309
+    },
+    {
+      "family": "blockhigh",
+      "variant": 2,
+      "maxBinPct": 3.2,
+      "low80Pct": 6.5,
+      "centroid": 298
+    },
+    {
+      "family": "blocklow",
+      "variant": 0,
+      "maxBinPct": 3.4,
+      "low80Pct": 6.8,
+      "centroid": 294
+    },
+    {
+      "family": "blocklow",
+      "variant": 1,
+      "maxBinPct": 3.9,
+      "low80Pct": 5,
+      "centroid": 254
+    },
+    {
+      "family": "blocklow",
+      "variant": 2,
+      "maxBinPct": 2.8,
+      "low80Pct": 2.3,
+      "centroid": 265
+    },
+    {
+      "family": "landing",
+      "variant": 0,
+      "maxBinPct": 1.8,
+      "low80Pct": 1.2,
+      "centroid": 339
+    },
+    {
+      "family": "landing",
+      "variant": 1,
+      "maxBinPct": 1.6,
+      "low80Pct": 1.7,
+      "centroid": 397
+    },
+    {
+      "family": "landing",
+      "variant": 2,
+      "maxBinPct": 2.5,
+      "low80Pct": 1.8,
+      "centroid": 440
+    },
+    {
+      "family": "blockjump",
+      "variant": 0,
+      "maxBinPct": 4.8,
+      "low80Pct": 10.1,
+      "centroid": 256
+    },
+    {
+      "family": "blockjump",
+      "variant": 1,
+      "maxBinPct": 3.9,
+      "low80Pct": 3.5,
+      "centroid": 360
+    },
+    {
+      "family": "blockjump",
+      "variant": 2,
+      "maxBinPct": 5.5,
+      "low80Pct": 15.5,
+      "centroid": 225
+    }
+  ]
+}

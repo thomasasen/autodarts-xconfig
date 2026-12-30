@@ -28,13 +28,21 @@ export function createPartyStreamMusic(windowRef, { tracks = [], fallback, timeo
     const selected=cursor;cursor=(cursor+1)%candidates.length;attempted++;const track=candidates[selected];resumeIndex=selected;
     if(!track||typeof windowRef?.Audio!=="function"){tryFallback(token);return;}
     let audio;try{audio=new windowRef.Audio();}catch{advance(token);return;}
-    const entry={audio,track,listeners:[],failed:false};active=entry;
+    const entry={audio,track,listeners:[],failed:false,pauseRetries:0,resumePending:false};active=entry;
     const valid=()=>token===generation&&running&&active===entry&&!disposed;
     const fail=()=>{if(!valid()||entry.failed)return;entry.failed=true;resumeOffset=0;advance(token);};
     function listen(event,handler){audio.addEventListener(event,handler);entry.listeners.push([event,handler]);}
-    function arm(){if(!valid())return;clearTimer();timer=schedule(fail,timeoutMs);}
-    function playing(){if(!valid())return;clearTimer();resolve(true);}
-    listen("loadedmetadata",()=>{if(valid()&&resumeOffset>0&&Number.isFinite(audio.duration)&&audio.duration>0)try{audio.currentTime=resumeOffset%audio.duration;}catch { /* nonseekable stream */ }});listen("error",fail);listen("ended",fail);listen("waiting",arm);listen("stalled",arm);listen("playing",playing);listen("timeupdate",()=>{if(valid())clearTimer();});
+    function arm(ms=timeoutMs){if(!valid())return;clearTimer();timer=schedule(fail,entry.resumePending?Math.min(ms,1000):ms);}
+    function playing(){if(!valid())return;entry.resumePending=false;clearTimer();resolve(true);}
+    // Native media may pause without a JS pause() call (e.g. transient browser audio focus).
+    // The controller owns playback; explicit stop/release removes these listeners first.
+    function recoverPause(){if(!valid()||!audio.paused||audio.ended||entry.resumePending)return;
+      if(entry.pauseRetries>=2){fail();return;}entry.pauseRetries++;entry.resumePending=true;
+      arm(Math.min(timeoutMs,1000));
+      try{Promise.resolve(audio.play()).then(()=>{if(!valid())return;if(audio.paused)fail();else playing();},fail);}catch{fail();}
+    }
+    listen("loadedmetadata",()=>{if(valid()&&resumeOffset>0&&Number.isFinite(audio.duration)&&audio.duration>0)try{audio.currentTime=resumeOffset%audio.duration;}catch { /* nonseekable stream */ }});listen("error",fail);listen("ended",fail);function waiting(){if(entry.resumePending&&timer!==null)return;arm();}
+    listen("waiting",waiting);listen("stalled",waiting);listen("playing",playing);listen("pause",recoverPause);listen("timeupdate",()=>{if(valid()&&!audio.paused&&!entry.resumePending)clearTimer();});
     try{audio.preload="none";audio.loop=true;refresh();audio.src=track.url;arm();
       Promise.resolve(audio.play()).then(()=>{if(valid())playing();},fail);
     }catch{fail();}

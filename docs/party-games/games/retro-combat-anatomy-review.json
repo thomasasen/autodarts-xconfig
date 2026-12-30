@@ -1,0 +1,626 @@
+{
+  "method": "Targeted original character pose edits for visible digit anomalies; independently reviewed native-size before/after. Exact existing encoded and logical dimensions and alias identity preserved. No unrelated original asset recompressed. Standard WebP quantization of new replacement rasters only; source PNGs and before/after records retained separately.",
+  "limitations": [
+    "Naturally occluded digits are not counted as defects. Tidal v2/v3 replacement candidates were rejected due unclear curled fingers and remain original. Intentional four arms of Monolith and transformed Thorn plant claw unchanged. No claim that every hidden digit or unused frame is anatomically verified."
+  ],
+  "replacements": [
+    {
+      "fighter": "tidal",
+      "pose": "idle",
+      "aliases": [
+        "idle"
+      ],
+      "originalSha256": "b97becd774c3d3d192ad411072745a5edcee8886d07a01ad3eef1b7e0d24d582",
+      "replacementSha256": "ca3500b205236e298383c5598f923534482710f2a6b3340551ad45cda42eb4fd",
+      "encodedDimensions": [
+        153,
+        184
+      ],
+      "runtimeDimensions": [
+        253,
+        305
+      ],
+      "bytes": 7970
+    },
+    {
+      "fighter": "tidal",
+      "pose": "guard",
+      "aliases": [
+        "guard"
+      ],
+      "originalSha256": "d5034dea320a65f4282e5377b1786af1b11e68b68ac95ae61f86fb51d81031bc",
+      "replacementSha256": "1faaa5fa710bd560d43f0ac83e24201fc56a02bd88ce18aa5e9da3fa0f126035",
+      "encodedDimensions": [
+        156,
+        184
+      ],
+      "runtimeDimensions": [
+        259,
+        305
+      ],
+      "bytes": 7750
+    },
+    {
+      "fighter": "volt",
+      "pose": "guard",
+      "aliases": [
+        "guard",
+        "walk1",
+        "walk3"
+      ],
+      "originalSha256": "a585d8b966cbd468ee70a2b643da135b41f235d8019774fe1971913ace67a818",
+      "replacementSha256": "16036c5c4ec77147c949895700300c3d3d538b38112d35aa29e42bd56d2323f7",
+      "encodedDimensions": [
+        158,
+        184
+      ],
+      "runtimeDimensions": [
+        248,
+        289
+      ],
+      "bytes": 10290
+    },
+    {
+      "fighter": "tempest",
+      "pose": "idle",
+      "aliases": [
+        "idle"
+      ],
+      "originalSha256": "6619f47482734290b7266df331be4e60d83613894c2d2b78ffa056c9a0770b68",
+      "replacementSha256": "205bdf4c96b2f9d1e90e541560d4721c7309f0a7b13c33d22c52727fc2f46f8c",
+      "encodedDimensions": [
+        168,
+        184
+      ],
+      "runtimeDimensions": [
+        278,
+        305
+      ],
+      "bytes": 12996
+    },
+    {
+      "fighter": "volt",
+      "pose": "hit",
+      "aliases": [
+        "hit",
+        "bodyhit"
+      ],
+      "originalSha256": "e00293190d075f76493fe4cfa659503cbe9d1c4410f9d4362f2c0d4cfd7447e5",
+      "replacementSha256": "8db616e38ca28cdef0d05533abc8e12d911e4d966dc49e9f5a3c685456bad1dc",
+      "encodedDimensions": [
+        149,
+        184
+      ],
+      "runtimeDimensions": [
+        232,
+        287
+      ],
+      "bytes": 10750
+    },
+    {
+      "fighter": "volt",
+      "pose": "airhit",
+      "aliases": [
+        "airhit"
+      ],
+      "originalSha256": "4fc2d9594eb8f810e80cbb22b1d2fbc11dcd19a872f810e076a6ee9388f480fb",
+      "replacementSha256": "41e8fb637ad1aa8e0a463bb6e63a75df59dabf50a9c531fe3b95141c66ae6a29",
+      "encodedDimensions": [
+        190,
+        138
+      ],
+      "runtimeDimensions": [
+        316,
+        230
+      ],
+      "bytes": 10056
+    },
+    {
+      "fighter": "tempest",
+      "pose": "hit",
+      "aliases": [
+        "hit",
+        "bodyhit"
+      ],
+      "originalSha256": "cadf17768388a6e60730a73dc42683d345d0eef83ec852e63d7c7f366587414e",
+      "replacementSha256": "da0258583de8b519bef0b748dbd01577203920a6e78f21a8e915eec4cc1677f5",
+      "encodedDimensions": [
+        190,
+        151
+      ],
+      "runtimeDimensions": [
+        325,
+        258
+      ],
+      "bytes": 12430
+    },
+    {
+      "fighter": "tempest",
+      "pose": "jumpkick",
+      "aliases": [
+        "jumpkick"
+      ],
+      "originalSha256": "afd5135683b1d1b2392d78d37a2d62bbbf0ca27baa6c3f6b75eed67b817c786a",
+      "replacementSha256": "99cc7e23a82353f337b3a025be38ff432261e594c063c7264bd20152e0705d74",
+      "encodedDimensions": [
+        190,
+        122
+      ],
+      "runtimeDimensions": [
+        349,
+        225
+      ],
+      "bytes": 10338
+    },
+    {
+      "fighter": "volt",
+      "pose": "recover",
+      "aliases": [
+        "recover"
+      ],
+      "originalSha256": "3bf166ac342607b14c211496c198d26e3afb3d25e7c72bacdfe489af50f30a12",
+      "replacementSha256": "44009ba9c7d99a930b73c0611f577390a42506158d3260dc1b61db448de913a5",
+      "encodedDimensions": [
+        126,
+        184
+      ],
+      "runtimeDimensions": [
+        219,
+        319
+      ],
+      "bytes": 10626
+    },
+    {
+      "fighter": "tempest",
+      "pose": "jump",
+      "aliases": [
+        "jump"
+      ],
+      "originalSha256": "db0bd7199938e5b13221a2cb92eedd6ce7d75de3fd2dadab26fe57a8951ddb5b",
+      "replacementSha256": "9c9a611383d96bdea66a10e31bf022fe7ee29440eb51353ceeba9127e86f28be",
+      "encodedDimensions": [
+        179,
+        184
+      ],
+      "runtimeDimensions": [
+        235,
+        242
+      ],
+      "bytes": 14118
+    },
+    {
+      "fighter": "tempest",
+      "pose": "airhit",
+      "aliases": [
+        "airhit"
+      ],
+      "originalSha256": "f58e037aad0bf5d167b56cc8bca5865a4012b29baa8270e7f8bbe2dd3947a927",
+      "replacementSha256": "3147f8d6d99c6bb853d5d51b80e56712f91bb441415c0b896d600189ca460914",
+      "encodedDimensions": [
+        190,
+        127
+      ],
+      "runtimeDimensions": [
+        343,
+        230
+      ],
+      "bytes": 10928
+    },
+    {
+      "fighter": "tidal",
+      "pose": "hit",
+      "aliases": [
+        "hit"
+      ],
+      "originalSha256": "c87d000a4f453b3f9916f5e586071145ad3f219bcffb599e3e21993d9b96b1ab",
+      "replacementSha256": "a1e744e06efd3f07165578d77a8e19c8b51416887b8ae179e3dfe6ef416451ec",
+      "encodedDimensions": [
+        139,
+        184
+      ],
+      "runtimeDimensions": [
+        219,
+        289
+      ],
+      "bytes": 7750
+    },
+    {
+      "fighter": "tidal",
+      "pose": "wind",
+      "aliases": [
+        "wind"
+      ],
+      "originalSha256": "ca82333d11f778cca338e1b3dac3e88ac31e857c5014ad4278181113a23c405e",
+      "replacementSha256": "6d3435c12b282023020b4c51299ea9ce8267568a02ceaedf93355551fcc87441",
+      "encodedDimensions": [
+        190,
+        173
+      ],
+      "runtimeDimensions": [
+        258,
+        235
+      ],
+      "bytes": 9106
+    },
+    {
+      "fighter": "tidal",
+      "pose": "walk1",
+      "aliases": [
+        "walk1"
+      ],
+      "originalSha256": "81e4dd907883b1063b9665fa631872eddf077bbcaca0bb05c24efe55e7f871ff",
+      "replacementSha256": "8b31578061f32a2e1fa511eb887899e26bf7d17bace36c582612410ab16945e6",
+      "encodedDimensions": [
+        130,
+        184
+      ],
+      "runtimeDimensions": [
+        214,
+        303
+      ],
+      "bytes": 6422
+    },
+    {
+      "fighter": "tidal",
+      "pose": "walk2",
+      "aliases": [
+        "walk2"
+      ],
+      "originalSha256": "56da153165d468b220fbaf60d05d8d6e17ae1078759d4355773df8d060e83fc6",
+      "replacementSha256": "7cc2d9e0adc1f3e513f495f434947ed0f3b2b7b1d173343b15fe2c765cb09e78",
+      "encodedDimensions": [
+        108,
+        184
+      ],
+      "runtimeDimensions": [
+        178,
+        304
+      ],
+      "bytes": 6414
+    },
+    {
+      "fighter": "tidal",
+      "pose": "jump",
+      "aliases": [
+        "jump"
+      ],
+      "originalSha256": "f9332f5dfb10e3aa60574a6ed86e5e17c62de279b86f141ce0c30596d980adfb",
+      "replacementSha256": "757cf9edb48e62f4e74e1b0d8cef7eb34da332328a51a4db08628088547f4e46",
+      "encodedDimensions": [
+        159,
+        184
+      ],
+      "runtimeDimensions": [
+        200,
+        231
+      ],
+      "bytes": 9820
+    },
+    {
+      "fighter": "tidal",
+      "pose": "land",
+      "aliases": [
+        "land"
+      ],
+      "originalSha256": "7111ee40732d1c7805edc51bf4671348e7521d054467b87f2394f021d5c6aa44",
+      "replacementSha256": "a82a8949dba439c49d7b6cc86383618f6384166ebbc7af5228e47d852c66969a",
+      "encodedDimensions": [
+        190,
+        153
+      ],
+      "runtimeDimensions": [
+        290,
+        234
+      ],
+      "bytes": 10118
+    },
+    {
+      "fighter": "wraith",
+      "pose": "idle",
+      "aliases": [
+        "idle"
+      ],
+      "originalSha256": "dcb614766e8d86f034253a1c5673ea65a27fa14129656493c57e05b5bff5de4e",
+      "replacementSha256": "5457c05f2b78a3085247a96a1208bf58e9ce590414b15fdbc597e4ab82c0c708",
+      "encodedDimensions": [
+        142,
+        184
+      ],
+      "runtimeDimensions": [
+        236,
+        305
+      ],
+      "bytes": 8676
+    },
+    {
+      "fighter": "wraith",
+      "pose": "jumpkick",
+      "aliases": [
+        "jumpkick"
+      ],
+      "originalSha256": "45e5976e7f0c1753cbff9d42b2593ccbe1875f84a8ac9f4f4ffdcfbc99bdb55c",
+      "replacementSha256": "03245da23dcda25038f0da331e6d7a4b4d9f269c767ddc3709ce6eec334e2ad5",
+      "encodedDimensions": [
+        190,
+        110
+      ],
+      "runtimeDimensions": [
+        343,
+        198
+      ],
+      "bytes": 7686
+    },
+    {
+      "fighter": "wraith",
+      "pose": "hit",
+      "aliases": [
+        "hit",
+        "bodyhit"
+      ],
+      "originalSha256": "426ad12482b366a25a9ab1fa8172e7b44741491b05108fc731f9bef78f3977f3",
+      "replacementSha256": "62e9db35a6caf8041664426a5d1a4d8b15546f09a793964932713313bd04dfcb",
+      "encodedDimensions": [
+        187,
+        184
+      ],
+      "runtimeDimensions": [
+        288,
+        284
+      ],
+      "bytes": 9986
+    },
+    {
+      "fighter": "wraith",
+      "pose": "airhit",
+      "aliases": [
+        "airhit"
+      ],
+      "originalSha256": "e09806f32e60bc52600ee69973ea7ad47f5be696a0c078531a799c47b2d0cdf2",
+      "replacementSha256": "65c3d20aad86379ab3e10a1aa56364231740374d8b31170bf4a1fa8fafe6bb31",
+      "encodedDimensions": [
+        190,
+        126
+      ],
+      "runtimeDimensions": [
+        298,
+        198
+      ],
+      "bytes": 8224
+    },
+    {
+      "fighter": "quake",
+      "pose": "hit",
+      "aliases": [
+        "hit",
+        "bodyhit"
+      ],
+      "originalSha256": "8e8c7d3c2a71d4f8384776bf1187ecf0c137b38c3dbbff59475df4d09733746d",
+      "replacementSha256": "9bb6e02196f749ee28193693dcf26d30ab5145e0e6c644c260d636b8fd3cb344",
+      "encodedDimensions": [
+        151,
+        184
+      ],
+      "runtimeDimensions": [
+        278,
+        339
+      ],
+      "bytes": 9136
+    },
+    {
+      "fighter": "quake",
+      "pose": "airhit",
+      "aliases": [
+        "airhit"
+      ],
+      "originalSha256": "791c4fdc30e13be9fd85ad282163a4756946a76694d812d87179e3032c9ef112",
+      "replacementSha256": "b863efa4afec32e34abeb05b41abc1e2f421ea797ed2fbb0be27739aa22608b3",
+      "encodedDimensions": [
+        190,
+        152
+      ],
+      "runtimeDimensions": [
+        332,
+        266
+      ],
+      "bytes": 8294
+    },
+    {
+      "fighter": "quake",
+      "pose": "recover",
+      "aliases": [
+        "recover"
+      ],
+      "originalSha256": "3fbdbc5791494e6450a262a5e4bb7510c90dcf5f17a3c4a519110a8a778f4dff",
+      "replacementSha256": "0e4c990bff1ab7fdf8ff903cfd6669ea0564af56715ed90d8272b71fa2367baa",
+      "encodedDimensions": [
+        150,
+        184
+      ],
+      "runtimeDimensions": [
+        293,
+        359
+      ],
+      "bytes": 8776
+    },
+    {
+      "fighter": "quake",
+      "pose": "cast",
+      "aliases": [
+        "cast"
+      ],
+      "originalSha256": "6cc9172689b25adb9544d4962d01e339c34b16acfde4d5d7dd74426df6ee49be",
+      "replacementSha256": "eeb78a9f47d206bfe488e4d077c9ab5c902cc9b58426f6f64689d0f14ec18026",
+      "encodedDimensions": [
+        190,
+        183
+      ],
+      "runtimeDimensions": [
+        340,
+        328
+      ],
+      "bytes": 8438
+    },
+    {
+      "fighter": "inferno",
+      "pose": "idle",
+      "aliases": [
+        "idle"
+      ],
+      "originalSha256": "e34b2c45c01039f18fd9a93d215f23aa097269fdd54bedc2e053a0c31ed354f2",
+      "replacementSha256": "9c1c325e54d597f258d21277133dac50875aa8621c39ae5ff3092b3f128716b6",
+      "encodedDimensions": [
+        162,
+        184
+      ],
+      "runtimeDimensions": [
+        269,
+        305
+      ],
+      "bytes": 8448
+    },
+    {
+      "fighter": "inferno",
+      "pose": "hit",
+      "aliases": [
+        "hit"
+      ],
+      "originalSha256": "6a078a75347bb9ce96e258a1727f9f5a26bff596c50707f3b1743652e0401cbe",
+      "replacementSha256": "b02fa16f6f0339d71791b0b6e42f0e9116e528e662b1268b3a8fe45e3d56d50e",
+      "encodedDimensions": [
+        144,
+        184
+      ],
+      "runtimeDimensions": [
+        227,
+        291
+      ],
+      "bytes": 7834
+    },
+    {
+      "fighter": "inferno",
+      "pose": "walk1",
+      "aliases": [
+        "walk1"
+      ],
+      "originalSha256": "b2a5a8f07975d26f77ba765b7ea0c3fcab3a2a2a8cf77fdbfb843525dea658e6",
+      "replacementSha256": "b7c93f024386b58bbffc16eefbb8096ce29f2a0865f976cc5a83a5cbb32470d1",
+      "encodedDimensions": [
+        133,
+        184
+      ],
+      "runtimeDimensions": [
+        218,
+        302
+      ],
+      "bytes": 6802
+    },
+    {
+      "fighter": "inferno",
+      "pose": "walk2",
+      "aliases": [
+        "walk2"
+      ],
+      "originalSha256": "f71c60eca1381fe54b4a5ef3985b58f7992027c6b145d23d116653dd14e65466",
+      "replacementSha256": "59f452aefc26aeefeb7b5b800055a8cbe0e8a7bf2154adad664c2aee7dddec1b",
+      "encodedDimensions": [
+        110,
+        184
+      ],
+      "runtimeDimensions": [
+        183,
+        306
+      ],
+      "bytes": 6588
+    },
+    {
+      "fighter": "inferno",
+      "pose": "wind",
+      "aliases": [
+        "wind"
+      ],
+      "originalSha256": "ae13f15e31da8d89ef60f8b7263124667705d2d8f0d3bee47c18ce7386c936aa",
+      "replacementSha256": "930275d8a45da609b5812c1db4d9966cf22447cca01e163b60ceee271218bf9c",
+      "encodedDimensions": [
+        190,
+        183
+      ],
+      "runtimeDimensions": [
+        267,
+        257
+      ],
+      "bytes": 9516
+    },
+    {
+      "fighter": "tidal",
+      "pose": "back",
+      "aliases": [
+        "back"
+      ],
+      "originalSha256": "d103fe7ff2df5d7309f3ad61e719cd457025a40963bf2eb14fb479e0896a0b45",
+      "replacementSha256": "c97f62d650f7683da468ca28e636168995e3473166e7f8b889c09970d57a3c4e",
+      "encodedDimensions": [
+        148,
+        184
+      ],
+      "runtimeDimensions": [
+        241,
+        299
+      ],
+      "bytes": 9002
+    },
+    {
+      "fighter": "tidal",
+      "pose": "airhit",
+      "aliases": [
+        "airhit"
+      ],
+      "originalSha256": "2cdb0c9f6068b36e3690dafcdff41452edda69c7d9a3519d7d6892dcf79088f7",
+      "replacementSha256": "6a63ce70a0d7133c6e6717443ce78c030973ec7363cd5819bb8263e0423c95a2",
+      "encodedDimensions": [
+        190,
+        134
+      ],
+      "runtimeDimensions": [
+        300,
+        212
+      ],
+      "bytes": 8236
+    },
+    {
+      "fighter": "tidal",
+      "pose": "jumpkick",
+      "aliases": [
+        "jumpkick"
+      ],
+      "originalSha256": "1faee3363acf1b9f186daafcda2de6f948038645d8000e61445e9fc0eed02d55",
+      "replacementSha256": "88a05ade4373ec5d8954b68ec00d5da2ed2e01c689680294da48ea6536371f85",
+      "encodedDimensions": [
+        190,
+        148
+      ],
+      "runtimeDimensions": [
+        307,
+        239
+      ],
+      "bytes": 8294
+    },
+    {
+      "fighter": "tidal",
+      "pose": "win",
+      "aliases": [
+        "win"
+      ],
+      "originalSha256": "f6b67694a038a4e8a741a3418a523f852dd7c3a7438abaffe36073bbfa5e8c65",
+      "replacementSha256": "ee52bb329948c7aacd9ec88b5296f230b7298933214fe27338ec94b9749f27e2",
+      "encodedDimensions": [
+        150,
+        184
+      ],
+      "runtimeDimensions": [
+        266,
+        327
+      ],
+      "bytes": 8348
+    }
+  ]
+}

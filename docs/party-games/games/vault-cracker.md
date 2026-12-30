@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
 
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
+Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 

@@ -98,7 +98,7 @@ export function normalizeBoardState(raw) {
   return { phase, darts };
 }
 
-export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot }) {
+export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot, onCorrection, onAcceptedVisit }) {
   let started = false;
   let failed = false;
   let taking = false;
@@ -149,15 +149,25 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
       }
       if (taking || darts.length < accepted.length ||
           accepted.some((d, index) => d.key !== darts[index]?.key)) {
-        fail("Wurfkorrektur oder Abziehen nicht eindeutig erkannt.");
-        return;
+        // Only an explicitly opted-in game can confirm a same-length
+        // replacement before removal. Other games keep fail-stop behavior.
+        const corrected = !taking && darts.length === accepted.length &&
+          onCorrection?.(accepted.map(d => ({...d})), darts, metadata) === true;
+        if (!corrected) {
+          fail("Wurfkorrektur oder Abziehen nicht eindeutig erkannt.");
+          return;
+        }
+        accepted = [...darts];
       }
       for (const entry of darts.slice(accepted.length)) {
         accepted.push(entry);
         // Returning false signals a finished game; do not score remaining darts.
         if (onDart(entry.score, entry) === false) { failed = true; break; }
       }
-      if (!failed) lastSnapshot = snapshot;
+      if (!failed) {
+        lastSnapshot = snapshot;
+        onAcceptedVisit?.(accepted.map(d => ({...d})), metadata);
+      }
     },
     // After an observation gap, only an unchanged, known snapshot is safe.
     // In particular, do not infer a throw or takeout from a newer snapshot.
@@ -173,6 +183,7 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
 }
 
 export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeout, onFault, onSnapshot,
+  onCorrection, onAcceptedVisit,
   schedule = setTimeout, unschedule = clearTimeout, now = Date.now, intervalMs = 500,
   requestTimeoutMs = 4000, reconnectAttempts = 0, onPause, onResume }) {
   const url = boardEndpoint(input);
@@ -206,7 +217,7 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
     stop();
     onFault(message,code);
   }
-  const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot });
+  const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot, onCorrection, onAcceptedVisit });
   function transportFault(message) {
     if (!active) return;
     if (!cursor.hasStarted() || retries >= retryLimit) { fail(message); return; }

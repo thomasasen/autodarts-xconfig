@@ -42,3 +42,27 @@ test("Retro demo and poster are the exact reviewed public-facing simulated gamep
   ];
   for(const [name,size,sha] of media){const bytes=await readFile(new URL(`../../docs/party-games/media/${name}`,import.meta.url));assert.equal(bytes.length,size,name);assert.equal(digest(bytes),sha,name);}
 });
+test("anatomical sprite repairs preserve exact approved raster hashes, dimensions and aliases", async () => {
+  const { RETRO_SPRITES } = await import("../../src/features/retro-combat/assets.js");
+  const manifest = JSON.parse(await readFile(new URL("../../docs/party-games/games/retro-combat-anatomy-review.json", import.meta.url), "utf8"));
+  assert.equal(manifest.replacements.length, 34);
+  assert.equal(new Set(manifest.replacements.map(entry => entry.fighter + ":" + entry.pose)).size, 34);
+  for (const repair of manifest.replacements) {
+    const originalAlias = RETRO_SPRITES[repair.fighter][repair.pose];
+    assert.deepEqual(Object.entries(RETRO_SPRITES[repair.fighter]).filter(([, value]) => value.url === originalAlias.url).map(([pose]) => pose).sort(), repair.aliases.slice().sort());
+    for (const alias of repair.aliases) {
+      const current = RETRO_SPRITES[repair.fighter][alias];
+      const bytes = Buffer.from(current.url.split(",")[1], "base64");
+      assert.deepEqual([current.w, current.h], repair.runtimeDimensions);
+      assert.equal(bytes.length, repair.bytes);
+      assert.equal(digest(bytes), repair.replacementSha256);
+      assert.notEqual(repair.replacementSha256, repair.originalSha256);
+    }
+  }
+});
+
+test("current 77-second simulation gameplay is the independently verified final video", async () => {
+  const bytes = await readFile(new URL("../../docs/party-games/media/retro-combat-demo-gameplay.mp4", import.meta.url));
+  assert.equal(bytes.length, 18165117);
+  assert.equal(digest(bytes), "f681af4bbda59278448ea16a8417297deb8f5c3f649a4401d4f611f3d846ad74");
+});

@@ -1,7 +1,7 @@
 import { createBoardAdapter } from "../../../shared/party-games/board-adapter.js";
 import { createBotTurnCoordinator } from "../../../shared/party-games/bot-engine.js";
 import { chooseRetroCombatBotTarget } from "../../../shared/party-games/retro-combat-bot.js";
-import { reduceRetroCombat } from "../../../domain/retro-combat-rules.js";
+import { normalizeRetroCombatSegment, reduceRetroCombat } from "../../../domain/retro-combat-rules.js";
 import { isNativeRouteBlocked, observeNativeGameRoute } from "../../vault-cracker/live/native-route-guard.js";
 
 // Owns physical transport and visit authority only. Game rules are confined
@@ -20,6 +20,9 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
   let serial = 0;
   let board;
   let stopRouteObserver = null;
+  let physical = [];
+  let pendingCorrection = null;
+  let correctionAllowed = false;
 
   const getStatus = () => ({ status, owner, ready, message, ...(status==="fault"&&faultCode?{faultCode}:{}) });
   const activePlayer = (state) => state?.players[state.activePlayerIndex];
@@ -33,6 +36,8 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     onStatus?.(getStatus());
   }
   function stopInputs() {
+    pendingCorrection = null;
+    correctionAllowed = false;
     board?.stop();
     bots.stop();
     stopRouteObserver?.();
@@ -118,12 +123,67 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     schedule, unschedule, random, isAnimating,
   });
 
+  function getCorrectionState() {
+    const state = getState();
+    if (status !== "playing" || owner !== "human" || !isCurrent(state) || !correctionAllowed ||
+      !physical.length || !["active-visit", "waiting-finisher", "waiting-takeout"].includes(state.status)) return null;
+    return { visitId: state.visit.id, generation, pending: Boolean(pendingCorrection),
+      segments: physical.map(d => d.effective) };
+  }
+  function correctDart({ dartIndex, segment, visitId, generation: expectedGeneration } = {}) {
+    const current = getCorrectionState();
+    const parsed = normalizeRetroCombatSegment(segment);
+    if (!current || current.pending || current.visitId !== visitId || current.generation !== expectedGeneration ||
+      !Number.isInteger(dartIndex) || !physical[dartIndex] || !parsed || physical[dartIndex].effective === parsed.segment) return false;
+    pendingCorrection = { dartIndex, segment: parsed.segment, visitId, generation,
+      afterRequest: board.getRequestSequence() };
+    correctionAllowed = true;
+    update("playing", "human", "Korrektur wird mit dem Board abgeglichen. Bitte nicht werfen oder abziehen.");
+    return true;
+  }
+  function correctionMatches(before, after, { requestSequence }) {
+    const pending = pendingCorrection;
+    if (!pending || requestSequence <= pending.afterRequest || before.length !== physical.length || after.length !== physical.length) return false;
+    return before.every((entry, i) => {
+      if (entry.key !== physical[i].key) return false;
+      if (i !== pending.dartIndex) return entry.key === after[i].key;
+      // The exact approved segment and unchanged non-null measured position
+      // bind the replacement to the same physical dart.
+      const [, x, y] = JSON.parse(entry.key);
+      const [, nextX, nextY] = JSON.parse(after[i].key);
+      return after[i].segment === pending.segment && Number.isFinite(x) && Number.isFinite(y) && x === nextX && y === nextY;
+    });
+  }
+  function onAcceptedVisit(entries, { requestSequence }) {
+    if (status !== "playing" || owner !== "human") return;
+    if (pendingCorrection && requestSequence <= pendingCorrection.afterRequest) return;
+    const changed = entries.length !== physical.length || entries.some((entry, i) => entry.key !== physical[i]?.key);
+    physical = entries.map((entry, i) => ({...entry, effective: physical[i]?.effective ?? entry.segment}));
+    correctionAllowed = true;
+    if (pendingCorrection) {
+      const correction = pendingCorrection;
+      pendingCorrection = null;
+      const state = getState();
+      if (state.visit.id !== correction.visitId || generation !== correction.generation || !physical[correction.dartIndex]) {
+        fault("Korrektur gehört nicht mehr zur aktiven Aufnahme."); return;
+      }
+      physical[correction.dartIndex].effective = correction.segment;
+      if (!dispatch("correct-physical-visit", { segments: physical.map(d => d.effective), confirmed: true })) return;
+      update("playing", "human", "Dart korrigiert. Aktueller Spielstand wurde neu berechnet.");
+    } else if (changed) onStatus?.(getStatus());
+  }
   function onSnapshot(snapshot, { requestSequence }) {
     if (status !== "playing" || !isCurrent(getState())) {
       fault("Partie wurde während der Board-Erfassung zurückgesetzt.");
       return false;
     }
     boardEmpty = snapshot.phase !== "taking" && snapshot.darts.length === 0;
+    const wasAllowed = correctionAllowed;
+    correctionAllowed = snapshot.phase === "ready";
+    if (wasAllowed !== correctionAllowed && physical.length) onStatus?.(getStatus());
+    if (pendingCorrection && (snapshot.phase !== "ready" || snapshot.darts.length !== physical.length)) {
+      fault("Board-Aufnahme hat sich während der Korrektur verändert. Bitte neu starten."); return false;
+    }
     if (owner !== "bot" && owner !== "handoff") return true;
     if (!boardEmpty) {
       fault("Unerwartete physische Board-Aktivität während Bot-Aufnahme oder Übergabe.");
@@ -147,6 +207,7 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
       sync();
     },
     onSnapshot,
+    onCorrection: correctionMatches, onAcceptedVisit,
     onDart(_score, entry) {
       const state = getState();
       if (status !== "playing" || owner !== "human" || activePlayer(state)?.kind !== "human" || !entry?.segment) {
@@ -169,12 +230,15 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
         return;
       }
       boardEmpty = true;
+      physical = []; correctionAllowed = false;
       if (!dispatch("takeout", { empty: true, confirmed: true })) return;
       selectOwner();
       sync();
     },
     onPause(reason) {
       if (status !== "playing") return false;
+      if (pendingCorrection) { fault("Verbindung während der Korrektur unterbrochen."); return false; }
+      correctionAllowed = false;
       bots.stop();
       update("paused", owner, `${reason} Bitte nicht werfen oder abziehen; Wiederverbindung wird geprüft.`);
       if (!transition("pause")) { fault("Spielzustand konnte nicht sicher pausiert werden."); return false; }
@@ -212,6 +276,6 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     stopInputs();
     if (status !== "finished" && status !== "stopped") update("stopped", null, "Board-Erfassung beendet.");
   }
-  return { start, sync, getStatus, getState, stop, dispose: stop,
+  return { start, sync, getStatus, getState, getCorrectionState, correctDart, stop, dispose: stop,
     pause() { if (status === "playing") fault("Manuell pausiert."); } };
 }

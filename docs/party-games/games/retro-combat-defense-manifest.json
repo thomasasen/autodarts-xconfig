@@ -1,0 +1,765 @@
+{
+  "provenance": "Generated original fictional fighter artwork guided by the user-authorized existing original Retro Combat sprite references. Crop/resize/encode only. No external game frames. Anchor positions are visually inspected in the image then snapped to nearest opaque pixel.",
+  "assets": [
+    {
+      "fighter": "inferno",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        241,
+        305
+      ],
+      "encodedDimensions": [
+        241,
+        305
+      ],
+      "anchor": {
+        "x": 0.721,
+        "y": 0.24
+      },
+      "encodedFile": "inferno-blockHigh.webp",
+      "sha256": "9c928fbcf629bb90a9a382ebfaf1e96962418a1366c45533772d29fa4a8819fc",
+      "bytes": 21674
+    },
+    {
+      "fighter": "inferno",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        176,
+        305
+      ],
+      "encodedDimensions": [
+        176,
+        305
+      ],
+      "anchor": {
+        "x": 0.783,
+        "y": 0.609
+      },
+      "encodedFile": "inferno-blockLow.webp",
+      "sha256": "b4903f904ec4876d7ce495c5cf1ddde70f3d227552dfda66e871ced2e631fbf9",
+      "bytes": 20358
+    },
+    {
+      "fighter": "inferno",
+      "pose": "daze",
+      "runtimeDimensions": [
+        202,
+        305
+      ],
+      "encodedDimensions": [
+        202,
+        305
+      ],
+      "anchor": {
+        "x": 0.1,
+        "y": 0.961
+      },
+      "encodedFile": "inferno-daze.webp",
+      "sha256": "6dc1b8c95cd4f07e95cfc7225b4689dd8064825041ee05c501e850b24992cee8",
+      "bytes": 23496
+    },
+    {
+      "fighter": "inferno",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        159,
+        305
+      ],
+      "encodedDimensions": [
+        127,
+        244
+      ],
+      "anchor": {
+        "x": 0.119,
+        "y": 0.959
+      },
+      "encodedFile": "inferno-daze2.final.webp",
+      "sha256": "a60d5f904e64721a907365ea2039b19ee53e4b910dccfe94165decd94ba5adcf",
+      "bytes": 11188
+    },
+    {
+      "fighter": "inferno",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        291,
+        235
+      ],
+      "encodedDimensions": [
+        291,
+        235
+      ],
+      "anchor": {
+        "x": 0.969,
+        "y": 0.872
+      },
+      "encodedFile": "inferno-lowAttack.webp",
+      "sha256": "f1fdde0586bfda0b625b8c8a754107c3d0150a05ba908f596a85d5e9813914f3",
+      "bytes": 19674
+    },
+    {
+      "fighter": "tidal",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        244,
+        305
+      ],
+      "encodedDimensions": [
+        244,
+        305
+      ],
+      "anchor": {
+        "x": 0.741,
+        "y": 0.191
+      },
+      "encodedFile": "tidal-blockHigh.webp",
+      "sha256": "c5b4abf0873a17588d8bc694d29eea99c41162f92345ac3b7fb24330dd6594e4",
+      "bytes": 22738
+    },
+    {
+      "fighter": "tidal",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        173,
+        305
+      ],
+      "encodedDimensions": [
+        173,
+        305
+      ],
+      "anchor": {
+        "x": 0.75,
+        "y": 0.618
+      },
+      "encodedFile": "tidal-blockLow.webp",
+      "sha256": "19268abb36b3d91be68a76dc4982f331e86b900928608abf0ff91285f4cff7ba",
+      "bytes": 20080
+    },
+    {
+      "fighter": "tidal",
+      "pose": "daze",
+      "runtimeDimensions": [
+        212,
+        305
+      ],
+      "encodedDimensions": [
+        212,
+        305
+      ],
+      "anchor": {
+        "x": 0.118,
+        "y": 0.961
+      },
+      "encodedFile": "tidal-daze.webp",
+      "sha256": "85d17adf167f0bd90ea10214d412941bc26b84b4e7e40c475f75236e6a902ab1",
+      "bytes": 25122
+    },
+    {
+      "fighter": "tidal",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        166,
+        305
+      ],
+      "encodedDimensions": [
+        133,
+        244
+      ],
+      "anchor": {
+        "x": 0.136,
+        "y": 0.959
+      },
+      "encodedFile": "tidal-daze2.final.webp",
+      "sha256": "ff37bebe46aecf2d700ed2c1714e419738a79195c36c8c9c9060af9714124b18",
+      "bytes": 11180
+    },
+    {
+      "fighter": "tidal",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        310,
+        235
+      ],
+      "encodedDimensions": [
+        310,
+        235
+      ],
+      "anchor": {
+        "x": 0.971,
+        "y": 0.85
+      },
+      "encodedFile": "tidal-lowAttack.webp",
+      "sha256": "11afe6ffa7d26d371349317ffee062f294681977a5b36f1a52c48f81dcc70bc1",
+      "bytes": 20010
+    },
+    {
+      "fighter": "quake",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        299,
+        339
+      ],
+      "encodedDimensions": [
+        239,
+        271
+      ],
+      "anchor": {
+        "x": 0.819,
+        "y": 0.2
+      },
+      "encodedFile": "quake-blockHigh.final.webp",
+      "sha256": "bc08885a7c33e59e0ad49b80dbf61d44c4722af78d3a1d11c46301122826463b",
+      "bytes": 19818
+    },
+    {
+      "fighter": "quake",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        216,
+        346
+      ],
+      "encodedDimensions": [
+        173,
+        277
+      ],
+      "anchor": {
+        "x": 0.849,
+        "y": 0.569
+      },
+      "encodedFile": "quake-blockLow.final.webp",
+      "sha256": "234b98041a86a563524796bc8d50b67e081bf3b6356431cf4f8b41abd131b3dc",
+      "bytes": 17070
+    },
+    {
+      "fighter": "quake",
+      "pose": "daze",
+      "runtimeDimensions": [
+        207,
+        339
+      ],
+      "encodedDimensions": [
+        166,
+        271
+      ],
+      "anchor": {
+        "x": 0.139,
+        "y": 0.959
+      },
+      "encodedFile": "quake-daze.final.webp",
+      "sha256": "56663c43595c27fe0d607f3efbca7a80fe9939b94ef461f0c55c73a1b725d458",
+      "bytes": 19786
+    },
+    {
+      "fighter": "quake",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        211,
+        344
+      ],
+      "encodedDimensions": [
+        169,
+        275
+      ],
+      "anchor": {
+        "x": 0.131,
+        "y": 0.96
+      },
+      "encodedFile": "quake-daze2.final.webp",
+      "sha256": "1e6aea1f439852dee52fec8fedd989b32051c27d78c9ad5c1e338adbdb9f7104",
+      "bytes": 19806
+    },
+    {
+      "fighter": "quake",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        398,
+        267
+      ],
+      "encodedDimensions": [
+        318,
+        214
+      ],
+      "anchor": {
+        "x": 0.968,
+        "y": 0.859
+      },
+      "encodedFile": "quake-lowAttack.final.webp",
+      "sha256": "f9a45bbca2d13120928a0e87280cefa62608e7e3d782b5c0c14d7b28b6adffa6",
+      "bytes": 21436
+    },
+    {
+      "fighter": "volt",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        247,
+        292
+      ],
+      "encodedDimensions": [
+        198,
+        234
+      ],
+      "anchor": {
+        "x": 0.822,
+        "y": 0.27
+      },
+      "encodedFile": "volt-blockHigh.final.webp",
+      "sha256": "be4a0211d293f9c67a56b9653d697150a59f254072913f3eed333d62f4fab2e0",
+      "bytes": 18946
+    },
+    {
+      "fighter": "volt",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        173,
+        290
+      ],
+      "encodedDimensions": [
+        138,
+        232
+      ],
+      "anchor": {
+        "x": 0.766,
+        "y": 0.589
+      },
+      "encodedFile": "volt-blockLow.final.webp",
+      "sha256": "86d33f3861fef73a564256ce3330d5ffb8d516b479e238888df2566fc6e022aa",
+      "bytes": 14530
+    },
+    {
+      "fighter": "volt",
+      "pose": "daze",
+      "runtimeDimensions": [
+        188,
+        285
+      ],
+      "encodedDimensions": [
+        150,
+        228
+      ],
+      "anchor": {
+        "x": 0.128,
+        "y": 0.96
+      },
+      "encodedFile": "volt-daze.final.webp",
+      "sha256": "f8d1204c442adc2ac00ae91c6f75b07f411fe98ee8516d1d106488e62cbecd18",
+      "bytes": 15628
+    },
+    {
+      "fighter": "volt",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        166,
+        289
+      ],
+      "encodedDimensions": [
+        133,
+        231
+      ],
+      "anchor": {
+        "x": 0.121,
+        "y": 0.961
+      },
+      "encodedFile": "volt-daze2.final.webp",
+      "sha256": "bf0403f024cc83ed326320472505133ab5afca99dc86e983bd63b45f822760ea",
+      "bytes": 15208
+    },
+    {
+      "fighter": "volt",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        330,
+        239
+      ],
+      "encodedDimensions": [
+        264,
+        191
+      ],
+      "anchor": {
+        "x": 0.97,
+        "y": 0.868
+      },
+      "encodedFile": "volt-lowAttack.final.webp",
+      "sha256": "754c1861ab48936661ad1b5b2e28d6b2b79fd976da595c24cca47e3b4faf22ae",
+      "bytes": 19258
+    },
+    {
+      "fighter": "tempest",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        262,
+        288
+      ],
+      "encodedDimensions": [
+        210,
+        230
+      ],
+      "anchor": {
+        "x": 0.78,
+        "y": 0.201
+      },
+      "encodedFile": "tempest-blockHigh.final.webp",
+      "sha256": "15e1fd7a840a2d1250f7727547bd735e37c82cbbc28081a1580738cf589b8b49",
+      "bytes": 25186
+    },
+    {
+      "fighter": "tempest",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        190,
+        321
+      ],
+      "encodedDimensions": [
+        152,
+        257
+      ],
+      "anchor": {
+        "x": 0.834,
+        "y": 0.641
+      },
+      "encodedFile": "tempest-blockLow.final.webp",
+      "sha256": "b153a62cbc0f9f4928b7072fcca0ca02ffae7ed1e608ce459ca47a566cdc30dd",
+      "bytes": 20858
+    },
+    {
+      "fighter": "tempest",
+      "pose": "daze",
+      "runtimeDimensions": [
+        183,
+        306
+      ],
+      "encodedDimensions": [
+        146,
+        245
+      ],
+      "anchor": {
+        "x": 0.269,
+        "y": 0.959
+      },
+      "encodedFile": "tempest-daze.final.webp",
+      "sha256": "6d155b08bf1e0dcc1876dccd930ac0ff901b409c8f3f513a536f608784955551",
+      "bytes": 19434
+    },
+    {
+      "fighter": "tempest",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        182,
+        304
+      ],
+      "encodedDimensions": [
+        146,
+        243
+      ],
+      "anchor": {
+        "x": 0.297,
+        "y": 0.959
+      },
+      "encodedFile": "tempest-daze2.final.webp",
+      "sha256": "862f31ce71d0c77de9bce4b83923da8ecb17173e1806d5fcd2910faba434fde7",
+      "bytes": 19356
+    },
+    {
+      "fighter": "tempest",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        347,
+        242
+      ],
+      "encodedDimensions": [
+        278,
+        194
+      ],
+      "anchor": {
+        "x": 0.971,
+        "y": 0.933
+      },
+      "encodedFile": "tempest-lowAttack.final.webp",
+      "sha256": "74d55ce37953993861d76f595450ed244049ee8847e9252cc4363642ec8257af",
+      "bytes": 24422
+    },
+    {
+      "fighter": "monolith",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        285,
+        329
+      ],
+      "encodedDimensions": [
+        228,
+        263
+      ],
+      "anchor": {
+        "x": 0.78,
+        "y": 0.13
+      },
+      "encodedFile": "monolith-blockHigh.final.webp",
+      "sha256": "e72e080c3a0184c67babde9492a29869f59def8f35d5642fc55e016a0fd96d52",
+      "bytes": 27550
+    },
+    {
+      "fighter": "monolith",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        224,
+        355
+      ],
+      "encodedDimensions": [
+        179,
+        284
+      ],
+      "anchor": {
+        "x": 0.708,
+        "y": 0.618
+      },
+      "encodedFile": "monolith-blockLow.final.webp",
+      "sha256": "f4624fb91f53987c5a27442eb2d13e6dc61871baf44cea998e9d7d9a6a03c0f9",
+      "bytes": 23580
+    },
+    {
+      "fighter": "monolith",
+      "pose": "daze",
+      "runtimeDimensions": [
+        250,
+        308
+      ],
+      "encodedDimensions": [
+        200,
+        246
+      ],
+      "anchor": {
+        "x": 0.181,
+        "y": 0.959
+      },
+      "encodedFile": "monolith-daze.final.webp",
+      "sha256": "4247bf2498bba11c426dda7330c6b648ab7b5f746bd49f3cc6998f23033c06a7",
+      "bytes": 24030
+    },
+    {
+      "fighter": "monolith",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        225,
+        322
+      ],
+      "encodedDimensions": [
+        180,
+        258
+      ],
+      "anchor": {
+        "x": 0.201,
+        "y": 0.961
+      },
+      "encodedFile": "monolith-daze2.final.webp",
+      "sha256": "51423312bbb0ba64f7c6354dee84fd4205a46888cf9a790429c2ccb6309b5bb8",
+      "bytes": 22700
+    },
+    {
+      "fighter": "monolith",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        358,
+        267
+      ],
+      "encodedDimensions": [
+        286,
+        214
+      ],
+      "anchor": {
+        "x": 0.968,
+        "y": 0.911
+      },
+      "encodedFile": "monolith-lowAttack.final.webp",
+      "sha256": "8f7e17f35007f3ba42be12f9d3419758ab63b5f69559ee4e27282e79418b6fc7",
+      "bytes": 25912
+    },
+    {
+      "fighter": "thorn",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        249,
+        306
+      ],
+      "encodedDimensions": [
+        199,
+        245
+      ],
+      "anchor": {
+        "x": 0.808,
+        "y": 0.25
+      },
+      "encodedFile": "thorn-blockHigh.final.webp",
+      "sha256": "4b3e7d8e11ed9013cd0aeedfb5831fa33e8db0ed7698bcaafa3281321d280105",
+      "bytes": 18504
+    },
+    {
+      "fighter": "thorn",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        185,
+        316
+      ],
+      "encodedDimensions": [
+        148,
+        253
+      ],
+      "anchor": {
+        "x": 0.762,
+        "y": 0.671
+      },
+      "encodedFile": "thorn-blockLow.final.webp",
+      "sha256": "b7157135e7a20282d46e172fa8f76297de5098306f2865b64e4f6f6946b10ba0",
+      "bytes": 17126
+    },
+    {
+      "fighter": "thorn",
+      "pose": "daze",
+      "runtimeDimensions": [
+        156,
+        311
+      ],
+      "encodedDimensions": [
+        125,
+        249
+      ],
+      "anchor": {
+        "x": 0.153,
+        "y": 0.96
+      },
+      "encodedFile": "thorn-daze.final.webp",
+      "sha256": "dc6fc944d2ca7e216c0d9556d8bb93b5ad7153ce430276012e4d9d9a76e76e2d",
+      "bytes": 17158
+    },
+    {
+      "fighter": "thorn",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        165,
+        316
+      ],
+      "encodedDimensions": [
+        132,
+        253
+      ],
+      "anchor": {
+        "x": 0.13,
+        "y": 0.96
+      },
+      "encodedFile": "thorn-daze2.final.webp",
+      "sha256": "366b75bac164562e65c153b9109b97a5dd9c4fff8bd156b895270e4fa7af1e85",
+      "bytes": 16864
+    },
+    {
+      "fighter": "thorn",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        315,
+        232
+      ],
+      "encodedDimensions": [
+        252,
+        186
+      ],
+      "anchor": {
+        "x": 0.968,
+        "y": 0.908
+      },
+      "encodedFile": "thorn-lowAttack.final.webp",
+      "sha256": "ad63e050912911c61c803f3959183cd6348073f82093929ef17d6f12623a40c0",
+      "bytes": 18806
+    },
+    {
+      "fighter": "wraith",
+      "pose": "blockHigh",
+      "runtimeDimensions": [
+        234,
+        296
+      ],
+      "encodedDimensions": [
+        187,
+        237
+      ],
+      "anchor": {
+        "x": 0.774,
+        "y": 0.212
+      },
+      "encodedFile": "wraith-blockHigh.final.webp",
+      "sha256": "62283e4e0792136cafa0e6fdb49d49483096b23f0e23594f42bf260b0874c219",
+      "bytes": 17772
+    },
+    {
+      "fighter": "wraith",
+      "pose": "blockLow",
+      "runtimeDimensions": [
+        167,
+        306
+      ],
+      "encodedDimensions": [
+        134,
+        245
+      ],
+      "anchor": {
+        "x": 0.722,
+        "y": 0.582
+      },
+      "encodedFile": "wraith-blockLow.final.webp",
+      "sha256": "2e83e306ddaf91b49aded60195d81733145360d9f9dbbd7bd13b9e9f59dbe8f6",
+      "bytes": 14942
+    },
+    {
+      "fighter": "wraith",
+      "pose": "daze",
+      "runtimeDimensions": [
+        152,
+        298
+      ],
+      "encodedDimensions": [
+        122,
+        238
+      ],
+      "anchor": {
+        "x": 0.182,
+        "y": 0.962
+      },
+      "encodedFile": "wraith-daze.final.webp",
+      "sha256": "f73bfd16cd0a87917c95daaff92f904437c946a3f6ff814abf2657cee864e804",
+      "bytes": 14638
+    },
+    {
+      "fighter": "wraith",
+      "pose": "daze2",
+      "runtimeDimensions": [
+        152,
+        300
+      ],
+      "encodedDimensions": [
+        122,
+        240
+      ],
+      "anchor": {
+        "x": 0.149,
+        "y": 0.958
+      },
+      "encodedFile": "wraith-daze2.final.webp",
+      "sha256": "81983c2d7b2b17e3586c655952989b5d7b4b1e543cc92d9c0b877da52f3f2a43",
+      "bytes": 14240
+    },
+    {
+      "fighter": "wraith",
+      "pose": "lowAttack",
+      "runtimeDimensions": [
+        317,
+        218
+      ],
+      "encodedDimensions": [
+        254,
+        174
+      ],
+      "anchor": {
+        "x": 0.968,
+        "y": 0.908
+      },
+      "encodedFile": "wraith-lowAttack.final.webp",
+      "sha256": "72aa01650fd67ab2c2438841a7c1fe5d051e7b3eb3d7c422199ce91bf3489e5a",
+      "bytes": 16286
+    }
+  ]
+}

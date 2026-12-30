@@ -59,7 +59,8 @@ test("optional finisher instruction and terminal result cannot masquerade as ano
   assert.equal(view.prompt, "FINISH HER");
   assert.deepEqual(view.health, [100, 0]);
   assert.equal(view.canDart, true);
-  s = go(s, "dart", { segment: "T20" });
+  assert.match(view.detail,new RegExp(String(s.finisherTarget)));
+  s = go(s, "dart", { segment: "T"+s.finisherTarget });
   view = retroCombatPresentation(s);
   assert.equal(view.darts.at(-1).kind, "finisher");
   assert.equal(view.prompt, "DARTS ENTNEHMEN");
@@ -108,4 +109,10 @@ test("perfect combo feedback reports the accepted total and exact capped bonus w
  const full=retroDartFeedback(event,"PHÖNIX");assert.equal(full.title,"PERFECT COMBO");assert.match(full.before,/PHÖNIX/);assert.doesNotMatch(full.before,/HP/);assert.match(full.after,/30 HP Gegner.*Bonus: 10 HP/);
  const capped=retroDartFeedback({...event,damage:23,perfectComboDamage:3},"PHÖNIX");assert.match(capped.after,/23 HP Gegner.*Bonus: 3 HP/);
  const lethal=retroDartFeedback({...event,damage:8,baseDamage:8,perfectComboDamage:0},"PHÖNIX");assert.equal(lethal.title,"PERFECT COMBO");assert.match(lethal.after,/8 HP Gegner.*Bonus: 0 HP/);
+});
+test("Perfect Heal states actual bonus and zero gain at full health; block and finisher miss never claim damage",()=>{
+ const recovery={kind:"recovery",segment:"T19",ring:"T",healing:21,perfectRecovery:true,perfectRecoveryHealing:10};const full=retroDartFeedback(recovery,"FROSTBRECHER");assert.equal(full.title,"PERFECT HEAL");assert.match(full.after,/21 HP selbst.*Bonus: 10 HP/);
+ const capped=retroDartFeedback({...recovery,healing:0,fullRecovery:true,perfectRecoveryHealing:0});assert.equal(capped.title,"PERFECT HEAL");assert.match(capped.after,/0 HP selbst.*Bonus: 0 HP/);
+ for(const segment of ["MISS","T20","D25"]){const blocked=retroDartFeedback({kind:"blocked",segment,damage:0,healing:0});assert.equal(blocked.title,"BLOCKIERT");assert.doesNotMatch(blocked.after,/HP Gegner|HP selbst/);}
+ const failed=retroDartFeedback({kind:"finisher-miss",segment:"MISS"});assert.equal(failed.title,"FINISHER VERFEHLT");assert.doesNotMatch(failed.after,/HP Gegner/);
 });

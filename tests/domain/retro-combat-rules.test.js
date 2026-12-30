@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SEGMENT_ORDER } from "../../src/shared/dartboard-geometry.js";
 import {
-  createRetroCombatState, generateRetroCombatTargets, getRetroCombatPerfectComboProgress, normalizeRetroCombatSegment, reduceRetroCombat,
+  createRetroCombatState, generateRetroCombatTargets, getRetroCombatPerfectComboProgress, getRetroCombatComboProgress, normalizeRetroCombatSegment, reduceRetroCombat,
   RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_STAGES, RETRO_COMBAT_BEST_OF,
 } from "../../src/domain/retro-combat-rules.js";
 import { chooseRetroCombatBotTarget, sampleRetroCombatBotDart } from "../../src/shared/party-games/retro-combat-bot.js";
@@ -22,7 +22,7 @@ function create(difficulty = "easy", bestOf = 1, roster = players, seed = 12) {
   return createRetroCombatState({ difficulty, bestOf, players: roster, seed });
 }
 function start(...args) { return transition(create(...args), "begin", { empty: true }).state; }
-function hit(state, kind, ring = "S") { return transition(state, "dart", { segment: ring + state.visit.targets[kind][0] }); }
+function hit(state, kind, ring = "S") { return transition(state, "dart", { segment: ring + (state.visit.targets[kind].find(n=>!state.visit.darts.some(d=>d.kind===kind&&d.number===n))??state.visit.targets[kind][0]) }); }
 function takeout(state, extra) { return transition(state, "takeout", { empty: true, ...extra }).state; }
 function missVisit(state) {
   while (state.status === "active-visit") state = transition(state, "dart", { segment: "MISS" }).state;
@@ -36,7 +36,7 @@ function fixture(state, health, targets = state.visit.targets) {
 }
 
 test("all difficulty target groups are seeded, legal, disjoint and easy has adjacent pairs", () => {
-  for (const [difficulty, count] of [["easy", 3], ["medium", 2], ["hard", 1]]) {
+  for (const [difficulty, count] of [["easy", 3], ["medium", 3], ["hard", 3]]) {
     for (let seed = 0; seed < 1000; seed++) {
       const t = generateRetroCombatTargets(difficulty, seed);
       assert.deepEqual(t, generateRetroCombatTargets(difficulty, seed));
@@ -45,6 +45,7 @@ test("all difficulty target groups are seeded, legal, disjoint and easy has adja
       assert.equal(new Set([...t.attack, ...t.recovery]).size, count * 2);
       assert.ok([...t.attack, ...t.recovery].every((n) => n >= 1 && n <= 20));
       if (difficulty === "easy") assert.ok(adjacent(t.attack) && adjacent(t.recovery));
+      if (difficulty === "hard") assert.ok(!adjacent(t.attack)&&!adjacent(t.recovery));
     }
   }
   assert.throws(() => generateRetroCombatTargets("invalid", 0));
@@ -85,25 +86,25 @@ test("ring identity is explicit and equal scores are not equivalent", () => {
   const s = fixture(start(), [70, 100], { attack: [18], recovery: [9] });
   assert.equal(transition(s, "dart", { segment: "S18" }).events[0].damage, 7);
   assert.equal(transition(s, "dart", { segment: "D9" }).events[0].healing, 7);
-  assert.equal(transition(s, "dart", { segment: "T6" }).events[0].damage, 3);
+  assert.equal(transition(s, "dart", { segment: "T6" }).events[0].damage, 0);
 });
 
-test("every number and ring works on every difficulty for damage, recovery and chip", () => {
+test("every number and ring works on every difficulty for damage, recovery and blocked misses", () => {
   for (const difficulty of ["easy", "medium", "hard"]) {
     for (let number = 1; number <= 20; number++) {
       const alternate = number === 20 ? 19 : number + 1;
       const third = (number + 1) % 20 + 1;
       const targets = { attack: [number], recovery: [alternate] };
-      for (const [ring, dmg, heal, chip] of [["S", 7, 4, 1], ["D", 12, 7, 2], ["T", 20, 11, 3]]) {
+      for (const [ring, dmg, heal] of [["S", 7, 4, 1], ["D", 12, 7, 2], ["T", 20, 11, 3]]) {
         const s = fixture(start(difficulty), [70, 100], targets);
         const attack = transition(s, "dart", { segment: ring + number });
         const recovery = transition(s, "dart", { segment: ring + alternate });
         assert.deepEqual(attack.state.health, [70, 100 - dmg]);
         assert.deepEqual(recovery.state.health, [70 + heal, 100]);
         const foreign = transition(fixture(s, [70, 100], { attack: [alternate], recovery: [third] }), "dart", { segment: ring + number });
-        assert.deepEqual(foreign.state.health, [70, 100 - chip]);
+        assert.deepEqual(foreign.state.health, [70, 100]);
         assert.equal(foreign.state.visit.streak.count, 0);
-        assert.equal(foreign.events[0].kind, "chip");
+        assert.equal(foreign.events[0].kind, "blocked");
         assert.equal(foreign.events[0].level, 0);
       }
     }
@@ -116,13 +117,13 @@ test("easy/medium combos use higher ring or actual streak: no stacking", () => {
     s = hit(s, "attack", "S").state;
     s = hit(s, "attack", "S").state;
     s = hit(s, "attack", "S").state;
-    assert.deepEqual(s.visit.darts.map((d) => d.damage), [7, 12, 20]);
-    assert.deepEqual(s.health, [100, 61]);
+    assert.deepEqual(s.visit.darts.map((d) => d.damage), [7, 12, 30]);
+    assert.deepEqual(s.health, [100, 51]);
     s = start(difficulty);
     s = hit(s, "attack", "T").state;
     s = hit(s, "attack", "S").state;
     s = hit(s, "attack", "D").state;
-    assert.deepEqual(s.visit.darts.map((d) => d.damage), [20, 12, 20]);
+    assert.deepEqual(s.visit.darts.map((d) => d.damage), [20, 12, 30]);
     assert.deepEqual(s.visit.darts.map((d) => d.streakCount), [1, 2, 3]);
     assert.equal(s.status, "waiting-takeout");
     assert.equal(transition(s, "dart", { segment: "MISS" }).state, s);
@@ -143,32 +144,18 @@ test("hard rings map to action levels regardless of actual streak", () => {
   s = hit(s, "recovery", "S").state;
   s = hit(s, "recovery", "D").state;
   s = hit(s, "recovery", "T").state;
-  assert.equal(s.health[0], 73);
+  assert.equal(s.health[0], 83);
 });
 
-test("switches, chip, missed dart, Bulls and FULL recovery reset streak; healing is capped", () => {
-  for (const mode of ["easy", "medium"]) {
-    const initial = fixture(start(mode), [90, 100], { attack: [19], recovery: [8] });
-    for (const [segment, expected] of [["S8", [94, 93]], ["S5", [90, 92]], ["MISS", [90, 93]], ["SB", [94, 93]], ["DB", [94, 85]]]) {
-      let s = hit(initial, "attack").state;
-      s = transition(s, "dart", { segment }).state;
-      assert.deepEqual(s.health, expected);
-      s = hit(s, "attack").state;
-      assert.equal(s.visit.darts[2].damage, 7);
-    }
-    let s = fixture(start(mode), [100, 100]);
-    s = hit(s, "attack").state;
-    const full = hit(s, "recovery", "T");
-    assert.equal(full.events[0].fullRecovery, true);
-    assert.equal(full.events[0].healing, 0);
-    assert.equal(full.events[0].damage, 0);
-    assert.equal(full.state.visit.streak.count, 0);
-    assert.equal(hit(full.state, "attack").events[0].damage, 7);
-    s = fixture(start(mode), [95, 100]);
-    const capped = hit(s, "recovery", "T");
-    assert.equal(capped.state.health[0], 100);
-    assert.equal(capped.events[0].healing, 5);
-  }
+test("blocked off-target, bull and miss consume one dart without HP; repeats score normally; distinct heal combo capped",()=>{
+ for(const mode of ["easy","medium","hard"]){
+  const initial=fixture(start(mode),[90,100],{attack:[19,20,1],recovery:[8,9,10]});
+  for(const segment of ["S5","MISS","SB","DB"]){let s=hit(initial,"attack").state;const b=transition(s,"dart",{segment});assert.deepEqual(b.state.health,[90,93]);assert.equal(b.events[0].kind,"blocked");assert.equal(b.state.visit.streak.count,0);}
+  let repeated=hit(initial,"attack").state;repeated=transition(repeated,"dart",{segment:"T19"}).state;assert.equal(repeated.health[1],73);assert.equal(getRetroCombatPerfectComboProgress(repeated).hits,1);assert.equal(getRetroCombatPerfectComboProgress(repeated).possible,false);
+  let s=fixture(start(mode),[60,100],{attack:[1,2,3],recovery:[8,9,10]});for(const seg of ["T10","D8","S9"])s=transition(s,"dart",{segment:seg}).state;
+  assert.equal(s.visit.darts[2].perfectRecovery,true);assert.equal(s.visit.darts[2].perfectRecoveryHealing,10);assert.equal(s.health[0],mode==="hard"?92:99);assert.equal(getRetroCombatComboProgress(s,"recovery").achieved,true);
+  s=fixture(start(mode),[95,100],{attack:[1,2,3],recovery:[8,9,10]});for(const seg of ["S8","D9","T10"])s=transition(s,"dart",{segment:seg}).state;assert.equal(s.health[0],100);assert.equal(s.visit.darts[2].perfectRecovery,true);assert.equal(s.visit.darts[2].perfectRecoveryHealing,0);
+ }
 });
 
 function koByStarter(s) {
@@ -220,7 +207,7 @@ test("KO on dart 1/2 offers exactly one cosmetic dart for human or bot; extras a
   for (const kind of ["human", "bot"]) {
     const roster = [{ ...players[0], kind, ...(kind === "bot" ? { botLevel: 5 } : {}) }, players[1]];
     for (const koIndex of [0, 1]) {
-      for (const finisherSegment of ["T20", "DB", "MISS"]) {
+      for (const ring of ["S", "D", "T"]) {
         let s = fixture(start("easy", 1, roster), [70, 7]);
         if (koIndex === 1) s = transition(s, "dart", { segment: "MISS" }).state;
         const ko = hit(s, "attack");
@@ -232,7 +219,7 @@ test("KO on dart 1/2 offers exactly one cosmetic dart for human or bot; extras a
         assert.deepEqual(s.wins, [1, 0]);
         assert.equal(ko.events.find((e) => e.type === "finisher-available").prompt, "FINISH HER");
         assert.equal(transition(s, "takeout", { empty: false }).state, s);
-        const finishDart = event(s, "dart", { segment: finisherSegment });
+        const finishDart = event(s, "dart", { segment: ring + s.finisherTarget });
         const finished = reduceRetroCombat(s, finishDart);
         assert.equal(finished.state.status, "waiting-takeout");
         assert.deepEqual(finished.state.health, s.health);
@@ -247,7 +234,7 @@ test("KO on dart 1/2 offers exactly one cosmetic dart for human or bot; extras a
   }
 });
 
-test("last-dart KO and early confirmed removal trigger one automatic finisher; only clear starts next round", () => {
+test("last-dart KO and early confirmed removal skip finisher; only clear starts next round", () => {
   const secondStarter = fixture(start("easy", 1, players, 1), [7, 100]);
   assert.equal(hit(secondStarter, "attack").events.find((e) => e.type === "finisher-available").prompt, "FINISH HIM");
   let s = fixture(start("easy", 3), [100, 7]);
@@ -255,8 +242,8 @@ test("last-dart KO and early confirmed removal trigger one automatic finisher; o
   s = transition(s, "dart", { segment: "MISS" }).state;
   const ko = hit(s, "attack");
   assert.equal(ko.state.status, "waiting-takeout");
-  assert.equal(ko.state.finisherPlayed, true);
-  assert.equal(ko.events.filter((e) => e.type === "finisher-triggered" && e.mode === "automatic").length, 1);
+  assert.equal(ko.state.finisherPlayed, false);
+  assert.equal(ko.events.filter((e) => e.type === "finisher-triggered").length, 0);
   const next = transition(ko.state, "takeout", { empty: true });
   assert.equal(next.events.some((e) => e.type === "finisher-triggered"), false);
   assert.equal(next.state.round, 2);
@@ -264,16 +251,16 @@ test("last-dart KO and early confirmed removal trigger one automatic finisher; o
   s = hit(s, "attack").state;
   assert.equal(s.status, "waiting-finisher");
   const early = transition(s, "takeout", { empty: true });
-  assert.equal(early.events.filter((e) => e.type === "finisher-triggered" && e.mode === "automatic").length, 1);
+  assert.equal(early.events.filter((e) => e.type === "finisher-triggered").length, 0);
   assert.equal(early.state.round, 2);
   assert.equal(early.state.activePlayerIndex, 1);
   assert.deepEqual(early.state.health, [100, 100]);
   assert.deepEqual(early.state.wins, [1, 0]);
 });
 
-test("chip and Bullseye KO, correction rebuild, cosmetic synchronization and stale generation protection", () => {
-  for (const [segment, hp] of [["S5", 1], ["D5", 2], ["T5", 3], ["DB", 7]]) {
-    const initial = fixture(start(), [75, hp], { attack: [19], recovery: [8] });
+test("valid attack KO, correction rebuild, cosmetic synchronization and stale generation protection", () => {
+  for (const [segment, hp] of [["S19", 1], ["D19", 2], ["T19", 3]]) {
+    const initial = fixture(start(), [75, hp], { attack: [19,20,1], recovery: [8,9,10] });
     const ko = transition(initial, "dart", { segment });
     assert.equal(ko.state.status, "waiting-finisher");
     assert.equal(ko.state.matchWinner, 0);
@@ -285,7 +272,7 @@ test("chip and Bullseye KO, correction rebuild, cosmetic synchronization and sta
     assert.equal(corrected.state.matchWinner, null);
     assert.equal(reduceRetroCombat(corrected.state, old).state, corrected.state);
     assert.equal(corrected.events.some((e) => e.type === "round-ko"), false);
-    const finished = transition(ko.state, "dart", { segment: "MISS" }).state;
+    const finished = transition(ko.state, "dart", { segment: "S"+ko.state.finisherTarget }).state;
     assert.equal(transition(finished, "correct-last", { dartIndex: 0, segment: "MISS" }).state, finished);
     assert.equal(transition(finished, "correct-last", { dartIndex: 1, segment: "MISS", confirmed: true }).state, finished);
     const synced = transition(finished, "correct-last", { dartIndex: 0, segment: "MISS", confirmed: true });
@@ -335,7 +322,7 @@ test("roster, bot ranges, identical power of 8 fighters and 11 calibrated bot le
       assert.ok(normalizeRetroCombatSegment(sample.segment));
       assert.equal(sample.target, target);
       const ko = hit(fixture(s, [100, 1]), "attack").state;
-      assert.equal(chooseRetroCombatBotTarget(ko), "S20");
+      assert.equal(chooseRetroCombatBotTarget(ko), "S"+ko.finisherTarget);
       assert.equal(chooseRetroCombatBotTarget(takeout(ko)), null);
     }
   }
@@ -343,7 +330,7 @@ test("roster, bot ranges, identical power of 8 fighters and 11 calibrated bot le
 
 function throwSegment(state, segment) { return transition(state, "dart", { segment }); }
 
-const perfectTargets = { easy: [5, 12, 20], medium: [5, 12], hard: [5] };
+const perfectTargets = { easy: [5, 12, 20], medium: [5, 12, 20], hard: [5, 12, 20] };
 function comboFixture(difficulty = "easy", enemyHp = 100, roster = players) {
   const attack = perfectTargets[difficulty];
   return fixture(start(difficulty, 1, roster), [70, enemyHp], { attack, recovery: [1, 2, 3].slice(0, attack.length) });
@@ -352,9 +339,9 @@ function comboFixture(difficulty = "easy", enemyHp = 100, roster = players) {
 test("Perfect Combo covers every distinct current attack target using three accepted mixed-ring attack darts", () => {
   for (const [mode, segments, damages] of [
     ["easy", ["D12", "T5", "S20"], [12, 20, 30]],
-    ["medium", ["S5", "D5", "T12"], [7, 12, 30]],
-    ["medium", ["D5", "S12", "T5"], [12, 12, 30]],
-    ["hard", ["S5", "D5", "T5"], [7, 12, 30]],
+    ["medium", ["S5", "D20", "T12"], [7, 12, 30]],
+    ["medium", ["D5", "S12", "T20"], [12, 12, 30]],
+    ["hard", ["S5", "D12", "T20"], [7, 12, 30]],
   ]) {
     let state = comboFixture(mode);
     assert.deepEqual(getRetroCombatPerfectComboProgress(state), { hits: 0, missingTargets: perfectTargets[mode], possible: true, achieved: false });
@@ -399,13 +386,13 @@ test("three attacks alone are not perfect if targets are missing; non-attacks in
   let state = comboFixture();
   state = throwSegment(state, "S5").state;
   state = throwSegment(state, "D5").state;
-  assert.deepEqual(getRetroCombatPerfectComboProgress(state), { hits: 2, missingTargets: [12, 20], possible: false, achieved: false });
+  assert.deepEqual(getRetroCombatPerfectComboProgress(state), { hits: 1, missingTargets: [12, 20], possible: false, achieved: false });
   const neutral = throwSegment(comboFixture(), "MISS").state;
   assert.equal(getRetroCombatPerfectComboProgress(neutral).possible, false);
   assert.deepEqual(getRetroCombatPerfectComboProgress(create()), { hits: 0, missingTargets: [], possible: false, achieved: false });
 });
 
-test("Perfect Combo bonus caps after base damage, terminal third dart stays one KO and one automatic finisher", () => {
+test("Perfect Combo bonus caps after base damage, terminal third dart stays one KO without finisher", () => {
   for (const [hp, baseDamage, extra] of [[48, 20, 9], [42, 20, 3], [30, 11, 0], [39, 20, 0]]) {
     let state = comboFixture("easy", hp);
     state = throwSegment(state, "S5").state;
@@ -421,7 +408,7 @@ test("Perfect Combo bonus caps after base damage, terminal third dart stays one 
     assert.equal(state.matchWinner, 0);
     assert.equal(state.status, "waiting-takeout");
     assert.equal(outcome.events.filter(e => e.type === "round-ko").length, 1);
-    assert.equal(outcome.events.filter(e => e.type === "finisher-triggered" && e.mode === "automatic").length, 1);
+    assert.equal(outcome.events.filter(e => e.type === "finisher-triggered").length, 0);
     assert.equal(reduceRetroCombat(state, accepted).state, state);
     assert.equal(throwSegment(state, "T20").state, state);
     assert.equal(takeout(state).status, "series-over");
@@ -482,4 +469,11 @@ test("bots seek missing attack targets while possible, preserve recovery and fal
       assert.ok(invalid.visit.targets.attack.includes(normalizeRetroCombatSegment(chooseRetroCombatBotTarget(invalid)).number));
     }
   }
+});
+
+test("finisher requires highlighted unused exact target, invalid attempt may retry, no HP or winner reversal",()=>{
+ let s=fixture(start(),[85,7]);s=hit(s,"attack").state;const target=s.finisherTarget;assert.ok(s.visit.targets.attack.includes(target));assert.notEqual(s.visit.darts[0].number,target);const miss=transition(s,"dart",{segment:"D25"});assert.equal(miss.state.status,"waiting-finisher");assert.equal(miss.state.finisherTarget,target);assert.equal(miss.state.visit.darts.at(-1).kind,"finisher-miss");const success=transition(miss.state,"dart",{segment:"T"+target});assert.equal(success.state.finisherPlayed,true);assert.deepEqual(success.state.health,[85,0]);assert.equal(success.events.filter(e=>e.type==="finisher-triggered").length,1);const fail=transition(miss.state,"dart",{segment:"MISS"});assert.equal(fail.state.status,"waiting-takeout");assert.equal(fail.state.finisherPlayed,false);assert.equal(fail.events.filter(e=>e.type==="finisher-triggered").length,0);
+});
+test("ordinary attack and block moves deterministic across replay and cover all four variants",()=>{
+ const moves=new Set();for(let seed=0;seed<200;seed++){const s=start("easy",1,players,seed);const a=hit(s,"attack").state,b=hit(s,"attack").state;assert.equal(a.visit.darts[0].move,b.visit.darts[0].move);moves.add(a.visit.darts[0].move);assert.equal(transition(s,"dart",{segment:"MISS"}).state.visit.darts[0].move,a.visit.darts[0].move);}assert.deepEqual([...moves].sort(),["highpunch","jumpkick","lowkick","roundhouse"]);
 });

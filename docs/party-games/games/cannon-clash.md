@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4)
 
-Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
+Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
 Die lokale Spieler-Konfiguration nutzt dieselben Namen-, Mensch-/Bot-Stufen- und Tempo-Felder wie Vault Cracker und Retro Combat. Die zwei Teams, 2–8 Spielerplätze und die Team-Mischen-Funktion bleiben unverändert.
 

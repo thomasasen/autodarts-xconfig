@@ -2,7 +2,7 @@ import { createPartyGameCredits } from "../../shared/party-games/audio-credits.j
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
 import { createPartyPlayerEditor, partyParticipantOptions, PARTY_PLAYER_EDITOR_STYLE } from "../../shared/party-games/player-editor.js";
-import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat, getRetroCombatPerfectComboProgress,
+import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat, getRetroCombatPerfectComboProgress, getRetroCombatComboProgress,
   RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_BEST_OF, RETRO_COMBAT_FIGHTER_PRESENTATION } from "../../domain/retro-combat-rules.js";
 import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { chooseRetroCombatBotTarget } from "../../shared/party-games/retro-combat-bot.js";
@@ -16,6 +16,7 @@ import { createRetroCombatLiveController } from "./live/board-controller.js";
 import { createRetroCombatTileReplacer } from "./tile-replacer.js";
 import { createRetroCombatAudio } from "./audio.js";
 import { createRetroCombatAnimation } from "./animation.js";
+import { createRetroFullscreenSession } from "./fullscreen-session.js";
 import { retroVictoryFeedback } from "./feedback.js";
 import { RETRO_COMBAT_STYLE, RETRO_COMBAT_SHELL_STYLE } from "./style.js";
 import { RETRO_ROSTER } from "./assets.js";
@@ -45,7 +46,8 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   } else if (finish) {
     const defeated = state.players[1 - state.activePlayerIndex].fighter;
     prompt = RETRO_COMBAT_FIGHTER_PRESENTATION[defeated] === "her" ? "FINISH HER" : "FINISH HIM";
-    detail = bot ? "Der Bot spielt den Finisher." : "Noch ein Dart oder Pfeile entnehmen.";
+    const left=3-(state.visit?.darts.length??0);
+    detail = bot ? `Bot zielt auf ${state.finisherTarget} (${left} Dart${left===1?"":"s"}).` : `${left} Dart${left===1?"":"s"} übrig: Triff ${state.finisherTarget} (S/D/T) oder ziehe die Pfeile ab.`;
   } else if (takeout) {
     prompt = bot ? "BOT-AUFNAHME BEENDET" : "DARTS ENTNEHMEN";
     detail = bot ? "Bitte nicht werfen." : "Pfeile abziehen. Erst nach leerem Board geht es weiter.";
@@ -60,7 +62,7 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   return { player, playerIndex: state.activePlayerIndex, bot, prompt, detail, ended, actionTitle, actionDetail,
     canDart: !boardMode && !bot && (active || finish),
     canTakeout: !boardMode && !bot && (takeout || finish || (active && state.visit?.darts.length > 0)),
-    targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state),
+    targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state), perfectHeal: getRetroCombatComboProgress(state,"recovery"), finisherTarget: state.finisherTarget,
     health: state.health, wins: state.wins, arena: ARENA_NAMES[state.stage] ?? "Arena",
     difficulty: DIFFICULTY[state.difficulty], atFull: state.health[state.activePlayerIndex] === 100,
   };
@@ -72,9 +74,9 @@ function markup() {
     <div class="rc-header-controls"><div class="rc-sound" data-rc="sound" aria-label="Audioeinstellungen"></div><button type="button" data-rc="quit" hidden>Zur Lobby</button><button type="button" data-rc="close" hidden>Schließen</button></div></header>
   <main class="rc-lobby" data-rc="lobby">
     <section class="rc-card rc-roster-art"><h2>CHOOSE YOUR FIGHTER</h2><img class="rc-hero-art" data-rc="roster-art" alt="Acht Kämpfer von Retro Combat">
-      <p>Triff deine Angriffs- und Heilungszahlen. Double, Triple und Trefferketten verstärken deine Aktion. Wer den Gegner auf 0 HP bringt, gewinnt die Runde.</p><p><strong>PERFECT COMBO (+10 HP Schaden):</strong> Drei Angriffstreffer und alle angezeigten Angriffsziele mindestens einmal treffen. Leicht: 3 verschiedene, Mittel: beide + Wiederholung, Schwer: 3× dasselbe. Der Ring ist egal. Andere Treffer unterbrechen die Chance.</p></section>
+      <p>Je drei Angriffs- und Heilungsziele: Triff die Zahl als Single, Double oder Triple. Falsche Zahlen werden blockiert. Wiederholungen zählen normal, aber nicht erneut zum Bonus. Je stärker der Ring, desto stärker die Aktion.</p><p><strong>PERFECT COMBO / PERFECT HEAL:</strong> Alle drei verschiedenen Ziele einer Gruppe innerhalb einer Aufnahme treffen = bis zu 10 zusätzliche HP Schaden oder Heilung. Bei KO mit Restdart nur die markierte Zahl für einen Finisher treffen.</p></section>
     <section class="rc-card rc-setup"><div class="rc-setup-body"><h2>Lokales Duell</h2><div class="rc-settings">
-      <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht – 3 Ziele pro Typ</option><option value="medium">Mittel – 2 Ziele pro Typ</option><option value="hard">Schwer – 1 Ziel pro Typ</option></select></label>
+      <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht – benachbarte Ziele</option><option value="medium">Mittel – zufällige Ziele</option><option value="hard">Schwer – getrennte Ziele</option></select></label>
       <label>Runden <select data-rc="best-of">${RETRO_COMBAT_BEST_OF.map(n => `<option value="${n}">${n === 1 ? "Einzelrunde" : "Best of " + n}</option>`).join("")}</select></label></div>
       <div class="rc-lobby-players" data-rc="roster"></div>
       <div class="rc-lobby-actions" data-rc="board-settings" hidden><label>Private IPv4-Adresse <input type="text" data-rc="board-ip" autocomplete="off" placeholder="192.168.x.x"></label>
@@ -95,9 +97,9 @@ function markup() {
       <img class="rc-fighter" data-rc="fighter-0" alt=""><img class="rc-fighter" data-rc="fighter-1" alt="">
       <img class="rc-fx" data-rc="fx" alt="" aria-hidden="true" hidden><div class="rc-impact" data-rc="impact" aria-hidden="true" hidden><strong data-rc="impact-title"></strong><small data-rc="impact-detail"></small></div>
       <div class="rc-prompt" data-rc="prompt" role="status" aria-live="polite" hidden><strong data-rc="prompt-title"></strong><small data-rc="prompt-detail"></small></div>
-      <div class="rc-action" data-rc="action" role="status" aria-live="polite"><strong data-rc="action-title"></strong><small data-rc="action-detail"></small></div><footer class="rc-footer"><div class="rc-box rc-current"><span>AM ZUG</span><strong data-rc="active"></strong></div>
+      <footer class="rc-footer"><div class="rc-action" data-rc="action" role="status" aria-live="polite"><strong data-rc="action-title"></strong><small data-rc="action-detail"></small><small class="rc-backlog" data-rc="backlog" hidden></small></div><div class="rc-box rc-current"><span>AM ZUG</span><strong data-rc="active"></strong></div>
         <div class="rc-box rc-attack"><span class="rc-attack-heading">ANGRIFF <small class="rc-perfect" data-rc="perfect" role="status" aria-live="polite"></small></span><div class="rc-numbers" data-rc="attack"></div></div>
-        <div class="rc-box rc-heal"><span>HEILUNG <small data-rc="full">VOLLE HP</small></span><div class="rc-numbers" data-rc="recovery"></div></div>
+        <div class="rc-box rc-heal"><span class="rc-attack-heading">HEILUNG <small class="rc-perfect" data-rc="perfect-heal" role="status" aria-live="polite"></small><small data-rc="full">VOLLE HP</small></span><div class="rc-numbers" data-rc="recovery"></div></div>
         <div class="rc-box"><span>DARTS</span><div data-rc="darts" class="rc-numbers rc-darts"></div></div></footer>
     </section>
     <div class="rc-control-tray"><span role="status" aria-live="polite" data-rc="message"></span>
@@ -106,8 +108,9 @@ function markup() {
         <div data-rc="quick">${["S20", "D20", "T20", "MISS", "S25", "D25"].map(s => `<button type="button" data-segment="${s}">${s}</button>`).join("")}</div>
         <button type="button" data-rc="takeout">Pfeile abgezogen</button></div>
       <button type="button" data-rc="pause" hidden>Pause</button><button type="button" data-rc="resume" hidden>Fortsetzen</button>
-      <button type="button" data-rc="undo" hidden>Letzten Dart zurück</button>
+      <button type="button" data-rc="undo" hidden>Letzten Dart zurück</button><button type="button" data-rc="correct" hidden>Dart korrigieren</button>
       <button type="button" data-rc="replay" hidden>Rematch</button></div>
+    <section class="rc-correction" data-rc="correction" role="dialog" aria-label="Dart korrigieren" hidden><form data-rc="correction-form"><h2>Dart korrigieren</h2><p data-rc="correction-help"></p><label>Erkannter Dart <select data-rc="correction-dart"></select></label><label>Richtiges Segment <input data-rc="correction-segment" autocomplete="off" maxlength="4" aria-label="Richtiges Dartsegment"></label><small>Zum Beispiel S20, D16, T19, SB, DB oder MISS.</small><p data-rc="correction-error" role="status" aria-live="polite"></p><div><button type="button" data-rc="correction-cancel">Abbrechen</button><button class="rc-main-button" type="submit" data-rc="correction-save">Korrektur bestätigen</button></div></form></section>
   </main>`;
 }
 
@@ -126,6 +129,7 @@ export function mountRetroCombatDemo(container, {
 } = {}) {
   if (!container?.ownerDocument) throw new TypeError("Retro Combat requires a container");
   const doc = container.ownerDocument;
+  const fullscreen = production ? createRetroFullscreenSession(doc, container) : null;
   const abort = new AbortController();
   const on = (el, type, fn) => el.addEventListener(type, fn, { signal: abort.signal });
   container.classList.add("rc-root");container.setAttribute("data-xc-party-game-art","true");
@@ -141,7 +145,9 @@ export function mountRetroCombatDemo(container, {
   let roster = asRoster(initialPlayers), state = null, live = null, boardMode = false;
   let disposed = false, generation = 0, serial = 0, importEpoch = 0;
   let boardInfo = {}, visualStage = null, flushing = false, stopMusicOnIdle = false;
-  let display = null, finishPromptKey = null, victoryPrompt = null, presentedAction = null;
+  let display = null, finishPromptKey = null, victoryPrompt = null, presentedAction = null, cinematicPrompt = null;
+  let correctionVisit=null;
+  const shownBonuses = new Set();
   const visualQueue = [];
   const audio = createRetroCombatAudio(windowRef);
   function safely(task) { try { Promise.resolve(task()).catch(() => {}); } catch { /* Audio must never alter gameplay. */ } }
@@ -187,13 +193,17 @@ export function mountRetroCombatDemo(container, {
       display = visualSnapshot(job.snapshot); finishPromptKey = null; victoryPrompt = null;
     } else if (job.event?.type === "dart" && phase === "impact") {
       display = { ...(display ?? visualSnapshot(job.snapshot)), health: [...job.snapshot.health] };
+      if(job.action==="perfect"||job.action==="perfect-heal") shownBonuses.add(`${visitKey(job.snapshot)}:${job.action}`);
     } else if (job.action === "ko" && phase === "start") {
       display = { ...(display ?? visualSnapshot(job.snapshot)), wins: [...job.snapshot.wins] };
     } else if (job.action === "prompt" && phase === "prompt") {
-      if (state.status !== "waiting-finisher" || visitKey(state) !== visitKey(job.snapshot)) return false;
-      finishPromptKey = visitKey(job.snapshot);
+      const pending=state.status === "waiting-finisher" && visitKey(state) === visitKey(job.snapshot);
+      if (!pending && !job.hasQueuedFinisher) return false;
+      if(pending) finishPromptKey = visitKey(job.snapshot);
+      else cinematicPrompt={title:job.prompt.toUpperCase().replace(/!+$/, ""),detail:"Finisher erkannt – wird angezeigt."};
+    } else if (job.action === "prompt" && phase === "end") {cinematicPrompt=null;
     } else if (job.action === "finish" && phase === "start") {
-      finishPromptKey = null; victoryPrompt = null;
+      finishPromptKey = null; victoryPrompt = null; cinematicPrompt=null;
     } else if (job.action === "win" && phase === "end") {
       victoryPrompt = { ...job.victory, round: job.snapshot.round };
     }
@@ -201,9 +211,9 @@ export function mountRetroCombatDemo(container, {
     return true;
   }
   const animation = createRetroCombatAnimation({ container, windowRef, audio, now, schedule, unschedule, onIdle: visualIdle, onPhase: visualPhase });
-  function clearVisual() {
-    visualQueue.length = 0; stopMusicOnIdle = false; visualStage = null;
-    animation.reset(); audio.cancelTransient(); audio.stopMusic(); display = null; finishPromptKey = null; victoryPrompt = null; presentedAction = null;
+  function clearVisual({keepMusic=false}={}) {
+    visualQueue.length = 0; shownBonuses.clear(); stopMusicOnIdle = false; visualStage = null;
+    animation.reset(); audio.cancelTransient(); if(!keepMusic)audio.stopMusic(); display = null; finishPromptKey = null; victoryPrompt = null; presentedAction = null; cinematicPrompt=null;
   }
   function isAnimating() { return visualQueue.length > 0 || animation.isAnimating(); }
 
@@ -217,9 +227,13 @@ export function mountRetroCombatDemo(container, {
     });
   }
 
-  function replaceNumbers(key, values, missing = null) {
+  function correctionState(){if(!state||activePlayer()?.kind!=="human"||!PLAYABLE.has(state.status))return null;if(boardMode)return live?.getCorrectionState?.()??null;const segments=state.visit?.darts.map(d=>d.segment)??[];return segments.length?{visitId:state.visit.id,generation:state.generation,pending:false,segments}:null;}
+  function closeCorrection(){correctionVisit=null;$("correction").hidden=true;}
+  function openCorrection(){const available=correctionState();if(!available||available.pending)return;correctionVisit=available;$("correction-dart").replaceChildren(...available.segments.map((seg,i)=>option(i,`Dart ${i+1}: ${seg}`)));$("correction-dart").value=String(available.segments.length-1);$("correction-segment").value=available.segments.at(-1);text("correction-help",boardMode?"Nur die aktuelle Aufnahme korrigieren, solange die Pfeile noch stecken. Die Spielwertung wird neu berechnet; das Autodarts-Board wird nicht verändert.":"Die aktuelle Aufnahme wird aus den korrigierten Segmenten neu berechnet.");text("correction-error","");$("correction").hidden=false;$("correction-segment").focus?.();}
+  function refreshCorrection(){const available=correctionState();$("correct").hidden=!available;$("correct").disabled=!!available?.pending;if(correctionVisit&&(!available||available.pending||available.generation!==correctionVisit.generation||available.visitId!==correctionVisit.visitId||available.segments.join("|")!==correctionVisit.segments.join("|")))closeCorrection();return available;}
+  function replaceNumbers(key, values, missing = null, finisherTarget = null) {
     const el = $(key);
-    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für Perfect Combo getroffen`); return span; }));
+    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; if(n===finisherTarget){span.classList.add("is-finisher-target");span.setAttribute("aria-label","Finisher-Ziel " + n);} span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für Perfect Combo getroffen`); return span; }));
   }
 
   function render() {
@@ -236,11 +250,16 @@ export function mountRetroCombatDemo(container, {
     text("round", `ROUND ${visual.round || 1}`); text("arena", ARENA_NAMES[visual.stage] ?? "Arena");
     text("match-info", `BEST OF ${state.bestOf} · ${view.difficulty.toUpperCase()}`);
     text("active", view.player.name); $("stage").dataset.activePlayer = String(view.playerIndex);
-    const perfect = view.perfect; const eligible = perfect.possible || perfect.achieved;
-    replaceNumbers("attack", view.targets.attack, eligible ? perfect.missingTargets : null); replaceNumbers("recovery", view.targets.recovery);
-    const perfectLabel = perfect.achieved ? "PERFECT 3/3 ✓" : perfect.possible ? `PERFECT ${perfect.hits}/3` : "PERFECT –";
-    text("perfect", perfectLabel); $("perfect").classList.toggle("is-earned",perfect.achieved); $("perfect").classList.toggle("is-unavailable",!eligible);
-    $("perfect").title = perfect.achieved ? "Perfect Combo erreicht: bis zu 10 HP Zusatzschaden" : perfect.possible ? `Noch ${3-perfect.hits} Angriffstreffer${perfect.missingTargets.length ? `; fehlende Ziele: ${perfect.missingTargets.join(", ")}` : ""}` : "In dieser Aufnahme nicht mehr möglich";
+    const renderCombo = (key, counter, progress, label, finishTarget = null) => {
+      const eligible = progress.possible || progress.achieved;
+      replaceNumbers(key, view.targets[key], progress.missingTargets, finishTarget);
+      const bonusShown = shownBonuses.has(`${visitKey(state)}:${key==="attack"?"perfect":"perfect-heal"}`);
+        text(counter, progress.achieved ? (bonusShown ? label + " 3/3 \u2713" : "3/3 BONUS BEREIT") : progress.possible ? label + " " + progress.hits + "/3" : label + " \u2013");
+      $(counter).classList.toggle("is-earned",progress.achieved); $(counter).classList.toggle("is-unavailable",!eligible);
+      $(counter).title = progress.achieved ? "Bonus von bis zu 10 HP erreicht" : progress.possible ? "Fehlende Ziele: " + progress.missingTargets.join(", ") : "In dieser Aufnahme nicht mehr möglich";
+    };
+    renderCombo("attack","perfect",view.perfect,"PERFECT",state.status==="waiting-finisher" ? view.finisherTarget : null);
+    renderCombo("recovery","perfect-heal",view.perfectHeal,"PERFECT");
     $("full").hidden = visual.health[state.activePlayerIndex] !== 100;
     $("darts").replaceChildren(...Array.from({ length: 3 }, (_, i) => {
       const d = view.darts[i]; const slot = doc.createElement("span");
@@ -248,21 +267,25 @@ export function mountRetroCombatDemo(container, {
       slot.setAttribute("aria-label", `Dart ${i + 1}: ${d?.segment ?? "offen"}${d?.kind === "finisher" ? ", kosmetischer Finisher" : ""}`);
       return slot;
     }));
-    const safety = state.status === "paused" || (boardMode && (["fault", "paused", "stopped", "starting"].includes(boardInfo.status) || boardInfo.owner === "handoff" || state.status === "waiting-board-empty"));
+    const correctionInfo=refreshCorrection(),correctionPending=!!correctionInfo?.pending;
+    const safety = correctionPending || state.status === "paused" || (boardMode && (["fault", "paused", "stopped", "starting"].includes(boardInfo.status) || boardInfo.owner === "handoff" || state.status === "waiting-board-empty"));
     let headline = "", detail = "";
-    if (safety) { headline = view.prompt; detail = view.detail; }
+    if(correctionPending){headline="KORREKTUR WIRD GEPRÜFT";detail="Bitte nicht werfen oder Pfeile abziehen.";}
+    else if (safety) { headline = view.prompt; detail = view.detail; }
     else if (state.status === "waiting-finisher" && finishPromptKey === visitKey(state)) { headline = view.prompt; detail = view.detail; }
+    else if(cinematicPrompt){headline=cinematicPrompt.title;detail=cinematicPrompt.detail;}
     else if (victoryPrompt && (victoryPrompt.round === visual.round)) { headline = victoryPrompt.title; detail = victoryPrompt.detail; }
     $("prompt").hidden = !headline; text("prompt-title", headline); text("prompt-detail", detail);
-    const actionTitle = state.status === "waiting-finisher" && !safety && finishPromptKey !== visitKey(state) ? "TREFFER WIRD ANGEZEIGT" : view.actionTitle;
-    const actionDetail = actionTitle === "TREFFER WIRD ANGEZEIGT" ? "Der Treffer wird animiert." : view.actionDetail;
+    const actionTitle = correctionPending?"KORREKTUR WIRD GEPRÜFT":view.actionTitle;
+    const actionDetail = correctionPending?"Bitte nicht werfen oder Pfeile abziehen.":view.actionDetail;
+    const queued=animation.pendingCount()+visualQueue.filter(entry=>entry.event?.type==="dart").length;$("backlog").hidden=queued<2;text("backlog",queued<2?"":`${queued} Animationen · Darts erfasst`);
     const action = `${actionTitle}|${actionDetail}`;
     if (presentedAction !== action) { presentedAction = action; text("action-title", actionTitle); text("action-detail", actionDetail); }
     $("action").classList.toggle("is-safety", safety || state.status === "waiting-takeout");
     $("sim").hidden = boardMode; $("segment").disabled = !view.canDart; $("fire").disabled = !view.canDart;
     for (const control of $("quick").querySelectorAll("button")) control.disabled = !view.canDart;
     $("takeout").disabled = !view.canTakeout;
-    $("undo").hidden = boardMode || !view.darts.length || !PLAYABLE.has(state.status) || view.bot || view.darts.at(-1)?.kind === "finisher";
+    $("undo").hidden = boardMode || !view.darts.length || !PLAYABLE.has(state.status) || view.bot || view.darts.at(-1)?.kind?.startsWith("finisher");
     $("pause").hidden = !PLAYABLE.has(state.status) || (boardMode && boardInfo.status !== "playing");
     $("pause").textContent = boardMode ? "Board-Verbindung stoppen" : "Pause";
     $("resume").hidden = boardMode || state.status !== "paused";
@@ -276,7 +299,7 @@ export function mountRetroCombatDemo(container, {
     if (production && isNativeRouteBlocked(windowRef?.location)) { onClose?.(); return; }
     state = result.state;
     const correction = result.events.some(e => ["visit-rebuilt", "paused", "resumed", "quit", "reset"].includes(e.type));
-    if (correction) { bots.stop(); clearVisual(); display = visualSnapshot(state); if (state.finisherPending) finishPromptKey = visitKey(state); if (state.finisherPlayed && state.roundWinner !== null) victoryPrompt = { ...retroVictoryFeedback(state, state.roundWinner), round: state.round }; }
+    if (correction) { bots.stop(); closeCorrection();const rebuilt=result.events.some(e=>e.type==="visit-rebuilt");clearVisual({keepMusic:rebuilt});display = visualSnapshot(state);if(rebuilt){if(getRetroCombatComboProgress(state,"attack").achieved)shownBonuses.add(`${visitKey(state)}:perfect`);if(getRetroCombatComboProgress(state,"recovery").achieved)shownBonuses.add(`${visitKey(state)}:perfect-heal`);} if (state.finisherPending) finishPromptKey = visitKey(state); if (!state.finisherPending && state.roundWinner !== null) victoryPrompt = { ...retroVictoryFeedback(state, state.roundWinner), round: state.round }; }
     let snapshot = previous?.round !== state.round ? previous ?? state : state;
     for (const event of result.events) {
       if (event.type === "round-start") snapshot = state;
@@ -285,7 +308,7 @@ export function mountRetroCombatDemo(container, {
     }
     if (state.status === "series-over") stopMusicOnIdle = true;
     if (correction && state.stage && state.status !== "paused" && state.status !== "quit") {
-      animation.enqueue({type:"visit-rebuilt"},state); visualStage = state.stage; animation.setStage(state.stage); safely(() => audio.music(state.stage));
+      animation.enqueue({type:"visit-rebuilt"},state); visualStage = state.stage; animation.setStage(state.stage); safely(() => audio.music(state.stage));if(state.finisherPending&&result.events.some(e=>e.type==="visit-rebuilt")){const defeated=state.players[1-state.activePlayerIndex].fighter;visualQueue.push({event:{type:"finisher-available",playerIndex:state.activePlayerIndex,prompt:RETRO_COMBAT_FIGHTER_PRESENTATION[defeated]==="her"?"FINISH HER":"FINISH HIM"},snapshot:state});}
     }
     render(); flushVisual();
     if (!boardMode) bots.sync();
@@ -295,7 +318,7 @@ export function mountRetroCombatDemo(container, {
     const player = activePlayer();
     const result = reduceRetroCombat(state, { type, id: `ui:${state.generation}:${++serial}`, generation: state.generation,
       visitId: state.visit?.id, playerId: player.id, source: player.kind, dartIndex: state.visit?.darts.length, ...data });
-    if (result.state !== state) apply(result);
+    if (result.state !== state) {apply(result);return true;}return false;
   }
   const bots = createBotTurnCoordinator({
     getTurn() {
@@ -311,7 +334,7 @@ export function mountRetroCombatDemo(container, {
   });
 
   function stopInputs() {
-    live?.stop(); live = null; bots.stop(); boardInfo = {};
+    closeCorrection();live?.stop(); live = null; bots.stop(); boardInfo = {};
   }
   function prepareState(replay) {
     if (replay && state?.status === "series-over") {
@@ -324,7 +347,7 @@ export function mountRetroCombatDemo(container, {
     return createRetroCombatState({ players: clean, difficulty: $("difficulty").value,
       bestOf: Number($("best-of").value), seed: Math.floor(random() * 0x100000000) >>> 0, generation });
   }
-  function start(mode, replay = false) {
+  function start(mode, replay = false, event = null) {
     clearActivation();
     if (disposed) return;
     if (production && isNativeRouteBlocked(windowRef?.location)) { notice("Bitte zuerst die native Lobby oder das native Match verlassen."); return; }
@@ -340,6 +363,8 @@ export function mountRetroCombatDemo(container, {
     $("lobby").hidden = true; game.hidden = false; $("quit").hidden = false; container.classList.add("is-in-game");
     animation.setFighters(state.players);audio.newMatch();
     safely(() => audio.unlock());
+    if (!replay) fullscreen?.enter(event);
+    let boardEstablished = false;
     if (!boardMode) {
       message("SIMULATION · OHNE BOARD");
       dispatch("begin", { empty: true });
@@ -353,6 +378,8 @@ export function mountRetroCombatDemo(container, {
         now, schedule, unschedule, random, isAnimating,
         onNotice: message,
         onStatus(info) {
+          if (info.status === "playing") boardEstablished = true;
+          if (!boardEstablished && ["fault", "stopped"].includes(info.status)) fullscreen?.leave();
           showActivation(input,info);
           boardInfo = info;
           container.dataset.boardStatus = info.status;
@@ -370,6 +397,7 @@ export function mountRetroCombatDemo(container, {
   }
 
   function quit() {
+    fullscreen?.leave();
     setBoardActivationLink(activationLink,"");
     importEpoch++; state = null; stopInputs(); clearVisual();
     boardMode = false; game.hidden = true; $("lobby").hidden = false; $("quit").hidden = true; container.classList.remove("is-in-game");
@@ -417,8 +445,8 @@ export function mountRetroCombatDemo(container, {
     list.append(accept); notice("Wähle die beiden Teilnehmertypen ausdrücklich aus.");
   }
 
-  on($("start"), "click", () => start("simulation"));
-  on($("board-start"), "click", () => start("board"));
+  on($("start"), "click", event => start("simulation", false, event));
+  on($("board-start"), "click", event => start("board", false, event));
   on($("board-ip"),"input",clearActivation);
   on($("native-import"), "click", importRoster);
   on($("quit"), "click", quit);
@@ -426,9 +454,11 @@ export function mountRetroCombatDemo(container, {
   on($("dart-form"), "submit", event => { event.preventDefault(); fire($("segment").value); });
   on($("quick"), "click", event => { const control = event.target.closest("button[data-segment]"); if (control && !control.disabled) fire(control.dataset.segment); });
   on($("takeout"), "click", () => { if (state && retroCombatPresentation(state, { boardMode }).canTakeout) dispatch("takeout", { empty: true, confirmed: true }); });
+  on($("correct"),"click",openCorrection);on($("correction-cancel"),"click",closeCorrection);on($("correction-dart"),"change",()=>{if(correctionVisit)$("correction-segment").value=correctionVisit.segments[Number($("correction-dart").value)]??"";});
+  on($("correction-form"),"submit",event=>{event.preventDefault();const available=correctionState(),parsed=normalizeRetroCombatSegment($("correction-segment").value.trim().toUpperCase()),dartIndex=Number($("correction-dart").value);if(!available||!correctionVisit||available.pending||available.visitId!==correctionVisit.visitId||available.generation!==correctionVisit.generation||available.segments.join("|")!==correctionVisit.segments.join("|")){closeCorrection();return;}if(!parsed||!Number.isInteger(dartIndex)||dartIndex<0||dartIndex>=available.segments.length){text("correction-error","Bitte ein gültiges Segment eingeben.");return;}if(parsed.segment===available.segments[dartIndex]){closeCorrection();return;}const accepted=boardMode?live?.correctDart({dartIndex,segment:parsed.segment,visitId:available.visitId,generation:available.generation}):dispatch("correct-physical-visit",{segments:available.segments.map((segment,i)=>i===dartIndex?parsed.segment:segment),confirmed:true});if(accepted){closeCorrection();render();}else text("correction-error","Korrektur aktuell nicht möglich. Aufnahme erneut prüfen.");});
   on($("undo"), "click", () => {
     if (!boardMode && state && PLAYABLE.has(state.status) && activePlayer().kind === "human" &&
-      state.visit?.darts.length && state.visit.darts.at(-1).kind !== "finisher") dispatch("undo-last", { dartIndex: state.visit.darts.length - 1 });
+      state.visit?.darts.length && !state.visit.darts.at(-1).kind.startsWith("finisher")) dispatch("undo-last", { dartIndex: state.visit.darts.length - 1 });
   });
   on($("pause"), "click", () => { if (boardMode) live?.pause(); else dispatch("pause"); });
   on($("resume"), "click", () => { if (!boardMode && state?.status === "paused") { dispatch("resume", { confirmed: true }); if (state?.stage) { visualStage = state.stage; animation.setStage(state.stage); safely(() => audio.music(state.stage)); } } });
@@ -467,7 +497,7 @@ export function mountRetroCombatDemo(container, {
 
   return { getState: () => state, dispose() {
     if (disposed) return;
-    disposed = true; importEpoch++; abort.abort(); stopInputs(); visualQueue.length = 0;
+    disposed = true; importEpoch++; abort.abort(); fullscreen?.dispose(); stopInputs(); visualQueue.length = 0;
     credits.dispose(); animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
   } };

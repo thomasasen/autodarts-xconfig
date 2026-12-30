@@ -17,7 +17,7 @@ function simulate(difficulty, level, seed) {
   }));
   let state = createRetroCombatState({ difficulty, bestOf: 1, seed, players });
   let id = 0;
-  let throws = 0, attacks = 0, healed = 0, neutral = 0, bonuses = 0, finishers = 0, chips = 0;
+  let throws = 0, attacks = 0, healed = 0, blocked = 0, bonuses = 0, finishers = 0, finisherMisses = 0, attackCombos = 0, healCombos = 0, healingHits = 0;
   function dispatch(type, extra = {}) {
     state = reduceRetroCombat(state, { id: String(++id), generation: state.generation, type,
       visitId: state.visit?.id, dartIndex: state.visit?.darts.length, source: "bot",
@@ -31,16 +31,19 @@ function simulate(difficulty, level, seed) {
       dispatch("dart", { segment });
       const dart = state.visit.darts.at(-1);
       if (dart.kind === "finisher") { finishers++; continue; }
+      if (dart.kind === "finisher-miss") { finisherMisses++; continue; }
       throws += 1;
       attacks += Number(dart.kind === "attack");
       healed += dart.healing;
-      neutral += Number(dart.kind === "neutral");
+      blocked += Number(dart.kind === "blocked");
+      healingHits += Number(dart.kind === "recovery");
+      attackCombos += Number(dart.perfectCombo);
+      healCombos += Number(dart.perfectRecovery);
       bonuses += Number(dart.bonus !== null);
-      chips += Number(dart.kind === "chip");
     }
   }
   return { complete: state.status === "series-over", visits: Math.min(state.visitCounter, VISIT_CAP),
-    winner: state.matchWinner, starter: state.firstStarter, throws, attacks, healed, neutral, bonuses, finishers, chips };
+    winner: state.matchWinner, starter: state.firstStarter, throws, attacks, healed, blocked, bonuses, finishers, finisherMisses, attackCombos, healCombos, healingHits };
 }
 const rows = [];
 for (const difficulty of ["easy", "medium", "hard"]) {
@@ -52,8 +55,8 @@ for (const difficulty of ["easy", "medium", "hard"]) {
     rows.push({ difficulty, level, completed: completed.length, p50: visits[Math.floor(visits.length * 0.5)],
       p90: visits[Math.floor(visits.length * 0.9)], max: visits.at(-1),
       starterWins: completed.filter((m) => m.winner === m.starter).length,
-      attackPct: (100 * sum("attacks") / sum("throws")).toFixed(1), neutralPct: (100 * sum("neutral") / sum("throws")).toFixed(1),
-      chipPct: (100 * sum("chips") / sum("throws")).toFixed(1), bonusPct: (100 * sum("bonuses") / sum("throws")).toFixed(1), cosmeticDarts: sum("finishers"), avgHeal: (sum("healed") / MATCHES).toFixed(1) });
+      attackPct: (100 * sum("attacks") / sum("throws")).toFixed(1), blockedPct: (100 * sum("blocked") / sum("throws")).toFixed(1),
+      healPct: (100 * sum("healingHits") / sum("throws")).toFixed(1), bonusPct: (100 * sum("bonuses") / sum("throws")).toFixed(1), attackCombos: sum("attackCombos"), healCombos: sum("healCombos"), successfulFinishers: sum("finishers"), missedFinishers: sum("finisherMisses"), avgHeal: (sum("healed") / MATCHES).toFixed(1) });
   }
 }
 console.table(rows);

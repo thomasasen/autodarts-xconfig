@@ -6,6 +6,9 @@ export function retroDartFeedback(event, move = "TREFFER") {
   const combo = event.actionCause === "combo" && event.streakCount >= 2 ? `${event.streakCount}ER-KOMBO` : "";
   let title = move, cause = ring;
   if (event.perfectCombo) { title = "PERFECT COMBO"; cause = move; }
+  else if (event.perfectRecovery) { title = "PERFECT HEAL"; cause = move; }
+  else if (event.kind === "finisher-miss") { title = "FINISHER VERFEHLT"; cause = "Kein Zusatzschaden"; }
+  else if (event.kind === "blocked") { title = "BLOCKIERT"; cause = event.duplicate ? "Ziel bereits getroffen" : "Ziel verfehlt"; }
   else if (event.segment === "MISS") { title = "VORBEI"; cause = "0 Punkte"; }
   else if (event.fullRecovery) { title = "VOLLE HP"; cause = "Keine Heilung nötig"; }
   else if (event.kind === "neutral") { title = "KEIN TREFFERZIEL"; cause = "Keine Wirkung"; }
@@ -17,6 +20,7 @@ export function retroDartFeedback(event, move = "TREFFER") {
   const base = [segment, cause].filter(Boolean).join(" · ");
   const effects = [damage > 0 ? `−${damage} HP Gegner` : "", healing > 0 ? `+${healing} HP selbst` : ""].filter(Boolean);
   if (event.perfectCombo) effects.push(`Bonus: ${event.perfectComboDamage ?? 0} HP`);
+  if (event.perfectRecovery) { if(healing===0) effects.push("+0 HP selbst"); effects.push(`Bonus: ${event.perfectRecoveryHealing ?? 0} HP`); }
   return { title, before: base, after: [base, ...effects].filter(Boolean).join(" · ") };
 }
 

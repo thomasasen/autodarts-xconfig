@@ -38,7 +38,7 @@ function harness({ players = [first, second], input = "192.168.1.2", windowRef }
   }
   live.start();
   return { live, events, requests, pending, statuses, respond, poll() { tick(true); }, botTick() { tick(false); },
-    get state() { return state; }, setHealth(health) { state = { ...state, health }; }, get aborted() { return aborted; },
+    get state() { return state; }, setHealth(health) { state = { ...state, health, visit: { ...state.visit, before: { ...state.visit.before, health: [...health] } } }; }, get aborted() { return aborted; },
     fail() { requests.at(-1).onerror(); } };
 }
 
@@ -156,10 +156,11 @@ test("KO on dart one, one cosmetic finisher, physical third tracked without scor
   try {
     h.respond(frame()); h.poll();
     h.setHealth([100, 1]);
-    const attack = dart(`T${h.state.visit.targets.attack[0]}`), cosmetic = dart("S1", 2), leftover = dart("D25", 3);
+    const attack = dart(`T${h.state.visit.targets.attack[0]}`), leftover = dart("D25", 3);
     h.respond(frame([attack])); h.poll();
     assert.equal(h.state.status, "waiting-finisher");
     assert.equal(h.state.roundWinner, 0);
+    const cosmetic=dart("S"+h.state.finisherTarget,2);
     h.respond(frame([attack, cosmetic, leftover], "Throw detected", "Takeout")); h.poll();
     assert.equal(h.state.status, "waiting-takeout");
     assert.equal(h.state.activePlayerIndex, 0);
@@ -175,7 +176,7 @@ test("KO on dart one, one cosmetic finisher, physical third tracked without scor
   } finally { h.live.dispose(); }
 });
 
-test("early physical clear after KO triggers one automatic finisher; never creates extra scored dart", () => {
+test("early physical clear after KO skips finisher; never creates extra scored dart", () => {
   const h = harness();
   try {
     h.respond(frame()); h.poll();h.setHealth([100, 1]);
@@ -184,7 +185,7 @@ test("early physical clear after KO triggers one automatic finisher; never creat
     assert.equal(h.state.status, "waiting-finisher");
     h.respond(frame([], "Takeout finished")); h.poll();
     assert.equal(h.state.round, 2);
-    assert.equal(h.events.filter(e => e.type === "finisher-triggered").length, 1);
+    assert.equal(h.events.filter(e => e.type === "finisher-triggered").length, 0);
     assert.equal(h.events.filter(e => e.type === "dart").length, 1);
   } finally { h.live.dispose(); }
 });
@@ -209,4 +210,93 @@ test("route change to native match synchronously aborts and cannot restart polli
     assert.equal(h.requests.length, count);
     assert.equal(h.pending.size, 0);
   } finally { h.live.dispose(); }
+});
+
+function localCorrection(h, dartIndex, segment) {
+  const snapshot = h.live.getCorrectionState();
+  assert.ok(snapshot && !snapshot.pending);
+  return h.live.correctDart({dartIndex, segment, visitId: snapshot.visitId, generation: snapshot.generation});
+}
+test("manual corrections rebuild all physical slots on a fresh unchanged poll, invalidate and restore perfect combo without duplicate cues", () => {
+  const h=harness();
+  try {
+    h.respond(frame()); h.poll();
+    const [a,b,c]=h.state.visit.targets.attack;
+    const entries=[dart("D"+a),dart("T"+b,2),dart("S"+c,3)];
+    h.respond(frame(entries)); h.poll();
+    const perfect=h.state;
+    assert.equal(perfect.visit.darts[2].perfectCombo,true);
+    const oldGeneration=perfect.generation;
+    assert.equal(localCorrection(h,0,"MISS"),true);
+    assert.equal(h.live.getCorrectionState().pending,true);
+    assert.equal(localCorrectionBlocked(h,2,"MISS"),false);
+    // Response to the request already outstanding at confirmation is not enough.
+    h.respond(frame(entries)); h.poll();
+    assert.equal(h.state,perfect);
+    h.respond(frame(entries)); h.poll();
+    assert.equal(h.state.generation,oldGeneration+1);
+    assert.equal(h.state.visit.darts[2].perfectCombo,false);
+    assert.deepEqual(h.live.getCorrectionState().segments,["MISS","T"+b,"S"+c]);
+    assert.equal(localCorrection(h,0,"D"+a),true);
+    h.respond(frame(entries)); h.poll(); h.respond(frame(entries)); h.poll();
+    assert.deepEqual(h.state.health,perfect.health);
+    assert.deepEqual(h.state.wins,perfect.wins);
+    assert.deepEqual(h.state.visit,perfect.visit);
+    assert.equal(h.events.filter(e=>e.type==="visit-rebuilt").length,2);
+    assert.equal(h.events.filter(e=>e.type==="dart").length,3);
+    h.respond(frame([], "Takeout finished")); h.poll();
+    assert.equal(h.live.getCorrectionState(),null);
+    assert.equal(h.state.activePlayerIndex,1);
+  } finally { h.live.dispose(); }
+});
+function localCorrectionBlocked(h,dartIndex,segment) {
+  const {visitId,generation}=h.live.getCorrectionState();
+  return h.live.correctDart({visitId,generation,dartIndex,segment});
+}
+test("correction invalidating a KO replays every accepted physical tail; restoring it does not duplicate wins or finisher", () => {
+  const h=harness();
+  try {
+    h.respond(frame()); h.poll(); h.setHealth([100,7]);
+    const [a,b]=h.state.visit.targets.attack;
+    const attack=dart("S"+a), finisher=dart("S"+b,2), tail=dart("D25",3);
+    h.respond(frame([attack,finisher,tail])); h.poll();
+    assert.deepEqual(h.state.wins,[1,0]);
+    assert.equal(h.state.visit.darts.length,2);
+    assert.equal(h.live.getCorrectionState().segments.length,3);
+    assert.equal(localCorrection(h,0,"MISS"),true);
+    h.respond(frame([attack,finisher,tail])); h.poll(); h.respond(frame([attack,finisher,tail])); h.poll();
+    assert.deepEqual(h.state.wins,[1,0]);
+    assert.equal(h.state.visit.darts.length,3);
+    assert.equal(h.state.visit.darts[0].kind,"blocked");
+    assert.equal(h.state.visit.darts[1].kind,"attack");
+    assert.equal(h.state.visit.darts[2].kind,"finisher-miss");
+    assert.equal(localCorrection(h,1,"MISS"),true);
+    h.respond(frame([attack,finisher,tail])); h.poll(); h.respond(frame([attack,finisher,tail])); h.poll();
+    assert.deepEqual(h.state.wins,[0,0]); assert.equal(h.state.roundWinner,null); assert.equal(h.state.health[1],7);
+    assert.equal(localCorrection(h,0,"S"+a),true);
+    h.respond(frame([attack,finisher,tail])); h.poll(); h.respond(frame([attack,finisher,tail])); h.poll();
+    assert.deepEqual(h.state.wins,[1,0]); assert.equal(h.state.roundWinner,0);
+    assert.equal(h.events.filter(e=>e.type==="round-ko").length,1);
+    assert.equal(h.events.filter(e=>e.type==="finisher-triggered").length,1);
+  } finally { h.live.dispose(); }
+});
+test("approved same-position upstream correction succeeds only on a fresh matching snapshot; unsolicited or extra physical activity fails closed", () => {
+  for (const variant of ["approved","unapproved","different-position","extra","clear"]) {
+    const h=harness();
+    try {
+      h.respond(frame()); h.poll();
+      const entry=dart("S18"); h.respond(frame([entry])); h.poll();
+      if(variant!=="unapproved") {
+        assert.equal(localCorrection(h,0,"D9"),true);
+        h.respond(frame([entry])); h.poll();
+      }
+      const changed=variant==="different-position"?dart("D9",2):dart("D9");
+      const next=variant==="extra"?frame([entry,dart("S5",2)]):variant==="clear"?frame([],"Takeout finished"):frame([changed]);
+      h.respond(next);
+      assert.equal(h.live.getStatus().status,variant==="approved"?"playing":"fault",variant);
+      assert.equal(h.state.visit.darts[0].segment,variant==="approved"?"D9":"S18",variant);
+      assert.equal(h.state.activePlayerIndex,0);
+      assert.equal(h.events.filter(e=>e.type==="dart").length,1);
+    } finally { h.live.dispose(); }
+  }
 });

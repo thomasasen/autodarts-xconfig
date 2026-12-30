@@ -1,6 +1,6 @@
 import { SEGMENT_ORDER } from "../dartboard-geometry.js";
 import { sampleBotDart } from "./bot-engine.js";
-import { getRetroCombatPerfectComboProgress, RETRO_COMBAT_BALANCE } from "../../domain/retro-combat-rules.js";
+import { getRetroCombatComboProgress, RETRO_COMBAT_BALANCE } from "../../domain/retro-combat-rules.js";
 
 function adjacentScore(number, targets) {
   const index = SEGMENT_ORDER.indexOf(number);
@@ -11,7 +11,7 @@ function adjacentScore(number, targets) {
 export function chooseRetroCombatBotTarget(state) {
   const player = state.players[state.activePlayerIndex];
   if (player.kind !== "bot" || !["active-visit", "waiting-finisher"].includes(state.status)) return null;
-  if (state.status === "waiting-finisher") return "S20"; // cosmetic only, no score or HP impact
+  if (state.status === "waiting-finisher") return "S" + state.finisherTarget; // cosmetic only; aim for the highlighted number
   const hp = state.health[state.activePlayerIndex];
   const enemy = state.health[1 - state.activePlayerIndex];
   const { targets, streak } = state.visit;
@@ -20,8 +20,9 @@ export function chooseRetroCombatBotTarget(state) {
   // Keep the existing combo when safe; after a miss a critically low bot can heal.
   const recovery = hp <= 35 && enemy > maxAttack &&
     (streak.kind === "recovery" || (streak.kind !== "attack" && hp <= 25));
-  const combo = getRetroCombatPerfectComboProgress(state);
-  const group = recovery ? targets.recovery : combo.possible && combo.missingTargets.length ? combo.missingTargets : targets.attack;
+  const kind = recovery ? "recovery" : "attack";
+  const combo = getRetroCombatComboProgress(state, kind);
+  const group = combo.missingTargets.length ? combo.missingTargets : targets[kind];
   const number = [...group].sort((a, b) => adjacentScore(b, group) - adjacentScore(a, group) || a - b)[0];
   // Weak and intermediate bots prefer the wide single. Strong bots can
   // aim at triples in every difficulty because matching rings now matter.
