@@ -1,3 +1,4 @@
+import { PARTY_SOUND_ASSETS } from "../../shared/party-games/licensed-audio.js";
 // Original, synthesized interface sound effects. No music, recordings, or
 // downloaded assets: the vault's clicks, latch, alarm and metal-door cues are
 // generated once per audio context and played only for semantic game events.
@@ -43,6 +44,7 @@ const CUES = {
   bust: [0.32, (t, noise) => scrape(t, 0, 0.27, noise, 95) * 0.36 +
     pulse(t, 0, 0.24, 0.008, 135, 2, "metal") * 0.46],
   turn: [0.13, (t) => pulse(t, 0, 0.11, 0.008, 690, 3) * 0.25],
+  warningTick: [0.09, (t) => pulse(t, 0, 0.075, 0.005, 810, 2) * 0.30],
   warning: [0.1, (t) => pulse(t, 0, 0.085, 0.005, 790, 2) * 0.34],
   urgent: [0.15, (t) => pulse(t, 0, 0.06, 0.004, 1130, 2) * 0.37 + pulse(t, 0.075, 0.06, 0.004, 1130, 2) * 0.32],
   vault: [0.75, (t, noise) => scrape(t, 0, 0.58, noise, 82) * 0.38 +
@@ -68,7 +70,7 @@ export function renderVaultCrackerCueBuffers(context) {
   return new Map(Object.entries(CUES).map(([name, cue]) => [name, makeBuffer(context, cue)]));
 }
 
-export function createVaultCrackerAudio(windowRef) {
+export function createVaultCrackerAudio(windowRef, { assets=PARTY_SOUND_ASSETS.vault } = {}) {
   let prefs = { ...DEFAULT };
   try {
     const saved = JSON.parse(windowRef?.localStorage?.getItem(STORAGE_KEY) || "null");
@@ -78,7 +80,8 @@ export function createVaultCrackerAudio(windowRef) {
   let context = null;
   let master = null;
   let disposed = false;
-  let lastSequence = -1;
+  let lastSequence = -1, loading = null, cueEpoch = 0;
+  const imported = new Set();
   const buffers = new Map();
   const voices = new Map();
   const countdowns = new Map();
@@ -94,7 +97,7 @@ export function createVaultCrackerAudio(windowRef) {
     try { gain.disconnect(); } catch { /* Already released. */ }
   }
 
-  function stop() {
+  function stop() { cueEpoch++;
     for (const voice of voices.keys()) release(voice, true);
   }
 
@@ -125,25 +128,22 @@ export function createVaultCrackerAudio(windowRef) {
       if (!buffers.size) {
         const generated = renderVaultCrackerCueBuffers(context);
         generated.forEach((buffer, name) => buffers.set(name, buffer));
+        if(typeof context.decodeAudioData==="function")loading=Promise.all(Object.entries(assets).map(async([name,encoded])=>{try{const bytes=Uint8Array.from(globalThis.atob(encoded),c=>c.charCodeAt(0)).buffer;const decoded=await context.decodeAudioData(bytes);if(!disposed){buffers.set(name,decoded);imported.add(name);}}catch { /* original fallback */ }}));
       }
-      return !prefs.muted;
+      if(loading)await loading;
+      return !disposed&&!prefs.muted;
     } catch { return false; }
   }
 
   function play(name) {
-    if (disposed || prefs.muted || prefs.volume === 0 || context?.state !== "running" || !buffers.has(name)) return;
+    const names=(Array.isArray(name)?name:[name]).filter(key=>buffers.has(key));
+    if (disposed || prefs.muted || prefs.volume === 0 || context?.state !== "running" || !names.length) return;
     // New semantic cues supersede any old voice. Never stack or delay darts.
     stop();
     let source;
     try {
-      source = context.createBufferSource();
-      source.buffer = buffers.get(name);
-      const gain = context.createGain();
-      voices.set(source, gain);
-      source.connect(gain);
-      gain.connect(master);
-      source.onended = () => release(source, false);
-      source.start(context.currentTime);
+      let at = context.currentTime;
+      for(const key of names){source=context.createBufferSource();source.buffer=buffers.get(key);const gain=context.createGain();voices.set(source,gain);source.connect(gain);gain.connect(master);const current=source;source.onended=()=>release(current,false);source.start(at);at+=source.buffer.duration+.12;}
     } catch {
       if (source) release(source, true);
       // Sound failure never changes the game state.
@@ -157,7 +157,7 @@ export function createVaultCrackerAudio(windowRef) {
     if (disposed) return;
     const events = Array.isArray(eventOrEvents) ? eventOrEvents : [eventOrEvents];
     let cue = null;
-    let priority = -1;
+    let priority = -1, started = false, cracked = false;
     const choose = (name, rank) => {
       if (rank >= priority) { cue = name; priority = rank; }
     };
@@ -169,20 +169,22 @@ export function createVaultCrackerAudio(windowRef) {
         lastSequence = event.sequence;
       }
       switch (event.type) {
-        case "gameStarted": case "gameReset": countdowns.clear(); cancelCue(); break;
+        case "gameStarted": countdowns.clear(); cancelCue(); started=true; break;
+        case "gameReset": countdowns.clear(); cancelCue(); break;
         case "dartScored": choose(event.score === 0 ? "miss" : "dart", 1); break;
         case "dartTracked": choose("tracked", 1); break;
         case "codeOpened": choose("code", 3); break;
         case "visitEnded": if (event.reason === "bust") choose("bust", 3); break;
         case "turnChanged": choose("turn", 0); break;
-        case "vaultCracked": choose("vault", 4); break;
+        case "vaultCracked": cracked=true;choose("vault", 4); break;
         case "vaultTimedOut": choose("timeout", 4); break;
-        case "gameFinished": choose(["cracked", "fastestCrack", "clinchedMostCodes", "clinchedFastestCrack"].includes(event.result?.reason) ? "victory" : "timeout", 5); break;
+        case "gameFinished": choose(event.result?.winnerIds?.length || ["cracked", "fastestCrack", "clinchedMostCodes", "clinchedFastestCrack"].includes(event.result?.reason) ? "victory" : "timeout", 5); break;
         case "gamePaused": case "gameQuit": case "cancel": cancelCue(); break;
         default: break;
       }
     }
-    if (cue) play(cue);
+    if(cue){play(cue==="victory"&&cracked&&imported.has("vault")?["vault","victory"]:cue);}
+    else if(started&&context&&assets.ready){const token=cueEpoch;const ready=()=>{if(token===cueEpoch&&imported.has("ready"))play("ready");};void unlock().then(ready);}
   }
 
   function updateCountdown(state) {
@@ -198,7 +200,7 @@ export function createVaultCrackerAudio(windowRef) {
     countdowns.set(key, seen);
     // Consume a threshold even when muted/locked. Never replay a past warning.
     // Do not cut a dart, unlock, bust or outcome just to play a clock tick.
-    if (voices.size === 0) play(seconds <= 5 ? "urgent" : "warning");
+    if (voices.size === 0) play(seconds <= 5 ? "urgent" : imported.has("warning") && seconds!==30 && seconds!==10 ? "warningTick" : "warning");
   }
 
   // A freshly created reducer state starts its event sequence again. This is
@@ -212,7 +214,7 @@ export function createVaultCrackerAudio(windowRef) {
   return { unlock, handle, updateCountdown, stop, update, resetSession, getPreferences: () => ({ ...prefs }), dispose() {
     disposed = true;
     stop();
-    buffers.clear();
+    buffers.clear();imported.clear();
     countdowns.clear();
     try { context?.close()?.catch?.(() => {}); } catch { /* Already closed. */ }
   } };

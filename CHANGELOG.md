@@ -12,6 +12,22 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.12.2] - 2026-12-30
+
+### Added
+
+- Nutzerwirkung: Retro Combat belohnt drei passende Angriffstreffer mit **PERFECT COMBO**, charaktertypischem Spezialangriff und bis zu 10 HP Zusatzschaden. Nebentreffer bleiben mit 1/2/3 HP bewusst dezent.
+  Technik: Ringunabhängige vollständige Zielabdeckung je Aufnahme, botspezifische Zielauswahl, konsistente Schadens-/K.O.-Auswertung und Undo-Unterstützung.
+- Nutzerwirkung: Alle drei lokalen Arcade-Spiele erhalten eine größere Auswahl an unterschiedlich klingenden Hintergrundtiteln, getrennte Lautstärkeregler und automatische Ersatzmusik bei Verbindungsfehlern. Neue Ansagen und Geräusche begleiten die passenden Spielereignisse.
+  Technik: Titelrotation beim Spiel-/Rundenwechsel, individueller Lautheitsabgleich, native Audio-Streams und lokal verfügbare Offline-Notfallmusik; Spielgeräusche werden lokal eingebettet. Separate Release-Audiodateien aus bereitgestellten Originalaufnahmen, Lizenznachweise und Credits direkt im Spiel.
+
+### Changed
+
+- Nutzerwirkung: Retro Combat verwendet Foundry und Storm Temple. Catacombs, Moonlit Harbor und Overgrown Courtyard sind aus Spielrotation und Laufzeitmedien entfernt; historische Quellen bleiben erhalten.
+  Technik: Auf zwei Arenen begrenzte Rotations- und Medienzuordnung, unveränderte historische Archivdateien.
+- Nutzerwirkung: Die README und die drei Spielanleitungen zeigen sechs aktuelle Gameplay-Screenshots und kurze, verständliche Spielregeln. Historische Demovideos bleiben als solche kenntlich und abspielbar.
+  Technik: Tatsächliche simulierte Spielzustände aus dem aktuellen Produktionseinstieg, kompakte JPEG-Vorschauen und unveränderte historische Videolinks.
+
 ## [3.12.1] - 2026-12-29
 
 ### Changed
@@ -2653,6 +2669,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.12.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.0...v3.12.1
 [3.12.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.11.0...v3.12.0
 [3.11.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.10.4...v3.11.0

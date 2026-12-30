@@ -1,6 +1,6 @@
 import { SEGMENT_ORDER } from "../dartboard-geometry.js";
 import { sampleBotDart } from "./bot-engine.js";
-import { RETRO_COMBAT_BALANCE } from "../../domain/retro-combat-rules.js";
+import { getRetroCombatPerfectComboProgress, RETRO_COMBAT_BALANCE } from "../../domain/retro-combat-rules.js";
 
 function adjacentScore(number, targets) {
   const index = SEGMENT_ORDER.indexOf(number);
@@ -20,7 +20,8 @@ export function chooseRetroCombatBotTarget(state) {
   // Keep the existing combo when safe; after a miss a critically low bot can heal.
   const recovery = hp <= 35 && enemy > maxAttack &&
     (streak.kind === "recovery" || (streak.kind !== "attack" && hp <= 25));
-  const group = recovery ? targets.recovery : targets.attack;
+  const combo = getRetroCombatPerfectComboProgress(state);
+  const group = recovery ? targets.recovery : combo.possible && combo.missingTargets.length ? combo.missingTargets : targets.attack;
   const number = [...group].sort((a, b) => adjacentScore(b, group) - adjacentScore(a, group) || a - b)[0];
   // Weak and intermediate bots prefer the wide single. Strong bots can
   // aim at triples in every difficulty because matching rings now matter.

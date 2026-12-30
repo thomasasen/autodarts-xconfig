@@ -1,3 +1,5 @@
+import { createPartyStreamMusic } from "../../shared/party-games/stream-music.js";
+import { PARTY_MUSIC_STREAMS } from "../../shared/party-games/licensed-audio.js";
 import { VAULT_CRACKER_MUSIC_OGG } from "./music-asset.js";
 
 // The approved original Ogg asset is bundled locally. It is decoded once per
@@ -17,13 +19,14 @@ function exactAssetBytes(encoded) {
   return Uint8Array.from(globalThis.atob(base64), (char) => char.codePointAt(0)).buffer;
 }
 
-export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUSIC_OGG } = {}) {
+function createLocalVaultMusic(windowRef, { encoded = VAULT_CRACKER_MUSIC_OGG, storageKey = STORAGE_KEY } = {}) {
   let prefs = { ...DEFAULT };
   try {
-    const saved = JSON.parse(windowRef?.localStorage?.getItem(STORAGE_KEY) || "null");
+    const saved = JSON.parse(windowRef?.localStorage?.getItem(storageKey) || "null");
     if (typeof saved?.enabled === "boolean") prefs.enabled = saved.enabled;
     if (typeof saved?.volume === "number" && Number.isFinite(saved.volume)) prefs.volume = clamp(saved.volume);
   } catch { /* Optional local storage. */ }
+  let playbackVolume = prefs.volume * 0.65;
   let context = null;
   let master = null;
   let buffer = null;
@@ -74,9 +77,10 @@ export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUS
   function update(next) {
     if (typeof next?.enabled === "boolean") prefs.enabled = next.enabled;
     if (typeof next?.volume === "number" && Number.isFinite(next.volume)) prefs.volume = clamp(next.volume);
-    if (master) master.gain.value = prefs.volume * 0.65;
+    playbackVolume = prefs.volume * 0.65;
+    if (master) master.gain.value = playbackVolume;
     if (!prefs.enabled) stop();
-    try { windowRef?.localStorage?.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch { /* Optional storage. */ }
+    try { windowRef?.localStorage?.setItem(storageKey, JSON.stringify(prefs)); } catch { /* Optional storage. */ }
     return { ...prefs };
   }
 
@@ -104,7 +108,7 @@ export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUS
         if (typeof AudioContext !== "function") return false;
         context = new AudioContext();
         master = context.createGain();
-        master.gain.value = prefs.volume * 0.65;
+        master.gain.value = playbackVolume;
         master.connect(context.destination);
       }
       if (context.state !== "running") await context.resume();
@@ -151,7 +155,7 @@ export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUS
     return attempt;
   }
 
-  return { start, pause, stop, update, getPreferences: () => ({ ...prefs }), dispose() {
+  return { start, pause, stop, newSession:stop, update, setPlaybackVolume(value){playbackVolume=clamp(value);if(master)master.gain.value=playbackVolume;}, getPreferences: () => ({ ...prefs }), dispose() {
     disposed = true;
     invalidatePending();
     releaseVoice(voice, true);
@@ -159,4 +163,15 @@ export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUS
     loading = null;
     try { context?.close()?.catch?.(() => {}); } catch { /* Already closed. */ }
   } };
+}
+
+// Native direct streams only; no fetch/decode of third-party music. The prior
+// licensed original local loop remains available if every stream fails.
+export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUSIC_OGG, tracks = PARTY_MUSIC_STREAMS.vault, storageKey = STORAGE_KEY, fallbackGain=.977 } = {}) {
+  const local = createLocalVaultMusic(windowRef,{encoded,storageKey});
+  if(!tracks.length||typeof windowRef?.Audio!=="function")return local;
+  const stream=createPartyStreamMusic(windowRef,{tracks,rotationKey:storageKey+".rotation",fallback:{start:local.start,stop:local.stop,setVolume:value=>local.setPlaybackVolume(value*fallbackGain)}});
+  function update(prefs){const result=local.update(prefs);stream.setVolume(result.volume*.65);if(!result.enabled)stream.stop();return result;}
+  stream.setVolume(local.getPreferences().volume*.65);
+  return {start(){return local.getPreferences().enabled?stream.start():Promise.resolve(false);},pause:stream.stop,stop:stream.stop,newSession:stream.newSession,update,getPreferences:local.getPreferences,dispose(){stream.dispose();local.dispose();}};
 }

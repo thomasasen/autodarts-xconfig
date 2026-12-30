@@ -2,7 +2,7 @@ import { SEGMENT_ORDER } from "../shared/dartboard-geometry.js";
 
 export const RETRO_COMBAT_FIGHTERS = Object.freeze(["tidal", "quake", "volt", "tempest", "monolith", "inferno", "thorn", "wraith"]);
 export const RETRO_COMBAT_FIGHTER_PRESENTATION = Object.freeze({ tidal: "him", quake: "him", volt: "him", tempest: "her", monolith: "him", inferno: "him", thorn: "her", wraith: "her" });
-export const RETRO_COMBAT_STAGES = Object.freeze(["foundry", "temple", "catacombs", "harbor", "courtyard"]);
+export const RETRO_COMBAT_STAGES = Object.freeze(["foundry", "temple"]);
 export const RETRO_COMBAT_DIFFICULTIES = Object.freeze({ easy: 3, medium: 2, hard: 1 });
 export const RETRO_COMBAT_BEST_OF = Object.freeze([1, 3, 5, 7, 9]);
 export const RETRO_COMBAT_BALANCE = Object.freeze({
@@ -10,6 +10,7 @@ export const RETRO_COMBAT_BALANCE = Object.freeze({
   recovery: Object.freeze([4, 7, 11]),
   ringTier: Object.freeze({ S: 1, D: 2, T: 3 }),
   chip: Object.freeze({ S: 1, D: 2, T: 3 }),
+  perfectComboDamage: 10,
   outerBullHeal: 4,
   bullseye: Object.freeze({ damage: 8, heal: 4 }),
 });
@@ -135,6 +136,19 @@ function finisherAvailable(state) {
     round: state.round, visitId: state.visit.id };
 }
 
+/** Progress concerns accepted scoring darts, never the cosmetic finisher. */
+export function getRetroCombatPerfectComboProgress(state) {
+  const darts = state.visit?.darts ?? [];
+  const targets = state.visit?.targets.attack ?? [];
+  const attacks = darts.filter(dart => dart.kind === "attack");
+  const hitTargets = new Set(attacks.map(dart => dart.number));
+  const missingTargets = targets.filter(number => !hitTargets.has(number));
+  const achieved = darts.length === RETRO_COMBAT_DARTS && darts.at(-1)?.perfectCombo === true;
+  const possible = state.status === "active-visit" && darts.length < RETRO_COMBAT_DARTS &&
+    attacks.length === darts.length && missingTargets.length <= RETRO_COMBAT_DARTS - darts.length;
+  return { hits: attacks.length, missingTargets, possible, achieved };
+}
+
 function applyDart(state, parsed) {
   const player = state.activePlayerIndex;
   const rival = 1 - player;
@@ -155,15 +169,20 @@ function applyDart(state, parsed) {
     : bonus === "bullseye" ? RETRO_COMBAT_BALANCE.bullseye.damage : 0;
   const requestedHealing = kind === "recovery" ? effect : bonus === "outer-bull" ? RETRO_COMBAT_BALANCE.outerBullHeal
     : bonus === "bullseye" ? RETRO_COMBAT_BALANCE.bullseye.heal : 0;
-  const damage = Math.min(health[rival], requestedDamage);
+  const baseDamage = Math.min(health[rival], requestedDamage);
+  const combo = getRetroCombatPerfectComboProgress(state);
+  const perfectCombo = kind === "attack" && state.visit.darts.length === RETRO_COMBAT_DARTS - 1 &&
+    combo.possible && combo.missingTargets.every(number => number === parsed.number);
+  const perfectComboDamage = perfectCombo ? Math.min(health[rival] - baseDamage, RETRO_COMBAT_BALANCE.perfectComboDamage) : 0;
+  const damage = baseDamage + perfectComboDamage;
   const healing = Math.min(100 - health[player], requestedHealing);
   health[rival] -= damage;
   health[player] += healing;
   const delta = kind === "recovery" || bonus === "outer-bull" ? healing : damage;
-  const dart = { ...parsed, kind, level, delta, damage, healing, bonus, fullRecovery,
+  const dart = { ...parsed, kind, level, delta, damage, baseDamage, perfectCombo, perfectComboDamage, healing, bonus, fullRecovery,
     ringTier, streakCount: count, actionCause: level === 0 ? null : ringTier >= count ? "ring" : "combo" };
   const events = [{ type: "dart", ...dart, playerIndex: player }];
-  if (bonus) events.push({ type: "big-hit", bonus, kind, level, damage, healing, playerIndex: player,
+  if (bonus) events.push({ type: "big-hit", bonus, kind, level, damage, baseDamage, perfectCombo, perfectComboDamage, healing, playerIndex: player,
     ringTier, streakCount: count, actionCause: dart.actionCause });
   const darts = [...state.visit.darts, dart];
   const ko = health[rival] === 0;
@@ -185,7 +204,7 @@ function applyDart(state, parsed) {
 }
 
 function applyFinisher(state, parsed) {
-  const dart = { ...parsed, kind: "finisher", level: 0, delta: 0, damage: 0, healing: 0, bonus: null,
+  const dart = { ...parsed, kind: "finisher", level: 0, delta: 0, damage: 0, baseDamage: 0, perfectCombo: false, perfectComboDamage: 0, healing: 0, bonus: null,
     fullRecovery: false, ringTier: 0, streakCount: 0, actionCause: null };
   return result({ ...state, finisherPending: false, finisherPlayed: true, status: "waiting-takeout",
     visit: { ...state.visit, darts: [...state.visit.darts, dart] } },

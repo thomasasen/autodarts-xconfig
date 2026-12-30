@@ -1,3 +1,4 @@
+import { PARTY_MUSIC_STREAMS } from "../src/shared/party-games/licensed-audio.js";
 /* global document, window, VaultFixture, getComputedStyle, process, console, innerWidth, Event */
 // Focused offline rendering regression for the local Vault overlay, no real board/account/network.
 import test from "node:test";
@@ -16,7 +17,7 @@ test("Vault local menu, viewport-sized game and host board isolation/restore", {
  try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   const requests=[];
-  await page.route("**/*",route=>{const u=route.request().url();if(u===fixtureUrl)return route.fulfill({contentType:"text/html",body:`<html><body style="margin:0"><main id="host" style="width:340px"><button id="native-tile" style="width:340px" type="button"><img alt="Vault Cracker" src="${imageUrl}"></button></main><div id="native-board" style="position:fixed;right:0;top:50px;width:180px;height:180px;z-index:2147483647;background:#f00;border-radius:100%" role="img" aria-label="Dartboard"></div></body></html>`});if(u===imageUrl)return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180"/></svg>'});requests.push(u);return route.abort();});
+  await page.route("**/*",route=>{const u=route.request().url();if(u===fixtureUrl)return route.fulfill({contentType:"text/html",body:`<html><body style="margin:0"><main id="host" style="width:340px"><button id="native-tile" style="width:340px" type="button"><img alt="Vault Cracker" src="${imageUrl}"></button></main><div id="native-board" style="position:fixed;right:0;top:50px;width:180px;height:180px;z-index:2147483647;background:#f00;border-radius:100%" role="img" aria-label="Dartboard"></div></body></html>`});if(u===imageUrl)return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180"/></svg>'});if(PARTY_MUSIC_STREAMS.vault.some(track=>track.url===u))return route.abort();requests.push(u);return route.abort();});
   await page.goto(fixtureUrl);await page.addScriptTag({content:bundle.outputFiles[0].text});
   await page.evaluate(()=>{Math.random=()=>0;window.mockRequests=[];window.unmount=VaultFixture.mountVaultCracker({documentRef:document,windowRef:window,config:{getFeatureConfig:()=>({enabled:true})},gmRequest(o){window.mockRequests.push(o);return{abort(){}};}});});
   const tile=page.locator('[data-xc-vc-local-tile="true"]'),shell=page.locator(".vc-shell"),board=page.locator("#native-board"),field=k=>shell.locator(`[data-vc="${k}"]`);

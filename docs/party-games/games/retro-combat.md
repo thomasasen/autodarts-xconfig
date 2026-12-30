@@ -10,16 +10,16 @@
 
 ## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
-**Arcade-Duell · 2 Spieler · 8 Fighter**
+**Arcade-Duell · 2 Spieler · 8 Kämpfer**
 
-Wähle einen von acht Kämpfern und tritt mit 100 HP gegen einen Menschen oder Bot an. Pro Aufnahme hast du drei Darts. Triff die angezeigten Angriffs- oder Heilungszahlen: Trefferketten und Double-/Triple-Ringe verstärken die Aktionen. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; ein optionaler Finisher ist rein visuell. Spiele eine Einzelrunde oder Best-of-3/5/7/9 in wechselnden Arenen.
+Beide starten mit 100 HP. Triff mit bis zu drei Darts die angezeigten Angriffszahlen, um dem Gegner HP abzuziehen, oder die Heilungszahlen für eigene HP. Drei Angriffstreffer, die alle aktuellen Angriffsziele mindestens einmal treffen, ergeben eine Perfect Combo mit bis zu 10 zusätzlichen Schadenspunkten. Je nach Schwierigkeit gibt es drei, zwei oder eine Angriffszahl. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; der Finisher ist rein visuell. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
 
 <p>
-  <a href="../media/readme/retro-combat-combo.jpg"><img src="../media/readme/retro-combat-combo.jpg" width="350" alt="3er-Kombo und Elementangriff" title="3er-Kombo und Elementangriff"></a>
+  <a href="../media/readme/retro-combat-combo.jpg"><img src="../media/readme/retro-combat-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Bonus" title="Perfect Combo mit 10 HP Bonus"></a>
   <a href="../media/readme/retro-combat-finisher.jpg"><img src="../media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a>
 </p>
 
-*3er-Kombo und Elementangriff · Phönix-Finisher nach dem K.O.*
+*Perfect Combo mit 10 HP Bonus · Phönix-Finisher nach dem K.O.*
 
 <details>
 <summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 
 [Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4)
 
-Die Screenshots und das Video stammen aus der lokalen xConfig-3.12.0-Demo mit simulierten Würfen, nicht von einem echten Board. Originale Spieleffekte und die durchgehende Forge-Circuit-Musik wurden gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
+Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.12.0 mit originalen Spieleffekten und durchgehender Forge-Circuit-Musik. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](retro-combat-assets.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 
@@ -107,7 +107,9 @@ Die folgenden Festlegungen gehören zur **eigenen** lokalen Variante; sie sind k
 | Angriff | −7 HP | −12 HP | −20 HP |
 | Heilung | +4 HP | +7 HP | +11 HP |
 
-Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette innerhalb der Aufnahme; Hard verwendet den Ring. Die beiden Effekte werden nicht addiert. Miss, Wechsel des Aktionstyps, Bull und Heilungsziel bei voller HP unterbrechen die Kette. Nicht-Ziel-Felder sind kleine Streiftreffer (Single/Double/Triple: 1/2/3 HP), Outer Bull heilt bis zu 4 HP, Bullseye verursacht bis zu 8 HP Schaden und heilt bis zu 4 HP. Schaden/Heilung werden am tatsächlichen HP-Bestand begrenzt.
+Easy/Medium verwenden die höhere Stufe aus Ring und gleichartiger Trefferkette innerhalb der Aufnahme; Hard verwendet den Ring. Die beiden Effekte werden nicht addiert. Miss, Wechsel des Aktionstyps, Bull und Heilungsziel bei voller HP unterbrechen die Kette. Nicht-Ziel-Felder sind kleine Nebentreffer (Single/Double/Triple: 1/2/3 HP) mit einem kurzen Jab statt einer großen Attacke, Outer Bull heilt bis zu 4 HP, Bullseye verursacht bis zu 8 HP Schaden und heilt bis zu 4 HP. Schaden/Heilung werden am tatsächlichen HP-Bestand begrenzt.
+
+**PERFECT COMBO:** Drei gewertete Angriffstreffer innerhalb derselben Aufnahme, dabei alle angezeigten Angriffsziele mindestens einmal treffen. Leicht: drei verschiedene Zahlen; Mittel: beide Zahlen und eine beliebige Wiederholung; Schwer: dreimal dieselbe Zahl. Single/Double/Triple sind beliebig. Der dritte Dart verursacht seinen normalen Schaden plus bis zu 10 zusätzliche HP und löst die charaktertypische Sonderattacke aus. Keine Zusatzwertung bei Heilung, Nebentreffer, Bull oder Miss; kein weiterer Schaden nach K.O. Die Trefferanzeige markiert erfüllte Zielzahlen, `PERFECT 0/3` bis `3/3` zeigt den Fortschritt. Die Chance verfällt nach einem unpassenden Wurf oder mathematisch unmöglichem vollständigem Zielset. Undo/Korrektur berechnet aus den tatsächlichen Darts neu; Bots bevorzugen fehlende Zielzahlen, wenn sie angreifen und Perfect noch möglich ist.
 
 Ein K.O. entscheidet die Runde sofort. Bleibt ein Dart übrig, löst ein weiterer Dart einen rein visuellen Finisher ohne zusätzlichen Punkteschaden aus; bestätigte frühe Entnahme oder K.O. mit dem letzten Dart löst ihn automatisch aus. Die nächste Runde startet erst nach bestätigter Entnahme, der Matchsieger wird nach der benötigten Zahl Rundensiege ermittelt. Es gibt keinen Zeitdruck. Die Lebensanzeige folgt der Trefferanimation; die bestätigte Wurfwertung und Board-Entnahme bleiben unabhängig.
 
@@ -118,3 +120,7 @@ Name, Mensch/Bot Stufe 1–11 und Bot-Tempo werden in derselben Spieler-Konfigur
 Der gemeinsame [Board-API-Vertrag](../../AUTODARTS-BOARD-API.md) beschreibt den ausschließlich lesenden lokalen Zugriff. Die lokale Variante nutzt das exakte Segment, nicht bloß den numerischen Score. Native Spieler können ausdrücklich aus einer geöffneten eigenen Lobby übernommen werden, ohne dort eine Partie zu starten. Verbindungsfehler pausieren bzw. stoppen die Erfassung kontrolliert; keine stillen Simulationswechsel. Letzten Dart in der Simulation korrigieren; bei unklarer Live-Zuordnung wird sicher pausiert, statt einen physischen Wurf zu erfinden.
 
 Synthetische Board-Zustände, Native-Route-Isolation, Bot-Übergaben, echte Browser-Simulation, K.O./Finisher und Best-of-3-Runden-/Matchsieg sind geprüft. **Ein vollständiger physischer Retro-Combat-Board-Test steht noch aus.** Der [Mediennachweis](retro-combat-assets.md) beschreibt die eigenständige Grafik, Original-Audio, getrennte GPL-2.0-only-Musikdaten und vollständige entsprechende Quellen (Programmcode MIT).
+
+## Aktuelle Spielmusik und Ansagen
+
+Die Hintergrundmusik kommt aus drei Soundimage-Release-Musiktiteln von Eric Matyas und drei CC0-Streams mit gemessener Lautheitsanpassung. „Credits“ direkt in Lobby und Spiel nennt alle Urheber, Titel, Lizenzen und Änderungen. Bei einem Ausfall wird automatisch der nächste Titel versucht; zuletzt bleibt die Originalmusik der jeweiligen Arena verfügbar. Die lokal eingebetteten Ansagen begleiten Kampfbeginn, Perfect Combo, Heilung, Finisher und Matchende; bei 100 HP des Siegers wird zuerst Flawless Victory und anschließend Game Over abgespielt. Musiklautstärke und Effekte sind getrennt regelbar. [Quellen, Lizenz und Messwerte](../audio-sources.md).

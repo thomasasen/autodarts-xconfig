@@ -9,12 +9,9 @@ const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 const expected = {
   foundry: [281574, "327dcd6864854d61d1710a4adb62521fd45dc821b01d7e8014305f71ac7e1d4c"],
   temple: [207695, "7c74fbdabd2a124838cac2aa067aa5a358c5b27e933ec374310178dfd34177b0"],
-  catacombs: [236274, "c85e42510b11d6998fdda70d4c51061e5399d3e74634269c62813c5e64a27903"],
-  harbor: [217558, "eb29d86f2e128ece96bf32eed47790675ea5f0367945765359718fa15566773a"],
-  courtyard: [198602, "23703bfdc9e3b6aaaac68404a28deb404e2d7024874d72fb96b8b0375f510c11"],
 };
 
-test("all five Retro original arena recordings have the exact approved product bytes", () => {
+test("both active Retro original arena recordings retain exact approved product bytes", () => {
   assert.deepEqual(Object.keys(RETRO_MUSIC).sort(), Object.keys(expected).sort());
   for (const [arena,[size,sha]] of Object.entries(expected)) {
     const bytes=Buffer.from(RETRO_MUSIC[arena],"base64");

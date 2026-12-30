@@ -1,7 +1,8 @@
+import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
 import { createPartyPlayerEditor, partyParticipantOptions, PARTY_PLAYER_EDITOR_STYLE } from "../../shared/party-games/player-editor.js";
-import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat,
+import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat, getRetroCombatPerfectComboProgress,
   RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_BEST_OF, RETRO_COMBAT_FIGHTER_PRESENTATION } from "../../domain/retro-combat-rules.js";
 import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { chooseRetroCombatBotTarget } from "../../shared/party-games/retro-combat-bot.js";
@@ -22,8 +23,7 @@ import { RETRO_ROSTER } from "./assets.js";
 const DIFFICULTY = { easy: "Leicht", medium: "Mittel", hard: "Schwer" };
 const FIGHTER_NAMES = { tidal: "Tidal", quake: "Quake", volt: "Volt", tempest: "Tempest",
   monolith: "Monolith", inferno: "Inferno", thorn: "Thorn", wraith: "Wraith" };
-const ARENA_NAMES = { foundry: "Foundry", temple: "Storm Temple", catacombs: "Catacombs",
-  harbor: "Moonlit Harbor", courtyard: "Overgrown Courtyard" };
+const ARENA_NAMES = { foundry: "Foundry", temple: "Storm Temple" };
 const PLAYABLE = new Set(["active-visit", "waiting-finisher", "waiting-takeout"]);
 
 export function retroCombatPresentation(state, { boardMode = false, boardStatus = null, boardOwner = null, boardNotice = "" } = {}) {
@@ -60,7 +60,7 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   return { player, playerIndex: state.activePlayerIndex, bot, prompt, detail, ended, actionTitle, actionDetail,
     canDart: !boardMode && !bot && (active || finish),
     canTakeout: !boardMode && !bot && (takeout || finish || (active && state.visit?.darts.length > 0)),
-    targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [],
+    targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state),
     health: state.health, wins: state.wins, arena: ARENA_NAMES[state.stage] ?? "Arena",
     difficulty: DIFFICULTY[state.difficulty], atFull: state.health[state.activePlayerIndex] === 100,
   };
@@ -72,7 +72,7 @@ function markup() {
     <div class="rc-header-controls"><div class="rc-sound" data-rc="sound" aria-label="Audioeinstellungen"></div><button type="button" data-rc="quit" hidden>Zur Lobby</button><button type="button" data-rc="close" hidden>Schließen</button></div></header>
   <main class="rc-lobby" data-rc="lobby">
     <section class="rc-card rc-roster-art"><h2>CHOOSE YOUR FIGHTER</h2><img class="rc-hero-art" data-rc="roster-art" alt="Acht Kämpfer von Retro Combat">
-      <p>Triff deine Angriffs- und Heilungszahlen. Double, Triple und Trefferketten verstärken deine Aktion. Wer den Gegner auf 0 HP bringt, gewinnt die Runde.</p></section>
+      <p>Triff deine Angriffs- und Heilungszahlen. Double, Triple und Trefferketten verstärken deine Aktion. Wer den Gegner auf 0 HP bringt, gewinnt die Runde.</p><p><strong>PERFECT COMBO (+10 HP Schaden):</strong> Drei Angriffstreffer und alle angezeigten Angriffsziele mindestens einmal treffen. Leicht: 3 verschiedene, Mittel: beide + Wiederholung, Schwer: 3× dasselbe. Der Ring ist egal. Andere Treffer unterbrechen die Chance.</p></section>
     <section class="rc-card rc-setup"><div class="rc-setup-body"><h2>Lokales Duell</h2><div class="rc-settings">
       <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht – 3 Ziele pro Typ</option><option value="medium">Mittel – 2 Ziele pro Typ</option><option value="hard">Schwer – 1 Ziel pro Typ</option></select></label>
       <label>Runden <select data-rc="best-of">${RETRO_COMBAT_BEST_OF.map(n => `<option value="${n}">${n === 1 ? "Einzelrunde" : "Best of " + n}</option>`).join("")}</select></label></div>
@@ -96,7 +96,7 @@ function markup() {
       <img class="rc-fx" data-rc="fx" alt="" aria-hidden="true" hidden><div class="rc-impact" data-rc="impact" aria-hidden="true" hidden><strong data-rc="impact-title"></strong><small data-rc="impact-detail"></small></div>
       <div class="rc-prompt" data-rc="prompt" role="status" aria-live="polite" hidden><strong data-rc="prompt-title"></strong><small data-rc="prompt-detail"></small></div>
       <div class="rc-action" data-rc="action" role="status" aria-live="polite"><strong data-rc="action-title"></strong><small data-rc="action-detail"></small></div><footer class="rc-footer"><div class="rc-box rc-current"><span>AM ZUG</span><strong data-rc="active"></strong></div>
-        <div class="rc-box rc-attack"><span>ANGRIFF</span><div class="rc-numbers" data-rc="attack"></div></div>
+        <div class="rc-box rc-attack"><span class="rc-attack-heading">ANGRIFF <small class="rc-perfect" data-rc="perfect" role="status" aria-live="polite"></small></span><div class="rc-numbers" data-rc="attack"></div></div>
         <div class="rc-box rc-heal"><span>HEILUNG <small data-rc="full">VOLLE HP</small></span><div class="rc-numbers" data-rc="recovery"></div></div>
         <div class="rc-box"><span>DARTS</span><div data-rc="darts" class="rc-numbers rc-darts"></div></div></footer>
     </section>
@@ -131,6 +131,7 @@ export function mountRetroCombatDemo(container, {
   container.classList.add("rc-root");container.setAttribute("data-xc-party-game-art","true");
   container.innerHTML = markup();
   const $ = (key) => container.querySelector(`[data-rc="${key}"]`);
+  const credits=createPartyGameCredits(doc,container,"retro");credits.addButton(container.querySelector(".rc-header-controls"));
   const game = $("game");
   const activationLink=createBoardActivationLink(doc,container.querySelector(".rc-control-tray"));
   const lobbyActivationLink=createBoardActivationLink(doc,container.querySelector(".rc-start-actions"));
@@ -216,9 +217,9 @@ export function mountRetroCombatDemo(container, {
     });
   }
 
-  function replaceNumbers(key, values) {
+  function replaceNumbers(key, values, missing = null) {
     const el = $(key);
-    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); span.className = "rc-number"; span.textContent = n; return span; }));
+    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für Perfect Combo getroffen`); return span; }));
   }
 
   function render() {
@@ -235,7 +236,11 @@ export function mountRetroCombatDemo(container, {
     text("round", `ROUND ${visual.round || 1}`); text("arena", ARENA_NAMES[visual.stage] ?? "Arena");
     text("match-info", `BEST OF ${state.bestOf} · ${view.difficulty.toUpperCase()}`);
     text("active", view.player.name); $("stage").dataset.activePlayer = String(view.playerIndex);
-    replaceNumbers("attack", view.targets.attack); replaceNumbers("recovery", view.targets.recovery);
+    const perfect = view.perfect; const eligible = perfect.possible || perfect.achieved;
+    replaceNumbers("attack", view.targets.attack, eligible ? perfect.missingTargets : null); replaceNumbers("recovery", view.targets.recovery);
+    const perfectLabel = perfect.achieved ? "PERFECT 3/3 ✓" : perfect.possible ? `PERFECT ${perfect.hits}/3` : "PERFECT –";
+    text("perfect", perfectLabel); $("perfect").classList.toggle("is-earned",perfect.achieved); $("perfect").classList.toggle("is-unavailable",!eligible);
+    $("perfect").title = perfect.achieved ? "Perfect Combo erreicht: bis zu 10 HP Zusatzschaden" : perfect.possible ? `Noch ${3-perfect.hits} Angriffstreffer${perfect.missingTargets.length ? `; fehlende Ziele: ${perfect.missingTargets.join(", ")}` : ""}` : "In dieser Aufnahme nicht mehr möglich";
     $("full").hidden = visual.health[state.activePlayerIndex] !== 100;
     $("darts").replaceChildren(...Array.from({ length: 3 }, (_, i) => {
       const d = view.darts[i]; const slot = doc.createElement("span");
@@ -333,7 +338,7 @@ export function mountRetroCombatDemo(container, {
     catch (error) { notice(error.message === "Invalid participant" ? "Bitte zwei gültige Spielernamen eingeben." : "Spieler und Einstellungen prüfen."); return; }
     importEpoch++; state = null; stopInputs(); clearVisual(); boardMode = mode === "board"; state = next; display = visualSnapshot(state);
     $("lobby").hidden = true; game.hidden = false; $("quit").hidden = false; container.classList.add("is-in-game");
-    animation.setFighters(state.players);
+    animation.setFighters(state.players);audio.newMatch();
     safely(() => audio.unlock());
     if (!boardMode) {
       message("SIMULATION · OHNE BOARD");
@@ -463,7 +468,7 @@ export function mountRetroCombatDemo(container, {
   return { getState: () => state, dispose() {
     if (disposed) return;
     disposed = true; importEpoch++; abort.abort(); stopInputs(); visualQueue.length = 0;
-    animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
+    credits.dispose(); animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
   } };
 }

@@ -1,3 +1,7 @@
+import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
+import { createVaultCrackerMusic } from "../vault-cracker/music.js";
+import { RETRO_MUSIC } from "../retro-combat/assets.js";
+import { PARTY_MUSIC_STREAMS } from "../../shared/party-games/licensed-audio.js";
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
 import { createPartyPlayerEditor, partyParticipantOptions } from "../../shared/party-games/player-editor.js";
@@ -104,7 +108,9 @@ export function initializeCannonClash(context = {}) {
   // Hidden until the demo tile in the game menu is clicked.
   overlay.root.classList.add("xc-cc-hidden");
   documentRef.body.appendChild(overlay.root);
+  const credits = createPartyGameCredits(documentRef, overlay.root, "cannon");
   const audio = createCannonClashAudio(windowRef);
+  const music = createVaultCrackerMusic(windowRef,{encoded:RETRO_MUSIC.foundry,tracks:PARTY_MUSIC_STREAMS.cannon,fallbackGain:.861,storageKey:"autodarts-xconfig.cannon-clash.music"});
   const showDemo = () => {
     if(!claimPartyGameOverlay(documentRef,overlay.root))return false;
     void audio.unlock();
@@ -117,7 +123,8 @@ export function initializeCannonClash(context = {}) {
     return true;
   };
   const hideDemo = () => {
-    audio.stop();
+    credits.close();
+    audio.stop();music.stop();
     overlay.root.classList.add("xc-cc-hidden");
     releasePartyGameOverlay(documentRef,overlay.root);
     liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
@@ -277,10 +284,12 @@ export function initializeCannonClash(context = {}) {
   const soundControls = [];
   function syncSoundControls() {
     const prefs = audio.getPreferences();
-    for (const { mute, volume } of soundControls) {
+    const mp=music.getPreferences();
+    for (const { mute, volume, musicToggle, musicVolume } of soundControls) {
       mute.textContent = prefs.muted ? "Ton aus" : "Ton an";
       mute.setAttribute("aria-pressed", String(!prefs.muted));
       volume.value = String(Math.round(prefs.volume * 100));
+      musicToggle.textContent=mp.enabled?"Musik an":"Musik aus";musicToggle.setAttribute("aria-pressed",String(mp.enabled));musicVolume.value=String(Math.round(mp.volume*100));
     }
   }
   function addSoundControls(parent) {
@@ -303,8 +312,12 @@ export function initializeCannonClash(context = {}) {
     }, signal ? { signal } : undefined);
     controls.appendChild(mute);
     controls.appendChild(volume);
+    const musicToggle=createButton(documentRef,"Musik an",()=>{const enabled=!music.getPreferences().enabled;music.update({enabled});if(enabled&&lobby.classList.contains("xc-cc-lobby--hidden")&&!overlay.root.classList.contains("xc-cc-hidden")&&controller.getState()?.phase!=="finished")void music.start();syncSoundControls();},"",signal);
+    const musicVolume=createElement(documentRef,"input");musicVolume.type="range";musicVolume.min="0";musicVolume.max="100";musicVolume.step="5";musicVolume.setAttribute("aria-label","Cannon Clash Musiklautstärke");musicVolume.addEventListener("input",()=>{music.update({volume:Number(musicVolume.value)/100});syncSoundControls();},signal?{signal}:undefined);
+    controls.appendChild(musicToggle);controls.appendChild(musicVolume);
+    credits.addButton(controls);
     parent.appendChild(controls);
-    soundControls.push({ mute, volume });
+    soundControls.push({ mute, volume, musicToggle, musicVolume });
     syncSoundControls();
   }
   addSoundControls(actions);
@@ -835,7 +848,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function showLobby() {
-    audio.stop();
+    audio.stop();music.stop();
     lobby.classList.remove("xc-cc-lobby--hidden");
     syncActivationLinks();
     renderLobby();
@@ -895,7 +908,7 @@ export function initializeCannonClash(context = {}) {
 
   function stopBoard() {
     if (!boardMode) return;
-    boardAdapter?.stop();
+    music.stop();boardAdapter?.stop();
     boardAdapter = null;
     boardMode = false;
     boardFailed = false;
@@ -948,12 +961,12 @@ export function initializeCannonClash(context = {}) {
         controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
         controller.startVisit();
         syncBotTurn();
-        hideLobby();
+        music.newSession();void music.start();hideLobby();
         updateHud();
       },
       onSnapshot(snapshot) {
         if ((botVisit || boardAwaitClear) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
-          boardFailed = true;
+          boardFailed = true;music.stop();
           controller.cancelAll();
           boardAdapter?.stop();
           stopBotTurn();
@@ -966,7 +979,7 @@ export function initializeCannonClash(context = {}) {
       },
       onDart(score) {
         if (botVisit || boardAwaitClear) {
-          boardFailed = true;
+          boardFailed = true;music.stop();
           controller.cancelAll();
           boardAdapter?.stop();
           stopBotTurn();
@@ -990,7 +1003,7 @@ export function initializeCannonClash(context = {}) {
         updateHud();
       },
       onFault(message,code) {
-        boardFailed = true;
+        boardFailed = true;music.stop();
         controller.cancelAll();
         stopBotTurn();
         setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
@@ -1016,7 +1029,7 @@ export function initializeCannonClash(context = {}) {
     const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
     controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
     if (lobbyPlayers.some((player) => player.kind === "bot")) { controller.startVisit(); syncBotTurn(); }
-    hideLobby();
+    music.newSession();void music.start();hideLobby();
     updateHud();
   }
 
@@ -1026,6 +1039,7 @@ export function initializeCannonClash(context = {}) {
     reducedMotion: () => Boolean(motionQuery?.matches),
     onSound: (event) => {
       if (event.type === "cancel" || !overlay.root.classList.contains("xc-cc-hidden")) audio.handle(event);
+      if(event.type==="impact"&&event.won)music.stop();
     },
     onRender: (view) => {
       renderOverlay(overlay, view);
@@ -1181,7 +1195,7 @@ export function initializeCannonClash(context = {}) {
     tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();
-    audio.dispose();
+    credits.dispose();audio.dispose();music.dispose();
     if (totalFrame !== null) windowRef.cancelAnimationFrame(totalFrame);
     releasePartyGameOverlay(documentRef,overlay.root);
     overlay.root.remove?.();

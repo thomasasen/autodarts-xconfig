@@ -89,7 +89,10 @@ test("accepted dart causes, not ring or move guesses, distinguish combo, recover
  const triple=retroDartFeedback({...base,ring:"T",segment:"T9",streakCount:3,damage:20},"PHÖNIX");assert.equal(triple.title,"PHÖNIX");assert.match(triple.before,/Triple/);
  assert.equal(retroDartFeedback({...base,kind:"recovery",segment:"T11",ring:"T",damage:0,healing:11}).title,"HEILUNG");
  assert.equal(retroDartFeedback({...base,kind:"recovery",fullRecovery:true,damage:0}).title,"VOLLE HP");
- assert.equal(retroDartFeedback({...base,kind:"chip",damage:1}).title,"STREIFTREFFER");
+ for (const [ring, damage] of [["S",1],["D",2],["T",3]]) {
+  const chip=retroDartFeedback({...base,kind:"chip",ring,segment:ring+"9",damage});
+  assert.equal(chip.title,"NEBENTREFFER");assert.match(chip.before,/Angriffsziel verfehlt/);assert.doesNotMatch(chip.before,/HP/);assert.match(chip.after,new RegExp(`\u2212${damage} HP Gegner`));
+ }
  assert.equal(retroDartFeedback({...base,segment:"MISS",kind:"neutral",damage:0}).title,"VORBEI");
  const bull=retroDartFeedback({...base,segment:"D25",kind:"bull",bonus:"bullseye",damage:8,healing:4});assert.equal(bull.title,"BULLSEYE");assert.match(bull.after,/8 HP Gegner.*4 HP selbst/);
 });
@@ -98,4 +101,11 @@ test("round victory and actual match victory are separate visual results",()=>{
  s=go(s,"dart",{segment:"MISS"});s=go(s,"takeout",{empty:true,confirmed:true});assert.equal(s.round,2);assert.equal(s.wins[0],1);s={...s,activePlayerIndex:0,health:[100,7]};
  // Pure display never calls a single round a match, and uses the reducer's actual result.
  assert.equal(retroVictoryFeedback({...s,matchWinner:0},0).title,"MATCHSIEGER");
+});
+
+test("perfect combo feedback reports the accepted total and exact capped bonus without guessing",()=>{
+ const event={type:"dart",kind:"attack",segment:"S18",ring:"S",damage:30,baseDamage:20,perfectCombo:true,perfectComboDamage:10,streakCount:3,actionCause:"combo"};
+ const full=retroDartFeedback(event,"PHÖNIX");assert.equal(full.title,"PERFECT COMBO");assert.match(full.before,/PHÖNIX/);assert.doesNotMatch(full.before,/HP/);assert.match(full.after,/30 HP Gegner.*Bonus: 10 HP/);
+ const capped=retroDartFeedback({...event,damage:23,perfectComboDamage:3},"PHÖNIX");assert.match(capped.after,/23 HP Gegner.*Bonus: 3 HP/);
+ const lethal=retroDartFeedback({...event,damage:8,baseDamage:8,perfectComboDamage:0},"PHÖNIX");assert.equal(lethal.title,"PERFECT COMBO");assert.match(lethal.after,/8 HP Gegner.*Bonus: 0 HP/);
 });

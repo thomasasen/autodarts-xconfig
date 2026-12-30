@@ -25,9 +25,9 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 ## Retro Combat: Gameplay-Vorschau (25 Sekunden)
 
-**Arcade-Duell · 2 Spieler · 8 Fighter.** Wähle einen von acht Kämpfern und tritt mit 100 HP gegen einen Menschen oder Bot an. Pro Aufnahme hast du drei Darts. Triff die angezeigten Angriffs- oder Heilungszahlen: Trefferketten und Double-/Triple-Ringe verstärken die Aktionen. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; ein optionaler Finisher ist rein visuell. Spiele eine Einzelrunde oder Best-of-3/5/7/9 in wechselnden Arenen.
+**Arcade-Duell · 2 Spieler · 8 Kämpfer.** Beide starten mit 100 HP. Triff mit bis zu drei Darts die angezeigten Angriffszahlen, um dem Gegner HP abzuziehen, oder die Heilungszahlen für eigene HP. Drei Angriffstreffer, die alle aktuellen Angriffsziele mindestens einmal treffen, ergeben eine Perfect Combo mit bis zu 10 zusätzlichen Schadenspunkten. Je nach Schwierigkeit gibt es drei, zwei oder eine Angriffszahl. Wer den Gegner auf 0 HP bringt, gewinnt die Runde; der Finisher ist rein visuell. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
 
-<p><a href="docs/party-games/media/readme/retro-combat-combo.jpg"><img src="docs/party-games/media/readme/retro-combat-combo.jpg" width="350" alt="3er-Kombo und Elementangriff" title="3er-Kombo und Elementangriff"></a> <a href="docs/party-games/media/readme/retro-combat-finisher.jpg"><img src="docs/party-games/media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a></p>
+<p><a href="docs/party-games/media/readme/retro-combat-combo.jpg"><img src="docs/party-games/media/readme/retro-combat-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Bonus" title="Perfect Combo mit 10 HP Bonus"></a> <a href="docs/party-games/media/readme/retro-combat-finisher.jpg"><img src="docs/party-games/media/readme/retro-combat-finisher.jpg" width="350" alt="Phönix-Finisher nach dem K.O." title="Phönix-Finisher nach dem K.O."></a></p>
 <details>
 <summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
 
@@ -36,13 +36,13 @@ https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
 </details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
-Die Screenshots und das Video stammen aus der lokalen xConfig-3.12.0-Demo mit simulierten Würfen, nicht von einem echten Board. Originale Spieleffekte und die durchgehende Forge-Circuit-Musik wurden gemischt. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
+Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.12.0 mit originalen Spieleffekten und durchgehender Forge-Circuit-Musik. [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
-**Tresor knacken · 1–8 Spieler · Gemeinsam oder gegeneinander.** Fünf Codes, fünf Minuten: Erreiche mit höchstens drei Darts die angezeigte Punktesumme exakt. Übrige Darts können direkt für den nächsten Code zählen; Überwerfen beendet die Aufnahme, bereits offene Schlösser bleiben offen. Im gemeinsamen Modus knackt ihr einen Tresor, im Battle läuft für jeden Spieler eine eigene Uhr. Der schnellste vollständige Tresor gewinnt, sonst zählen die meisten geöffneten Codes.
+**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Fünf Codes, fünf Minuten: Erreiche den angezeigten Restcode mit bis zu drei Darts exakt. Übrige Darts zählen für den nächsten Code. Überwirfst du, endet die Aufnahme und die Teilpunkte des aktuellen Codes verfallen; offene Schlösser bleiben offen. Gemeinsam teilt ihr einen Tresor und eine Uhr; im Battle hat jeder Spieler seinen eigenen Tresor und seine eigene aktive Spielzeit. Der schnellste vollständige Tresor gewinnt, sonst die meisten geöffneten Codes. Steht ein eindeutiger Sieger fest, endet das Battle vorzeitig nach der Dartentnahme.
 
-<p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakten Restcode treffen" title="Exakten Restcode treffen"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Fünf Schlösser offen – Tresor geknackt!" title="Fünf Schlösser offen – Tresor geknackt!"></a></p>
+<p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakt 1 Punkt fehlt zum nächsten Schloss" title="Exakt 1 Punkt fehlt zum nächsten Schloss"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Vorzeitiger Sieger mit 1 von 5 Codes" title="Vorzeitiger Sieger mit 1 von 5 Codes"></a></p>
 <details>
 <summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
 
@@ -51,13 +51,13 @@ https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 </details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4) · [Spielanleitung](docs/party-games/games/vault-cracker.md)
-Die Bilder und das Video stammen aus der lokalen xConfig-3.11.0-Demo mit simulierten Würfen. Der leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
+Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
 
-**Burgen-Duell · 2–8 Spieler · Blau gegen Rot.** Zwei Teams kämpfen um ihre Burgen: Jeder erzielte Dartpunkt zieht dem gegnerischen Team XP ab, ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme wirfst du bis zu drei Darts. Große Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt – kein exakter Abschluss nötig.
+**Burgen-Duell · 2-8 Spieler · Blau gegen Rot.** Zwei Teams kämpfen um ihre Burgen. Jeder gewertete Dartpunkt zieht dem gegnerischen Team XP ab; ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme hast du bis zu drei Darts. Hohe Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt; ein exakter Abschluss ist nicht nötig.
 
-<p><a href="docs/party-games/media/readme/cannon-clash-attack.jpg"><img src="docs/party-games/media/readme/cannon-clash-attack.jpg" width="350" alt="Kanonenkugel und ON-FIRE-Trefferkette" title="Kanonenkugel und ON-FIRE-Trefferkette"></a> <a href="docs/party-games/media/readme/cannon-clash-victory.jpg"><img src="docs/party-games/media/readme/cannon-clash-victory.jpg" width="350" alt="Sieg mit brennender gegnerischer Ruine" title="Sieg mit brennender gegnerischer Ruine"></a></p>
+<p><a href="docs/party-games/media/readme/cannon-clash-attack.jpg"><img src="docs/party-games/media/readme/cannon-clash-attack.jpg" width="350" alt="BIG HIT mit T20: 60 Punkte und Burgschaden" title="BIG HIT mit T20: 60 Punkte und Burgschaden"></a> <a href="docs/party-games/media/readme/cannon-clash-victory.jpg"><img src="docs/party-games/media/readme/cannon-clash-victory.jpg" width="350" alt="ON FIRE x3: gegnerische Burg bei 0 XP" title="ON FIRE x3: gegnerische Burg bei 0 XP"></a></p>
 <details>
 <summary>▶ Gameplay-Vorschau ansehen (22 s)</summary>
 
@@ -66,7 +66,7 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 </details>
 
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
-Die Bilder und das Video zeigen die verkürzte lokale xConfig-3.10.3-Demo mit Spielgeräuschen, keine Aufzeichnung eines echten Boards.
+Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
 ## Einheitliche Arcade-Bedienung
 
@@ -583,10 +583,10 @@ Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben de
 
 [Retro Combat: Bilder und Gameplay-Vorschau](#retro-combat-gameplay-demo-51-sekunden)
 
-- Angriffs- und Heilungszahlen wechseln je Aufnahme. Ein Treffer löst die Aktion aus, echte Trefferketten und Ringe bestimmen nach Schwierigkeit die Stärke. Heilung bleibt auf 100 HP begrenzt.
+- Angriffs- und Heilungszahlen wechseln je Aufnahme. Ein Treffer löst die Aktion aus, echte Trefferketten und Ringe bestimmen nach Schwierigkeit die Stärke. Heilung bleibt auf 100 HP begrenzt. **PERFECT COMBO:** Drei Angriffstreffer, jedes angezeigte Angriffsziel mindestens einmal (Leicht 3 verschiedene, Mittel 2 + Wiederholung, Schwer 3× dasselbe); bis zu 10 HP Zusatzschaden und charaktertypischer Spezialangriff. Nebentreffer bleiben bei 1/2/3 HP und kurzer, dezenter Trefferanimation.
 - Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler letzter Dart als Finisher und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
 - Echt-Board-Modus mit privater LAN-IPv4 des Board Managers (nur diese IP in Tampermonkey für XHR freigeben, falls erforderlich); bei einem Mensch-Bot-Duell erst nach bestätigtem leeren Board werfen. Getrennte Simulation ohne Board; keine native Cloud-Partie.
-- Originale, offline eingebettete Musik für fünf Arenen, inklusive Forge Circuit in Foundry. Originale kurze Effekte und Ansager; Musik und Ton separat einstellbar. Browser-Spielablauf, isolierte Board-Snapshots und Bot-Übergabe wurden geprüft. Ein vollständiger physischer Retro-Combat-Board-Test steht aus.
+- Zwei Arenen: Foundry und Storm Temple. Hintergrundmusik aus 3 neuen lizenzierten Release-Titeln und 3 CC0-Streams mit automatischem Ausfallwechsel, zuletzt eingebettete Originalmusik; neue lokal eingebettete Ansagen und Effekte. Musik und Ton separat einstellbar, **Credits** direkt im Spiel. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md). Browser-Spielablauf, isolierte Board-Snapshots und Bot-Übergabe wurden geprüft. Ein vollständiger physischer Retro-Combat-Board-Test steht aus.
 
 [Spielanleitung und lokal festgelegte Regeln](docs/party-games/games/retro-combat.md) · [Medienherkunft, Lizenz und vollständige Quellen](docs/party-games/games/retro-combat-assets.md) · [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md).
 
@@ -598,13 +598,13 @@ Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben d
 
 - **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung. In Battle wird bei mathematisch eindeutig feststehendem Sieger das Ergebnis eingefroren und nach bestätigter Dartentnahme sicher beendet; Gleichstände und noch mögliche Gegenchancen bleiben offen.
 - 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat. Ab 3.12.0 bleibt der große Startbutton auch bei vielen Spielern sichtbar, die Spielansicht nutzt die verfügbare Bildschirmfläche.
-- Fünf sichtbare Schlösser, großer Restcode, Timer und beständige Abzieh-Aufforderung. Eigene kurze Effekte und originaler „Code Red“-Soundtrack mit unabhängig einstellbarer Lautstärke.
+- Fünf sichtbare Schlösser, großer Restcode, Timer und beständige Abzieh-Aufforderung. Lokal eingebettete kurze Effekte und Ansagen, 10 neue lizenzierte Release-Musiktitel und 2 CC0-Streams mit automatischem Ausfallwechsel, originaler „Code Red“-Soundtrack als Offline-Fallback; Musik separat regelbar, **Credits** direkt im Spiel. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md).
 - Für das echte Board wird eine private LAN-IPv4-Adresse eingegeben; falls nötig in Tampermonkey ausschließlich diese Adresse für XHR freigeben. Native Lobby oder Match vor Spielbeginn verlassen.
 - Ein realer Mensch-Bot-Durchlauf mit tatsächlichen Würfen, Takeout und bestätigter Bot-Übergabe ist geprüft. Die vollständigen Partien und Fehlerpfade wurden synthetisch im Testbrowser geprüft; eine vollständige physische Partie bleibt Praxisprüfung.
 
 [Spielanleitung und lokale Board-Anbindung](docs/party-games/games/vault-cracker.md) · [Code Red: Medienlizenz und vollständige Quelle](docs/party-games/music/code-red/README.md).
 
-**Lizenz:** Der Programmcode bleibt [MIT](LICENSE). Die getrennten Musikdaten (Ogg und eingebettete Audiodaten) von Code Red und Retro Combat werden unter GPL-2.0-only mit vollständigen entsprechenden Quellen angeboten: [Code Red](docs/party-games/music/code-red/Code-Red-Complete-Source.zip), [Retro Combat – Arenen](docs/party-games/games/retro-combat-arena-music-source.zip), [Forge Circuit](docs/party-games/games/retro-combat-forge-circuit-source.zip). Das SoundFont-Instrument ist nur in den Quellarchiven, nicht im Userscript enthalten.
+**Lizenz:** Der Programmcode bleibt [MIT](LICENSE). Die neuen separaten Musikdateien und Sounds unterliegen ihren jeweiligen Soundimage-, CC BY 4.0- oder CC0-Lizenzen ([Titel, Musiker und Quellen](docs/party-games/audio-sources.md)). Die getrennten Musikdaten (Ogg und eingebettete Audiodaten) von Code Red und Retro Combat werden unter GPL-2.0-only mit vollständigen entsprechenden Quellen angeboten: [Code Red](docs/party-games/music/code-red/Code-Red-Complete-Source.zip), [Retro Combat – Arenen](docs/party-games/games/retro-combat-arena-music-source.zip), [Forge Circuit](docs/party-games/games/retro-combat-forge-circuit-source.zip). Das SoundFont-Instrument ist nur in den Quellarchiven, nicht im Userscript enthalten.
 
 ## Cannon Clash: Spielerauswahl und Animationen
 
@@ -622,7 +622,7 @@ Alle Effekte bleiben visuell, ohne Änderungen an der Punktelogik. Reduzierte Be
 
 ## Cannon Clash: Soundeffekte
 
-Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss, Flug, Treffer, Wasserspritzer, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg. Die Effekte sind auf die gezeigten Animationen abgestimmt. In der Lobby und im Spiel kann der Ton ein- oder ausgeschaltet und die Lautstärke angepasst werden. Beide Einstellungen bleiben browserlokal gespeichert. Der Ton wird erst nach einer Nutzerinteraktion für den Browser freigegeben; es werden keine Audiodateien aus dem Internet nachgeladen.
+Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss, Flug, Treffer, Wasserspritzer, Burgeinsturz, ON FIRE, Spielerwechsel und Sieg. Die Effekte sind auf die gezeigten Animationen abgestimmt. In der Lobby und im Spiel kann der Ton ein- oder ausgeschaltet und die Lautstärke angepasst werden. Beide Einstellungen bleiben browserlokal gespeichert. Der Ton wird erst nach einer Nutzerinteraktion für den Browser freigegeben; Die Spielgeräusche werden lokal abgespielt; separat einstellbare Hintergrundmusik aus 7 neuen lizenzierten Release-Titeln und 4 CC0-Streams. Bei Ausfall folgt automatisch der nächste Titel, zuletzt die eingebettete Originalmusik. **Credits** direkt im Spiel. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md).
 
 ## Cannon Clash am echten Board einrichten
 

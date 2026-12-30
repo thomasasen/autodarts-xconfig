@@ -1,3 +1,4 @@
+import { PARTY_SOUND_ASSETS } from "../../shared/party-games/licensed-audio.js";
 import { SOUND_ASSETS } from "./sound-assets.js";
 import { CASTLE_COLLAPSE_MS } from "./logic.js";
 
@@ -6,7 +7,7 @@ const DEFAULT = { volume: 0.65, muted: false };
 const MAX_VOICES = 4;
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
-export function createCannonClashAudio(windowRef, { assets = SOUND_ASSETS } = {}) {
+export function createCannonClashAudio(windowRef, { assets = {...SOUND_ASSETS,...PARTY_SOUND_ASSETS.cannon} } = {}) {
   let prefs = { ...DEFAULT };
   try {
     const saved = JSON.parse(windowRef?.localStorage?.getItem(STORAGE_KEY) || "null");

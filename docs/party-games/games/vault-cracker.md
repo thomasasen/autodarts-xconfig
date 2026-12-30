@@ -12,14 +12,14 @@
 
 **Tresor knacken · 1–8 Spieler · Gemeinsam oder gegeneinander**
 
-Fünf Codes, fünf Minuten: Erreiche mit höchstens drei Darts die angezeigte Punktesumme exakt. Übrige Darts können direkt für den nächsten Code zählen; Überwerfen beendet die Aufnahme, bereits offene Schlösser bleiben offen. Im gemeinsamen Modus knackt ihr einen Tresor, im Battle läuft für jeden Spieler eine eigene Uhr. Der schnellste vollständige Tresor gewinnt, sonst zählen die meisten geöffneten Codes.
+Fünf Codes, fünf Minuten: Erreiche den angezeigten Restcode mit bis zu drei Darts exakt. Übrige Darts zählen für den nächsten Code. Überwirfst du, endet die Aufnahme und die Teilpunkte des aktuellen Codes verfallen; offene Schlösser bleiben offen. Gemeinsam teilt ihr einen Tresor und eine Uhr; im Battle hat jeder Spieler seinen eigenen Tresor und seine eigene aktive Spielzeit. Der schnellste vollständige Tresor gewinnt, sonst die meisten geöffneten Codes. Steht ein eindeutiger Sieger fest, endet das Battle vorzeitig nach der Dartentnahme.
 
 <p>
-  <a href="../media/readme/vault-cracker-code.jpg"><img src="../media/readme/vault-cracker-code.jpg" width="350" alt="Exakten Restcode treffen" title="Exakten Restcode treffen"></a>
-  <a href="../media/readme/vault-cracker-open.jpg"><img src="../media/readme/vault-cracker-open.jpg" width="350" alt="Fünf Schlösser offen – Tresor geknackt!" title="Fünf Schlösser offen – Tresor geknackt!"></a>
+  <a href="../media/readme/vault-cracker-code.jpg"><img src="../media/readme/vault-cracker-code.jpg" width="350" alt="Exakt 1 Punkt fehlt zum nächsten Schloss" title="Exakt 1 Punkt fehlt zum nächsten Schloss"></a>
+  <a href="../media/readme/vault-cracker-open.jpg"><img src="../media/readme/vault-cracker-open.jpg" width="350" alt="Vorzeitiger Sieger mit 1 von 5 Codes" title="Vorzeitiger Sieger mit 1 von 5 Codes"></a>
 </p>
 
-*Exakten Restcode treffen · Fünf Schlösser offen – Tresor geknackt!*
+*Exakt 1 Punkt fehlt zum nächsten Schloss · Vorzeitiger Sieger mit 1 von 5 Codes*
 
 <details>
 <summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4)
 
-Die Bilder und das Video stammen aus der lokalen xConfig-3.11.0-Demo mit simulierten Würfen. Der leise Originalsoundtrack Code Red begleitet die Spieleffekte. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
+Aktuelle Screenshots: unveröffentlichter lokaler Entwicklungsstand, mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](../music/code-red/README.md).
 
 ## Offizielle Beschreibung (API, wörtlich)
 
@@ -89,7 +89,7 @@ Die folgenden Festlegungen sind **eigene Designentscheidungen**, nicht als origi
 - Die gemeinsame Board-Infrastruktur ist extrahiert und mit synthetischen Snapshots geprüft; Cannon Clash behält seinen kompatiblen Adapter und das bestehende Fehlerverhalten.
 - Produktionsfeature `Vault Cracker (Lokal)` wird separat neben der unveränderten nativen Kachel angeboten. Standard: explizite Verbindung mit privater Board-IPv4, mindestens ein Mensch; Simulation ist eine eigene Option. Native Teilnehmer können nur nach ausdrücklicher Auswahl importiert werden, niemals Remote-Teilnehmer. Private native Lobby und native Match-Route vor lokalem Start verlassen; bei Wechsel in eine native Match- oder Lobby-Route stoppt die lokale Partie ohne automatischen Neustart. Das Board wird ausschließlich lesend abgefragt; nach Bust zählen spätere Darts nicht, Abziehen/Übergabe muss bestätigt sein. Nach abgelaufener leerer Aufnahme werden nur zwei frische nach dem Timeout angefragte leere Snapshots als Übergabenachweis akzeptiert; verspätete Darts bleiben beim ursprünglichen Spieler ungewertet. Battle-Uhr des nächsten Spielers startet erst bei bestätigter Bot-Übergabe. Ein gemischter realer Aufnahme-/Übergabedurchlauf wurde am 28.12.2026 bestätigt (siehe unten).
 - Freigegebene, originäre 16:9 SVG-Tresorgrafik: unabhängige Tür, mechanische Bolzen, Gold, Warn- und Zähler-Ebenen; große segmentierte dynamische Zahl direkt im Tresor, fünf Statusanzeigen, Uhr, Spieler und physische Darts. Die Animation richtet sich nach tatsächlichen Reducer-Ereignissen; reduzierte Bewegung wird respektiert. Beim Treffer kurz Segmentziffern/Kabellicht/Dart-Slot betonen, bei exaktem Code Riegel zurückziehen und Schloss grün markieren, bei Bust nur lokale Warnung. Nach fünf Schlössern Tür unabhängig öffnen und perspektivische Regale mit eigenen Goldbarren sowie neutralen gebündelten Banknoten unter warmem Licht zeigen; dezenter Glanz, keine bewegten Inhalte bei Reduced Motion.
-- Kurze eigene WebAudio-Effekte für Treffer, Miss, Code, Bust, Zeitwarnung und Sieg. Browser-lokale Stummschaltung/Lautstärke, unabhängig von Cannon Clash; keine externen Audiodateien. Separat freigegebene Originalkomposition „Code Red“ als exakter lokal eingebetteter Ogg-Loop, unabhängige Musiklautstärke und Schalter, leise Standardlautstärke, Start erst nach explizitem Spieleinstieg, Pause bei technischem Ausfall und Ende bei Abbruch/Sieg/Timeout. [Medienherkunft, GPL-2.0-only und vollständige entsprechende Quelle](../music/code-red/README.md).
+- Lokal eingebettete Ansagen und Effekte für Start, Treffer, Miss, Tresoröffnung, Zeitwarnung und Sieg; weitere vorhandene Effekte bleiben erhalten. Neun Soundimage-Release-Musiktitel von Eric Matyas, „Loop Percussion Music“ von CorentinGazon (CC BY 4.0) und zwei CC0-Musikstreams werden mit gemessener Lautheitsanpassung und automatischem Ausfallwechsel abgespielt; „Credits“ direkt in Lobby und Spiel; die Originalkomposition „Code Red“ bleibt als Offline-Fallback erhalten. Musik und Effekte sind unabhängig einstellbar. [Audioquellen und Lizenzen](../audio-sources.md) · [Code Red: vollständige entsprechende Quelle](../music/code-red/README.md).
 - Lokale synthetische Tests und Browser-Simulation sind nicht mit tatsächlicher Board-Hardware gleichzusetzen. Wave E: gemischte Mensch/Bot-Partie am realen Board und Release-Prüfung nach ausdrücklicher Freigabe.
 
 ## xConfig 3.11.0: Aktivierung und verifizierte Board-Anbindung
