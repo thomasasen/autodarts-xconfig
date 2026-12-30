@@ -16,31 +16,23 @@
 
 <a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
 
-## Retro Combat: Aktuelle Gameplay-Demo (77 Sekunden)
+## Retro Combat: Aktuelle Gameplay-Demo (55 Sekunden)
 
 **Arcade-Duell · 2 Spieler · 8 Kämpfer**
 
 Beide starten mit 100 HP. Triff mit bis zu drei Darts eine der drei Angriffszahlen für Schaden oder eine der drei Heilungszahlen für eigene HP. Single, Double und Triple zählen; falsche Zahlen werden blockiert. Triff alle drei verschiedenen Zahlen einer Gruppe in einer Aufnahme für **Perfect Combo** (bis zu 10 zusätzliche HP Schaden) oder **Perfect Heal** (bis zu 10 zusätzliche HP Heilung). Bei 0 HP gewinnt der Gegner; nur bei Restdart und Treffer der markierten Zahl gibt es einen rein visuellen Finisher. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple.
 
-<p><a href="../media/readme/retro-combat-current-targets.jpg"><img src="../media/readme/retro-combat-current-targets.jpg" width="350" alt="Aktive Angriffs- und Heilungsziele" title="Aktive Angriffs- und Heilungsziele"></a> <a href="../media/readme/retro-combat-current-combo.jpg"><img src="../media/readme/retro-combat-current-combo.jpg" width="350" alt="Perfect Combo mit 10 HP Zusatzschaden" title="Perfect Combo mit 10 HP Zusatzschaden"></a></p>
+<p><a href="../media/readme/retro-combat-v3.14.0-contact.jpg"><img src="../media/readme/retro-combat-v3.14.0-contact.jpg" width="350" alt="Faustkontakt"></a> <a href="../media/readme/retro-combat-v3.14.0-airborne.jpg"><img src="../media/readme/retro-combat-v3.14.0-airborne.jpg" width="350" alt="Rückwärtsflug"></a></p>
 
-*Aktive Angriffs- und Heilungsziele · Perfect Combo mit 10 HP Zusatzschaden*
+<p><a href="../media/readme/retro-combat-v3.14.0-prone.jpg"><img src="../media/readme/retro-combat-v3.14.0-prone.jpg" width="350" alt="Regungslos am Boden"></a> <a href="../media/readme/retro-combat-v3.14.0-rise.jpg"><img src="../media/readme/retro-combat-v3.14.0-rise.jpg" width="350" alt="Abgestütztes Aufstehen"></a></p>
 
-<p><a href="../media/readme/retro-combat-current-heal.jpg"><img src="../media/readme/retro-combat-current-heal.jpg" width="350" alt="Perfect Heal mit 10 HP Zusatzheilung" title="Perfect Heal mit 10 HP Zusatzheilung"></a> <a href="../media/readme/retro-combat-current-block.jpg"><img src="../media/readme/retro-combat-current-block.jpg" width="350" alt="Ein Fehlwurf wird geblockt" title="Ein Fehlwurf wird geblockt"></a></p>
+<p><a href="../media/readme/retro-combat-v3.14.0-block.jpg"><img src="../media/readme/retro-combat-v3.14.0-block.jpg" width="350" alt="Aufrechter Block"></a> <a href="../media/readme/retro-combat-v3.14.0-victory.jpg"><img src="../media/readme/retro-combat-v3.14.0-victory.jpg" width="350" alt="Matchsieger"></a></p>
 
-*Perfect Heal mit 10 HP Zusatzheilung · Ein Fehlwurf wird geblockt*
+[Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 54,6 s)](../media/retro-combat-demo-v3.14.0.mp4)
 
-<p><a href="../media/readme/retro-combat-current-finisher.jpg"><img src="../media/readme/retro-combat-current-finisher.jpg" width="350" alt="Die markierte Finisher-Zahl nach K.O." title="Die markierte Finisher-Zahl nach K.O."></a> <a href="../media/readme/retro-combat-current-victory.jpg"><img src="../media/readme/retro-combat-current-victory.jpg" width="350" alt="Matchsieger Inferno mit 38 HP" title="Matchsieger Inferno mit 38 HP"></a></p>
+Aktuelle Aufnahme und Screenshots: xConfig 3.14.0, tatsächliche Spielsimulation mit 14 Würfen, nicht von einem echten Board. Jeder Fighter besitzt eigene Double-/Triple-Spezialattacken. Faust, Fuß, Projektil und Trefferfunken treffen anatomisch definierte Kontaktpunkte. Nach einem nicht tödlichen Treffer: sichtbarer Bodentaumel, gerichteter Rückwärtsflug, regungsloses Liegen, abgestütztes Aufstehen und Rückkehr in die Kampfhaltung. Die Ausprägung steigt von Single zu Double und Triple. Blocks bleiben aufrecht; K.O. und Finisher bleiben terminal. Die Demo läuft in normaler Spielgeschwindigkeit, mit vorhandenen Spielgeräuschen, ohne Musik. [Audioquellen und Lizenzen](../audio-sources.md). [Foley- und Bildquellen](retro-combat-assets.md).
 
-*Die markierte Finisher-Zahl nach K.O. · Matchsieger Inferno mit 38 HP*
-
-<p><a href="../media/readme/retro-combat-current-knockdown.jpg"><img src="../media/readme/retro-combat-current-knockdown.jpg" width="350" alt="Nicht tödlicher Treffer: Gegner liegt vor dem Aufstehen vollständig am Boden" title="Nicht tödlicher Treffer: Gegner liegt vor dem Aufstehen vollständig am Boden"></a></p>
-
-*Jeder echte, nicht tödliche Treffer bringt den Gegner zu Boden – hier bei 88 verbleibenden HP.*
-
-[Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 77 s)](../media/retro-combat-demo-gameplay.mp4)
-
-Aktuelle Aufnahme und Screenshots: xConfig 3.13.0, mit simulierten Würfen, nicht von einem echten Board. Musik: **Street Chaos** von Eric Matyas ([soundimage.org](https://soundimage.org/), [Soundimage International Public License](https://soundimage.org/sample-page/)); Die 24 neuen aufgenommenen Kontaktgeräusche (Henri K. W. Rapp, CC BY 3.0 US; Kenney, CC0) sind enthalten. 34 gezielt geprüfte Figuren-Posen wurden anatomisch überarbeitet; sichtbare Ergebnis-Hinweise bleiben bis zu 1,8 Sekunden lesbar. Drei unterscheidbare verlangsamte Kontaktbilder zeigen Berührung, Kompression und Rückstoß in 200–300 ms je Trefferstufe, bei Blocks in 240 ms. Jeder nicht tödliche Schadenstreffer – auch Single und Perfect Combo – bringt den Gegner vollständig zu Boden; danach steht er wieder auf. Blocks bleiben aufrecht, der K.O. und Finisher bleiben unverändert. Die Bewegung entsteht im Spiel, nicht durch Zeitlupe im Video. Kurze gerichtete Arcade-Funken unterscheiden Single-, Double- und Triple-Wirkung von kühler Blockabwehr; der anschließende Rückstoß passt zur Angriffsart, starke Treffer erschüttern dezent nur die Szenerie, nicht die Anzeige. Spielton, Ansagen und Musik wurden während der tatsächlichen Spielsimulation gemeinsam aufgenommen; nur Vorspann und Abspann nutzen denselben lokal bereitgestellten, normalisierten Musiktitel als leise Ergänzung. [Audioquellen und Lizenzen](../audio-sources.md). [Foley- und Bildquellen](retro-combat-assets.md).
+[Historische Gameplay-Demo v3.13.0 (77 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.13.0/docs/party-games/media/retro-combat-demo-gameplay.mp4)
 
 <details>
 

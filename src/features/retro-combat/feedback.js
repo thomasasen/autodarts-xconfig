@@ -1,22 +1,25 @@
+function describeDart(event,move,signature,ring,combo) {
+  if (event.perfectCombo) return {title:"PERFECT COMBO",cause:move};
+  if (event.perfectRecovery) return {title:"PERFECT HEAL",cause:move};
+  if (event.kind === "finisher-miss") return {title:"FINISHER VERFEHLT",cause:"Kein Zusatzschaden"};
+  if (event.kind === "blocked") return {title:"BLOCKIERT",cause:event.duplicate ? "Ziel bereits getroffen" : "Ziel verfehlt"};
+  if (event.segment === "MISS") return {title:"VORBEI",cause:"0 Punkte"};
+  if (event.fullRecovery) return {title:"VOLLE HP",cause:"Keine Heilung nötig"};
+  if (event.kind === "neutral") return {title:"KEIN TREFFERZIEL",cause:"Keine Wirkung"};
+  if (event.kind === "chip") return {title:"NEBENTREFFER",cause:"Angriffsziel verfehlt"};
+  if (event.bonus === "outer-bull") return {title:"OUTER BULL",cause:"Heilung"};
+  if (event.bonus === "bullseye") return {title:"BULLSEYE",cause:""};
+  if (event.kind === "recovery") return {title:combo || "HEILUNG",cause:combo ? "Heilung" : ring};
+  if (combo) return {title:signature ? move : combo,cause:signature ? combo : move};
+  return {title:move,cause:ring};
+}
 // Display describes accepted rules events, not inferred moves or physical inputs.
-export function retroDartFeedback(event, move = "TREFFER") {
+export function retroDartFeedback(event, move = "TREFFER", signature = false) {
   const damage = event.damage ?? 0, healing = event.healing ?? 0;
   const segment = event.segment ?? "–";
   const ring = event.ring === "D" ? "Double" : event.ring === "T" ? "Triple" : "";
-  const combo = event.actionCause === "combo" && event.streakCount >= 2 ? `${event.streakCount}ER-KOMBO` : "";
-  let title = move, cause = ring;
-  if (event.perfectCombo) { title = "PERFECT COMBO"; cause = move; }
-  else if (event.perfectRecovery) { title = "PERFECT HEAL"; cause = move; }
-  else if (event.kind === "finisher-miss") { title = "FINISHER VERFEHLT"; cause = "Kein Zusatzschaden"; }
-  else if (event.kind === "blocked") { title = "BLOCKIERT"; cause = event.duplicate ? "Ziel bereits getroffen" : "Ziel verfehlt"; }
-  else if (event.segment === "MISS") { title = "VORBEI"; cause = "0 Punkte"; }
-  else if (event.fullRecovery) { title = "VOLLE HP"; cause = "Keine Heilung nötig"; }
-  else if (event.kind === "neutral") { title = "KEIN TREFFERZIEL"; cause = "Keine Wirkung"; }
-  else if (event.kind === "chip") { title = "NEBENTREFFER"; cause = "Angriffsziel verfehlt"; }
-  else if (event.bonus === "outer-bull") { title = "OUTER BULL"; cause = "Heilung"; }
-  else if (event.bonus === "bullseye") { title = "BULLSEYE"; cause = ""; }
-  else if (event.kind === "recovery") { title = combo || "HEILUNG"; if (combo) cause = "Heilung"; }
-  else if (combo) { title = combo; cause = move; }
+  const combo = event.actionCause === "combo" && event.streakCount >= 2 && (event.ringTier == null || event.level > event.ringTier) ? `${event.streakCount}ER-KOMBO` : "";
+  const {title,cause}=describeDart(event,move,signature,ring,combo);
   const base = [segment, cause].filter(Boolean).join(" · ");
   const effects = [damage > 0 ? `−${damage} HP Gegner` : "", healing > 0 ? `+${healing} HP selbst` : ""].filter(Boolean);
   if (event.perfectCombo) effects.push(`Bonus: ${event.perfectComboDamage ?? 0} HP`);

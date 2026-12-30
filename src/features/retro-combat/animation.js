@@ -1,6 +1,7 @@
 import { RETRO_ARENAS, RETRO_SPRITES, RETRO_EFFECTS, RETRO_OUTCOMES } from "./assets.js";
 import { RETRO_DEFENSE_SPRITES } from "./defense-assets.js";
 import { retroDartFeedback, retroVictoryFeedback } from "./feedback.js";
+import { articulateRetroPunch, RETRO_FACE_PIXELS, RETRO_SHIN_PIXELS } from "./contact-geometry.js";
 
 const homes=[26.6,73.4];
 const clamp=(x)=>Math.max(0,Math.min(1,x));
@@ -16,21 +17,71 @@ const specialProfiles={
  tempest:{chargeY:43,travel:q=>45-12*Math.sin(Math.PI*q)+4*Math.sin(3*Math.PI*q),size:28,endSize:42,win:["cast","recover","win"],lift:0},
  monolith:{chargeY:56,travel:q=>55-24*Math.sin(Math.PI*q),size:37,endSize:47,win:["wind","uppercut","win"],lift:0},
  thorn:{chargeY:64,travel:q=>64-20*q, size:32,endSize:44,win:["recover","charge","win"],lift:0},
- wraith:{chargeY:46,travel:q=>47-11*Math.sin(2*Math.PI*q),size:27,endSize:45,win:["cast","charge","win"],lift:3.0}
+ wraith:{chargeY:46,travel:q=>47-11*Math.sin(2*Math.PI*q),size:27,endSize:45,win:["cast","charge","win"],lift:3}
 };
 // Coordinates are normalized to the exact source crop facing right. Receiver points
 // are leading forehead / ribs / shin, not sprite center; new authored block/low
 // poses can supply their own measured anchor metadata in defense-assets.js.
-const contactAnchors={
- inferno:{highpunch:[.97,.23],roundhouse:[.97,.16],lowAttack:[.96,.89],jumpkick:[.96,.42],head:[.61,.14],body:[.61,.35],leg:[.82,.85],blockHigh:[.71,.16],blockLow:[.76,.75]},
- tidal:{highpunch:[.98,.20],roundhouse:[.97,.17],lowAttack:[.97,.88],jumpkick:[.97,.45],head:[.53,.14],body:[.65,.34],leg:[.78,.85],blockHigh:[.70,.17],blockLow:[.76,.76]},
- quake:{highpunch:[.96,.16],roundhouse:[.97,.16],lowAttack:[.95,.87],jumpkick:[.96,.45],head:[.58,.11],body:[.67,.37],leg:[.78,.82],blockHigh:[.82,.31],blockLow:[.78,.60]},
- volt:{highpunch:[.97,.20],roundhouse:[.93,.11],lowAttack:[.96,.89],jumpkick:[.96,.40],head:[.54,.18],body:[.65,.39],leg:[.79,.87],blockHigh:[.94,.28],blockLow:[.77,.63]},
- tempest:{highpunch:[.93,.30],roundhouse:[.97,.17],lowAttack:[.97,.82],jumpkick:[.97,.39],head:[.55,.14],body:[.66,.35],leg:[.82,.86],blockHigh:[.76,.28],blockLow:[.70,.62]},
- monolith:{highpunch:[.97,.21],roundhouse:[.96,.12],lowAttack:[.97,.89],jumpkick:[.97,.40],head:[.56,.12],body:[.68,.37],leg:[.77,.83],blockHigh:[.91,.25],blockLow:[.74,.65]},
- thorn:{highpunch:[.97,.23],roundhouse:[.97,.17],lowAttack:[.97,.86],jumpkick:[.97,.48],head:[.58,.13],body:[.66,.37],leg:[.77,.86],blockHigh:[.89,.30],blockLow:[.72,.60]},
- wraith:{highpunch:[.97,.18],roundhouse:[.97,.10],lowAttack:[.97,.80],jumpkick:[.97,.53],head:[.60,.14],body:[.67,.36],leg:[.77,.85],blockHigh:[.86,.27],blockLow:[.73,.65]}
+// Fighter-specific D/T attacks use existing original sprite and effect assets.
+const signatures={
+ tidal:[["FROSTSTOSS","range","highpunch","recover","cast",1050,.57,55,3,13],["EISSPLITTERWELLE","range","lowkick","charge","cast",1450,.63,64,5,21]],
+ quake:[["STEINRAMME","melee","highpunch","wind","highpunch",1100,.5,54,0,13],["BODENBEBEN","range","lowkick","wind","recover",1500,.65,72,-2,25]],
+ volt:[["BLITZFAUST","melee","highpunch","charge","highpunch",950,.43,43,0,12],["DONNERBOGEN","range","highpunch","charge","uppercut",1400,.61,33,18,21]],
+ inferno:[["FEUERFAUST","melee","highpunch","charge","highpunch",1050,.46,48,0,13],["FLAMMEN-UPPERCUT","melee","uppercut","wind","uppercut",1450,.58,38,12,22]],
+ wraith:[["SCHATTENSCHLAG","melee","lowkick","recover","lowAttack",1080,.48,64,0,13],["GEISTERWIRBEL","range","highpunch","cast","charge",1500,.64,42,16,24]],
+ tempest:[["WINDHAKEN","melee","roundhouse","wind","roundhouse",1100,.5,42,7,13],["ZYKLON-SPRUNGKICK","melee","jumpkick","charge","jumpkick",1480,.56,33,14,24]],
+ monolith:[["SCHWERER UNTERARMSCHLAG","melee","highpunch","wind","highpunch",1180,.53,50,0,14],["FELS-HAMMER","melee","cast","recover","wind",1480,.62,67,0,25]],
+ thorn:[["DORNENSTOSS","range","highpunch","recover","cast",1080,.56,57,3,13],["RANKENPEITSCHE","range","lowkick","charge","cast",1520,.66,63,12,23]]
 };
+export function getRetroSignature(fighter,level){const a=signatures[fighter]?.[level-2];if(!a){return null;}
+  const [name,mode,pose,wind,cast,length,contact,y,arc,size]=a;return {name,mode,pose,wind,cast,length,contact,y,arc,size};}
+const contactAnchors={
+ inferno:{uppercut:[.825,.041],highpunch:[.987,.23],roundhouse:[.986,.16],lowAttack:[.96,.89],jumpkick:[.985,.44],head:[.61,.14],body:[.61,.35],leg:[.82,.85],blockHigh:[.71,.16],blockLow:[.76,.75]},
+ tidal:{highpunch:[.987,.187],roundhouse:[.987,.166],lowAttack:[.97,.88],jumpkick:[.99,.45],head:[.53,.14],body:[.65,.34],leg:[.78,.85],blockHigh:[.7,.17],blockLow:[.76,.76]},
+ quake:{highpunch:[.986,.159],roundhouse:[.985,.158],lowAttack:[.95,.87],jumpkick:[.983,.441],head:[.58,.11],body:[.67,.37],leg:[.78,.82],blockHigh:[.82,.31],blockLow:[.78,.6]},
+ volt:{highpunch:[.987,.201],roundhouse:[.985,.09],lowAttack:[.96,.89],jumpkick:[.985,.51],head:[.54,.18],body:[.65,.39],leg:[.79,.87],blockHigh:[.94,.28],blockLow:[.77,.63]},
+ tempest:{highpunch:[.988,.208],roundhouse:[.984,.16],lowAttack:[.97,.82],jumpkick:[.99,.43],head:[.55,.14],body:[.66,.35],leg:[.82,.86],blockHigh:[.76,.28],blockLow:[.7,.62]},
+ monolith:{cast:[.915,.436],highpunch:[.988,.232],roundhouse:[.985,.12],lowAttack:[.97,.89],jumpkick:[.99,.4],head:[.56,.12],body:[.68,.37],leg:[.77,.83],blockHigh:[.91,.25],blockLow:[.74,.65]},
+ thorn:{highpunch:[.987,.23],roundhouse:[.984,.168],lowAttack:[.97,.86],jumpkick:[.99,.55],head:[.58,.13],body:[.66,.37],leg:[.77,.86],blockHigh:[.89,.3],blockLow:[.72,.6]},
+ wraith:{highpunch:[.985,.186],roundhouse:[.985,.1],lowAttack:[.97,.8],jumpkick:[.985,.53],head:[.6,.14],body:[.67,.36],leg:[.77,.85],blockHigh:[.86,.27],blockLow:[.73,.65]}
+};
+// Leading palm/fist in each authored pose, measured in its own image crop.
+// A charge follows the current hand as the sprite changes; projectile flight is
+// pinned to the cast pose rather than an arbitrary stage coordinate.
+const handAnchors={
+ inferno:{guard:[.72,.23],wind:[.9,.4],step:[.81,.3],recover:[.65,.29],charge:[.84,.21],cast:[.96,.24],highpunch:[.97,.23],uppercut:[.83,.04]},
+ tidal:{guard:[.81,.28],wind:[.94,.34],step:[.91,.28],recover:[.57,.35],charge:[.87,.24],cast:[.96,.2],highpunch:[.97,.19],uppercut:[.74,.04]},
+ quake:{guard:[.84,.28],wind:[.66,.94],step:[.83,.39],recover:[.88,.18],charge:[.66,.94],cast:[.94,.2],highpunch:[.97,.16],uppercut:[.97,.16]},
+ volt:{guard:[.91,.23],wind:[.65,.94],step:[.93,.44],recover:[.94,.07],charge:[.65,.94],cast:[.94,.22],highpunch:[.97,.2],uppercut:[.97,.2]},
+ tempest:{guard:[.77,.25],wind:[.83,.92],step:[.91,.46],recover:[.96,.13],charge:[.83,.92],cast:[.89,.23],highpunch:[.79,.23],uppercut:[.79,.23]},
+ monolith:{guard:[.91,.14],wind:[.9,.32],step:[.92,.17],recover:[.92,.36],charge:[.9,.32],cast:[.93,.26],highpunch:[.97,.21],uppercut:[.97,.21]},
+ thorn:{guard:[.91,.31],wind:[.95,.16],step:[.91,.39],recover:[.96,.06],charge:[.95,.16],cast:[.93,.27],highpunch:[.97,.23],uppercut:[.97,.23]},
+ wraith:{guard:[.75,.24],wind:[.65,.94],step:[.89,.45],recover:[.96,.08],charge:[.65,.94],cast:[.93,.22],highpunch:[.97,.18],uppercut:[.97,.18]}
+};
+// Some original charge art is a deep crouch. For ranged casts, use the
+// upright ready hands then the extending cast, except the grounded earth wave.
+function rangedChargePose(element){
+  if(element==="inferno"||element==="tidal")return "charge";
+  return element==="quake"?"wind":"guard";
+}
+function castPath(from,to,q,arc=0,wave=0){const w=smooth(q);return {x:from.x+(to.x-from.x)*w,y:from.y+(to.y-from.y)*w-arc*Math.sin(Math.PI*w)+wave*Math.sin(2*Math.PI*w)};}
+function fallDuration(level){if(level>=3){return 1520;}return level===2?1320:1120;}
+const contactTimes={jumpkick:.46,lowkick:.43,roundhouse:.47};
+function moveContact(job){return job.signature?.contact??(Object.hasOwn(contactTimes,job.pose)?contactTimes[job.pose]:.42);}
+function isContactAction(job){return ["melee","jump","blocked","signature"].includes(job.action);}
+function signatureWave(element){if(element==="volt"||element==="wraith"){return 5;}return element==="thorn"?3:0;}
+function signatureTravel(element,q){if(element==="quake"){return q*q;}if(element==="volt"){return 1-Math.pow(1-q,4);}return element==="wraith"?smooth(q):q;}
+function signatureMeleePose({sig,element,t,setup,launch},punching,chamber){
+  if(t<setup)return sig.wind;
+  if(t<(punching?chamber:launch)){
+    if(sig.pose==="jumpkick")return "jump";
+    if(punching)return "guard";
+    return element==="monolith"?"charge":"step";
+  }
+  return sig.pose==="lowkick"?"lowAttack":sig.pose;
+}
+function receiveContactPose(pose,blocked){if(!blocked){return "guard";}return pose==="lowkick"?"blockLow":"blockHigh";}
+function receiverAnchor(pose,blocked,receivePose){if(blocked){return receivePose;}if(pose==="lowkick"){return "leg";}return pose==="cast"?"body":"head";}
 export function createRetroCombatAnimation({container,windowRef,audio,now=()=>performance.now(),schedule=setTimeout,unschedule=clearTimeout,onIdle=()=>{},onPhase=()=>true}) {
   const $=(key)=>container.querySelector(`[data-rc="${key}"]`);
   const stage=$("stage"), sprites=[$("fighter-0"),$("fighter-1")], fx=$("fx"), impact=$("impact"),impactTitle=$("impact-title"),impactDetail=$("impact-detail");
@@ -41,33 +92,79 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
   let queue=[],players=[],current=null,timer=null,stageId=null,disposed=false,counter=0,dead=null,winner=null,idleTimer=null,idlePhase=0,running=false;
   const fired=new Set();let dazed=null, finishedSpecial=false;let frameSprites=null,frameFx=null,frameSpark=null;const renderedSprites=[null,null];let renderedFx=null,renderedSpark=null;let lastOutcome=null,outcomeTimer=null;const OUTCOME_HOLD_MS=1800;
   function fighter(i){return players[i]?.fighter||["inferno","tidal"][i];}
-  function spriteAsset(i,pose){const set=RETRO_SPRITES[fighter(i)]||RETRO_SPRITES.inferno;return RETRO_DEFENSE_SPRITES[fighter(i)]?.[pose]||set[pose]||set[({blockHigh:"guard",blockLow:"jump",lowAttack:"sweep",legHit:"land",daze:"idle",daze2:"idle"})[pose]]||set.guard||set.idle;}
-  function spritePoint(i,pose,point){const a=spriteAsset(i,pose),entry=contactAnchors[fighter(i)]??contactAnchors.inferno;const own=a?.anchor;const xy=own?[own.x,own.y]:entry[point]??[.5,.5];const rect=stage?.getBoundingClientRect?.();const width=rect?.width||1280,height=rect?.height||720,scale=Math.min(width/1280,height/720);return {x:(xy[0]-.5)*a.w*scale/width*100*(i===0?1:-1),up:(1-xy[1])*a.h*scale/height*100,xy,a,width,height,scale};}
-  function contactGeometry(p,pose,blocked){const o=1-p,attackPose=pose==="lowkick"?"lowAttack":pose,receivePose=blocked?(pose==="lowkick"?"blockLow":"blockHigh"):"guard",receiver=blocked?receivePose:pose==="lowkick"?"leg":pose==="highpunch"?"body":"head";let hit=spritePoint(o,receivePose,receiver);const strike=spritePoint(p,attackPose,attackPose);
-    if(!blocked&&(pose==="highpunch"||pose==="roundhouse")){const head=spritePoint(o,"guard","head"),body=spritePoint(o,"guard","body"),q=clamp((head.up-strike.up)/Math.max(1,head.up-body.up));hit={...head,x:head.x+(body.x-head.x)*q,up:head.up+(body.up-head.up)*q};}
+  function spriteAsset(i,pose){const set=RETRO_SPRITES[fighter(i)]||RETRO_SPRITES.inferno;return RETRO_DEFENSE_SPRITES[fighter(i)]?.[pose]||(fighter(i)==="tidal"&&pose==="highpunch"?set.punch:set[pose])||set[({blockHigh:"guard",blockLow:"jump",lowAttack:"sweep",legHit:"land",daze:"idle",daze2:"idle"})[pose]]||set.guard||set.idle;}
+  function assetPoint(i,a,xy){const rect=stage?.getBoundingClientRect?.(),width=stage?.clientWidth||rect?.width||1280,height=stage?.clientHeight||rect?.height||720,scale=Math.min(width/1280,height/720,width*.34/a.w);return {x:(xy[0]-.5)*a.w*scale/width*100*(i===0?1:-1),up:(1-xy[1])*a.h*scale/height*100,xy,a,width,height,scale};}
+  function spritePoint(i,pose,point){
+    const a=spriteAsset(i,pose),entry=contactAnchors[fighter(i)]??contactAnchors.inferno;
+    let face=null;
+    if(pose==="guard"){
+      if(point==="head")face=RETRO_FACE_PIXELS[fighter(i)];
+      else if(point==="leg")face=RETRO_SHIN_PIXELS[fighter(i)];
+    }
+    const own=a?.anchor;
+    let xy=entry[point]??[.5,.5];
+    if(face)xy=[face[0]/a.w,face[1]/a.h];
+    else if(own)xy=[own.x,own.y];
+    return assetPoint(i,a,xy);
+  }
+  function handPoint(i,pose,x=homes[i],up=0,geometry=null){const known=handAnchors[fighter(i)]??handAnchors.inferno,art=pose===geometry?.attackPose&&geometry.asset;const point=art?assetPoint(i,art,geometry.strikeAnchor):assetPoint(i,spriteAsset(i,pose),known[pose]??known.guard);return {x:x+point.x,y:76.5-up-point.up};}
+  function plantedLean(i,pose,angle){const a=spriteAsset(i,pose),rect=stage?.getBoundingClientRect?.(),scale=Math.min((rect?.width||1280)/1280,(rect?.height||720)/720),x=((a.support?.x??.09)-.5)*a.w*scale,y=((a.support?.y??.98)-1)*a.h*scale,c=Math.cos(angle),sn=Math.sin(angle);spriteTransform(i,`translateX(-50%) scaleX(${i===0?1:-1}) translate(${x-(c*x-sn*y)}px,${y-(sn*x+c*y)}px) rotate(${angle}rad)`);}
+  const roundSupport={inferno:.24,tidal:.29,quake:.26,volt:.12,tempest:.38,monolith:.39,thorn:.34,wraith:.35};
+  function contactGeometry(p,pose,blocked){
+    const o=1-p,attackPose=pose==="lowkick"?"lowAttack":pose,receivePose=receiveContactPose(pose,blocked),
+      receiver=receiverAnchor(pose,blocked,receivePose);
+    let hit=spritePoint(o,receivePose,receiver),strike=spritePoint(p,attackPose,attackPose),asset=null,groundUp=0;
+    // High kicks and punches meet the measured face; low sweeps meet the measured shin.
+    const articulated=articulateRetroPunch(fighter(p),attackPose,strike.a,hit.up*strike.height/100/strike.scale);
+    if(articulated){
+      asset=articulated.asset;strike=assetPoint(p,asset,articulated.anchor);
+      groundUp=-articulated.sourceGroundOffset*strike.scale/strike.height*100;
+      try{const pre=new windowRef.Image();pre.src=asset.url;Promise.resolve(pre.decode?.()).catch(()=>{});}catch { /* optional predecode */ }
+      return {x:homes[o]+hit.x-strike.x,sparkX:homes[o]+hit.x,sparkY:76.5-hit.up,jumpUp:0,groundUp,attackPose,asset,strikeAnchor:articulated.anchor,tilt:null};
+    }
     let offset=strike.x,tilt=null,actualStrikeUp=strike.up;
     if(pose!=="jumpkick"){
-      // Adjust the extended limb around a fixed planted-foot pivot, not the whole sprite.
-      // Grounded contact keeps the pivot stationary in transformed image pixels.
-      const a=strike.a,scale=strike.scale,pivotX=((a.support?.x??(pose==="roundhouse"?.38:.15))-.5)*a.w*scale,pivotY=((a.support?.y??.98)-1)*a.h*scale,sx=(strike.xy[0]-.5)*a.w*scale,sy=(strike.xy[1]-1)*a.h*scale;
-      const needed=(hit.up-strike.up)*strike.height/100,angle=-Math.max(pose==="lowkick"?0:-.14,Math.min(pose==="lowkick"?.24:.14,needed/Math.max(1,sx-pivotX))),c=Math.cos(angle),sn=Math.sin(angle),dx=pivotX-(c*pivotX-sn*pivotY),dy=pivotY-(sn*pivotX+c*pivotY);
-      offset=(c*sx-sn*sy+dx)/strike.width*100*(p===0?1:-1);actualStrikeUp=-(sn*sx+c*sy+dy)/strike.height*100;tilt={angle,dx,dy};
+      const a=strike.a,scale=strike.scale,pivotX=((a.support?.x??(pose==="roundhouse"?roundSupport[fighter(p)]??.3:.15))-.5)*a.w*scale,
+        pivotY=((a.support?.y??.98)-1)*a.h*scale,sx=(strike.xy[0]-.5)*a.w*scale,sy=(strike.xy[1]-1)*a.h*scale;
+      const rx=sx-pivotX,ry=sy-pivotY,r=Math.hypot(rx,ry),goal=-hit.up*strike.height/100-pivotY;
+      // Exact forward-reaching solution around the measured planted foot.
+      const angle=Math.asin(Math.max(-1,Math.min(1,goal/r)))-Math.atan2(ry,rx),c=Math.cos(angle),sn=Math.sin(angle);
+      const dx=pivotX-(c*pivotX-sn*pivotY),dy=pivotY-(sn*pivotX+c*pivotY);
+      offset=(c*sx-sn*sy+dx)/strike.width*100*(p===0?1:-1);actualStrikeUp=-(sn*sx+c*sy+dy)/strike.height*100;
+      tilt={angle,pivotX,pivotY};
     }
-    return {x:homes[o]+hit.x-offset,sparkX:homes[o]+hit.x,sparkY:100-23.5-(pose==="lowkick"?actualStrikeUp:hit.up),jumpUp:Math.max(0,hit.up-strike.up),tilt};}
+    return {x:homes[o]+hit.x-offset,sparkX:homes[o]+hit.x,sparkY:76.5-(pose==="jumpkick"?hit.up:actualStrikeUp),jumpUp:Math.max(0,hit.up-strike.up),groundUp,attackPose,asset,strikeAnchor:strike.xy,tilt};
+  }
+  function applyContactTilt(p,geometry,q=1){
+    if(!geometry.tilt){return;}
+    const {angle,pivotX:x,pivotY:y}=geometry.tilt,a=angle*q,c=Math.cos(a),sn=Math.sin(a);
+    spriteTransform(p,`translateX(-50%) scaleX(${p===0?1:-1}) translate(${x-(c*x-sn*y)}px,${y-(sn*x+c*y)}px) rotate(${a}rad)`);
+  }
   function beginFrame(){frameSprites=[null,null];frameFx=null;frameSpark=null;}
-  function commitSprite(i,data){const img=sprites[i];if(!img||!data)return;const {a,pose,x,up,transform}=data,prev=renderedSprites[i];const css={left:x+"%",bottom:(23.5+up)+"%",height:(a.h/720*100)+"%",width:(a.w/1280*100)+"%",transform,transformOrigin:"50% 100%"};
+  function commitSprite(i,data){const img=sprites[i];if(!img||!data){return;}
+    const {a,pose,x,up,transform,z=1}=data,prev=renderedSprites[i];const css={left:x+"%",bottom:(23.5+up)+"%",height:(a.h/720*100)+"%",width:(a.w/1280*100)+"%",transform,transformOrigin:"50% 100%",zIndex:String(z)};
     if(prev?.url!==a.url){img.src=a.url;}
-    if(!prev||Object.keys(css).some(k=>prev.css[k]!==css[k])){if(typeof img.style.cssText==="string")img.style.cssText=`left:${css.left};bottom:${css.bottom};height:${css.height};width:${css.width};transform:${css.transform};transform-origin:50% 100%`;else Object.assign(img.style,css);}
+    if(!prev||Object.keys(css).some(k=>prev.css[k]!==css[k])){if(typeof img.style.cssText==="string")img.style.cssText=`left:${css.left};bottom:${css.bottom};height:${css.height};width:${css.width};transform:${css.transform};transform-origin:50% 100%;z-index:${css.zIndex}`;else Object.assign(img.style,css);}
     if(prev?.pose!==pose)img.dataset.pose=pose;if(img.hidden)img.hidden=false;renderedSprites[i]={url:a.url,pose,css};}
   function endFrame(){const batch=frameSprites;frameSprites=null;if(batch){for(let i=0;i<2;i++)commitSprite(i,batch[i]);commitEffect(frameFx);commitSpark(frameSpark);}}
   function renderSprite(i,pose,x=homes[i],up=0,asset=null){const a=asset||spriteAsset(i,pose);if(!a)return;const data={a,pose,x,up,transform: `translateX(-50%) scaleX(${i===1?-1:1})`};if(frameSprites)frameSprites[i]=data;else commitSprite(i,data);}
+  function spriteLayer(i,z){if(frameSprites?.[i])frameSprites[i].z=z;}
   function spriteTransform(i,transform){if(frameSprites?.[i])frameSprites[i].transform=transform;else if(sprites[i]){sprites[i].style.transform=transform;renderedSprites[i]=null;}}
   function writeStyle(node,properties){if(typeof node.style.cssText==="string")node.style.cssText=Object.entries(properties).map(([k,v])=>k.replace(/[A-Z]/g,m=>"-"+m.toLowerCase())+":"+v).join(";");else Object.assign(node.style,properties);}
   function commitEffect(data){if(!fx)return;if(!data){if(!fx.hidden)fx.hidden=true;return;}if(renderedFx?.url!==data.url)fx.src=data.url;if(!renderedFx||Object.keys(data.css).some(k=>renderedFx.css[k]!==data.css[k]))writeStyle(fx,data.css);if(fx.hidden)fx.hidden=false;renderedFx=data;}
   function commitSpark(data){if(!spark)return;if(!data){if(!spark.hidden)spark.hidden=true;return;}if(renderedSpark?.blocked!==data.blocked)spark.classList.toggle("is-hit",!data.blocked);if(renderedSpark?.grade!==data.grade)spark.dataset.grade=data.grade;if(renderedSpark?.phase!==data.phase)spark.dataset.phase=data.phase;if(renderedSpark?.contactFrame!==data.contactFrame)spark.dataset.contactFrame=String(data.contactFrame);if(!renderedSpark||Object.keys(data.css).some(k=>renderedSpark.css[k]!==data.css[k]))writeStyle(spark,data.css);if(spark.hidden)spark.hidden=false;renderedSpark=data;}
-  function showEffect(asset,x,y,scale,opacity=1,flip=false){if(!asset)return;const data={url:asset.url,css:{left:x+"%",top:y+"%",width:scale+"%",opacity:String(opacity),transform: `translate(-50%,-50%) scaleX(${flip?-1:1})`}};if(frameSprites)frameFx=data;else commitEffect(data);}
+  function showEffect(asset,x,y,scale,opacity=1,flip=false,back=false){if(!asset){return;}
+    const data={url:asset.url,css:{left:x+"%",top:y+"%",width:scale+"%",opacity:String(opacity),zIndex:back?"0":"2",transform: `translate(-50%,-50%) scaleX(${flip?-1:1})`}};if(frameSprites)frameFx=data;else commitEffect(data);}
   function hideEffect(){if(frameSprites){frameFx=null;frameSpark=null;}else {commitEffect(null);commitSpark(null);}}
-  function blockSpark(p,elapsed,blocked=true,level=1,contact=null,contactFrame=0){if(!spark||reducedMotion)return;const dir=p===0?1:-1,grade=blocked?"block":level>=3?"triple":level===2?"double":"single";const size=blocked?5.0:[0,3.8,5.6,7.2][Math.max(1,Math.min(3,level))];const phase=elapsed<30?"core":elapsed<90?"burst":elapsed<180?"embers":"held";const data={blocked,grade,phase,contactFrame,css:{left:(contact?.sparkX??homes[1-p])+"%",top:(contact?.sparkY??50)+"%",width:size+"%",opacity:"1",transform:`translate(-50%,-50%) scaleX(${dir})`}};if(frameSprites)frameSpark=data;else commitSpark(data);}
+  function blockSpark(p,elapsed,blocked=true,level=1,contact=null,contactFrame=0){
+    if(!spark||reducedMotion){return;}
+    const dir=p===0?1:-1;let grade="single";
+    if(blocked){grade="block";}else if(level>=3){grade="triple";}else if(level===2){grade="double";}
+    const size=blocked?5:[0,3.8,5.6,7.2][Math.max(1,Math.min(3,level))];let phase="held";
+    if(elapsed<30){phase="core";}else if(elapsed<90){phase="burst";}else if(elapsed<180){phase="embers";}
+    const data={blocked,grade,phase,contactFrame,css:{left:(contact?.sparkX??homes[1-p])+"%",top:(contact?.sparkY??50)+"%",width:size+"%",opacity:"1",transform:`translate(-50%,-50%) scaleX(${dir})`}};
+    if(frameSprites){frameSpark=data;}else{commitSpark(data);}
+  }
   function renderDazed(i,phase=idlePhase){const n=reducedMotion?0:Math.sin(phase*Math.PI/7);const pose=phase%14<7?"daze":"daze2";renderSprite(i,RETRO_DEFENSE_SPRITES[fighter(i)]?.[pose]?pose:"daze");if(!reducedMotion)spriteTransform(i,`translateX(-50%) rotate(${n*4.2}deg) scaleX(${i===1?-1:1})`);}
   function label(msg,color="#ffd47e",detail="",subtle=false){if(impact){if(impact.hidden!==!msg)impact.hidden=!msg;if(impactTitle.textContent!==(msg||""))impactTitle.textContent=msg||"";if(impactDetail.textContent!==detail)impactDetail.textContent=detail;if(impact.style.color!==color)impact.style.color=color;if(impact.classList.contains("is-chip")!==subtle)impact.classList.toggle("is-chip",subtle);}}
   function cancelOutcomeTimer(){if(outcomeTimer!==null){unschedule(outcomeTimer);outcomeTimer=null;}}
@@ -88,8 +185,8 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
   // One short planting step, then an explosive accented lunge; the return is a quick planted step.
   function lunge(q,from,to,reverse=false){
     q=clamp(q);const set=RETRO_SPRITES[fighter(current.player)];
-    const pose=reverse?(q<.60?"back":"guard"):(q<.28?(set?.walk1?"walk1":"step1"):q<.78?(set?.walk2?"walk2":"step2"):"guard");
-    const travel=reverse?1-Math.pow(1-q,2):q<.28?.10*q/.28:.10+.90*(1-Math.pow(1-(q-.28)/.72,2.4));
+    let pose="guard";if(reverse){pose=q<.6?"back":"guard";}else if(q<.28){pose=set?.walk1?"walk1":"step1";}else if(q<.78){pose=set?.walk2?"walk2":"step2";}
+    let travel;if(reverse){travel=1-Math.pow(1-q,2);}else{travel=q<.28?.1*q/.28:.1+.9*(1-Math.pow(1-(q-.28)/.72,2.4));}
     return {x:from+(to-from)*travel,pose};
   }
   function effectSet(i){return RETRO_EFFECTS[fighter(i)]||RETRO_EFFECTS.inferno;}
@@ -103,39 +200,178 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     if(pose==="jumpkick")return {pose:"airhit",slide:(1.5+level*.95)*w,up:(2.5+level*1.65)*w,lean:(4+level*1.6)*w,squash:1};
     return {pose:"hit",slide:(.65+level*.63)*w,up:0,lean:(2.3+level*1.1)*w,squash:1};
   }
-  // Three authored contact keyframes, played at slow cadence. The first is
-  // the measured anatomical contact; the next two visibly compress and release.
-  function showContactFrame(p,pose,blocked,geometry,frame,pos,up){
+  // The first held frame is the original exact anatomical contact. Only
+  // compression/release frames move the defender: a rooted lean through the
+  // upper body, then the authored hit/leg pose. No pre-hit flinch.
+  function showReceiverContact(p,pose,blocked,frame,level){
     if(!frame)return;
-    const o=1-p,dir=p===0?1:-1,sign=o===1?-1:1,attack=pose==="lowkick"?"lowAttack":pose;
-    renderSprite(p,attack,pos-dir*(frame===1?.20:.65),up+(pose==="jumpkick"?frame*.35:0));
-    if(geometry.tilt){const {angle,dx,dy}=geometry.tilt;spriteTransform(p,`translateX(-50%) scaleX(${dir}) translate(${dx}px,${dy}px) rotate(${angle+dir*frame*.018}rad)`);}
-    const reaction=blocked?(pose==="lowkick"?"blockLow":"blockHigh"):frame===1?"guard":pose==="lowkick"?"legHit":"hit";
-    renderSprite(o,reaction,homes[o]+dir*(frame===1?.18:.65));
-    spriteTransform(o,`translateX(-50%) rotate(${dir*frame*2.7}deg) scale(${sign},${pose==="lowkick"?1-frame*.025:1})`);
+    const o=1-p,dir=p===0?1:-1,low=pose==="lowkick";
+    let reaction="hit";
+    if(blocked)reaction=low?"blockLow":"blockHigh";
+    else if(frame===1)reaction="guard";
+    else if(low)reaction="legHit";
+    const weight=blocked?.38:Math.max(1,Math.min(3,level));
+    let shift=0;
+    if(!blocked)shift=frame===1?.08:.28+.13*weight;
+    renderSprite(o,reaction,homes[o]+dir*shift);
+    // Negative local rotation moves the head away from the strike on either
+    // mirrored side, around the rear support point rather than the torso center.
+    plantedLean(o,reaction,-(blocked?(.022+frame*.022):(.025+weight*.012)*frame));
   }
-  function fallDuration(level){return level>=3?1000:level===2?850:680;}
+  function showContactFrame(p,pose,blocked,geometry,frame,{pos,up},level){
+    if(!frame)return;
+    const dir=p===0?1:-1,attack=pose==="lowkick"?"lowAttack":pose;
+    renderSprite(p,attack,pos-dir*(frame===1?.2:.65),up+(geometry.groundUp??0)+(pose==="jumpkick"?frame*.35:0),geometry.asset);
+    applyContactTilt(p,geometry);
+    showReceiverContact(p,pose,blocked,frame,level);
+  }
+  // Enough real time to read the stagger, falling arc, prone floor contact
+  // and a supported rise. Severity adds momentum and dwell, not hitstop.
   function showKnockdown(o,dir,pose,level,q){
-    const t=clamp(q),distance=(pose==="jumpkick"?2.9:pose==="roundhouse"?2.5:pose==="lowkick"?1.5:1.9)+level*.65;
-    const shift=distance*(t<.30?smooth(t/.30):t<.81?1:1-smooth((t-.81)/.19)),sign=o===1?-1:1;
-    if(t<.30){
-      const f=clamp(t/.30),reaction=pose==="lowkick"&&f<.32?"legHit":"airhit",lift=(pose==="lowkick"?1:pose==="jumpkick"?5:3)+level*.8;
-      renderSprite(o,reaction,homes[o]+dir*shift,reaction==="airhit"?lift*Math.sin(Math.PI*f):0);
-      spriteTransform(o,`translateX(-50%) rotate(${dir*(5+19*f)}deg) scaleX(${sign})`);
-    }else if(t<.57){renderSprite(o,"down",homes[o]+dir*shift);spriteTransform(o,`translateX(-50%) scaleX(${-sign})`);}
-    else if(t<.81)renderSprite(o,"land",homes[o]+dir*shift);
-    else renderSprite(o,t<.94?"step":"guard",homes[o]+dir*shift);
+    const t=clamp(q),low=pose==="lowkick",launch=pose==="jumpkick"||pose==="uppercut";
+    let baseDistance=1.75;
+    if(launch)baseDistance=2.8;
+    else if(pose==="roundhouse"||pose==="cast")baseDistance=2.45;
+    else if(low)baseDistance=1.35;
+    const distance=baseDistance+level*1.05,
+      staggerEnd=.19,fallEnd=.46,downEnd=.67,riseEnd=.85,sign=o===1?-1:1;
+    if(t<staggerEnd){
+      // Stay grounded during the initial loss of balance. The head and chest
+      // recoil visibly before the feet leave the original support.
+      const f=clamp(t/staggerEnd),reaction=low?"legHit":"hit";
+      renderSprite(o,reaction,homes[o]+dir*distance*.16*smooth(f));
+      plantedLean(o,reaction,-(.055+(.065+level*.025)*smooth(f)));
+    }else if(t<fallEnd){
+      const f=clamp((t-staggerEnd)/(fallEnd-staggerEnd)),position=distance*(.16+.84*smooth(f)),
+        lean=(5+level*1.8)+(13+level*2)*smooth(f),angle=dir*lean*Math.PI/180,
+        a=spriteAsset(o,"airhit"),point=assetPoint(o,a,[.5,1]),
+        clearance=Math.abs(Math.sin(angle))*a.w*.5*point.scale/point.height*100;
+      let baseLift=1.7;
+      if(low)baseLift=.7;
+      else if(launch)baseLift=2.7;
+      const lift=baseLift+level*.65;
+      // The authored air-hit pose carries the falling silhouette. Rotation is
+      // applied in world direction, with ground clearance and a settling arc.
+      renderSprite(o,"airhit",homes[o]+dir*position,clearance+lift*Math.sin(Math.PI*f));
+      spriteTransform(o,`translateX(-50%) rotate(${dir*lean}deg) scaleX(${sign})`);
+    }else if(t<downEnd){
+      renderSprite(o,"down",homes[o]+dir*distance);
+      spriteTransform(o,`translateX(-50%) scaleX(${-sign})`);
+    }else if(t<riseEnd){
+      // Prone and hand/knee-supported recovery share exactly the landing mark.
+      renderSprite(o,"land",homes[o]+dir*distance);
+    }else{
+      const f=clamp((t-riseEnd)/(1-riseEnd));
+      // A visible forward step, then guard back at the original stage mark.
+      renderSprite(o,f<.78?"step":"guard",homes[o]+dir*distance*(1-smooth(f)));
+    }
+  }
+  function signatureRangeGeometry(o,sig){
+    const a=spritePoint(o,"guard",sig.pose==="lowkick"?"leg":"body");
+    return {sparkX:homes[o]+a.x,sparkY:100-23.5-a.up};
+  }
+  function signatureRangeWindup(s){
+    const {p,element,sig,set,t,setup,launch,impactX,impactY,job}=s;
+    const q=clamp(t/sig.contact),chargePose=rangedChargePose(element),pose=t<setup?chargePose:"cast",hand=handPoint(p,pose);
+    renderSprite(p,pose);
+    const travel=clamp((t-launch)/(sig.contact-launch));
+    if(t<launch){
+      showEffect(set.orb,hand.x,hand.y,3+sig.size*.28*q,.78,p===1);
+      sound(job.id,"signature-charge","charge");
+    }else{
+      const target={x:impactX,y:impactY},path=castPath(handPoint(p,"cast"),target,travel,sig.arc,signatureWave(element));
+      showEffect(set.special,path.x,path.y,4+sig.size*.85*smooth(travel),.95,p===1);
+      sound(job.id,"signature-launch","projectile");
+    }
+  }
+  function signatureMeleeWindup(s){
+    const {p,dir,element,sig,set,t,setup,geometry,job}=s;
+    const q=clamp(t/sig.contact),q2=clamp((t-setup)/(sig.contact-setup)),travel=signatureTravel(element,q2);
+    let pos=homes[p]+(geometry.x-homes[p])*travel;
+    const up=sig.pose==="jumpkick"?Math.max(geometry.jumpUp,9)*Math.sin(Math.PI*q2/2):0;
+    const punching=sig.pose==="highpunch"||sig.pose==="uppercut",chamber=sig.contact*.77;
+    const pose=signatureMeleePose(s,punching,chamber);
+    if(punching){pos-=dir*2.7*(1-smooth((t-chamber)/(sig.contact-chamber)))*smooth(t/setup);}
+    renderSprite(p,pose,pos,up+(pose===geometry.attackPose?geometry.groundUp??0:0),pose===geometry.attackPose?geometry.asset:null);
+    if(punching&&pose==="guard"){plantedLean(p,pose,.055*smooth((t-setup)/(chamber-setup)));}
+    if(pose===geometry.attackPose){applyContactTilt(p,geometry,smooth((t-chamber)/(sig.contact-chamber)));}
+    if(punching||t<setup){
+      const hand=handPoint(p,pose,pos,up,geometry);
+      showEffect(set.orb,hand.x,hand.y,Math.min(5,sig.size*(.15+.1*q)),.53,p===1);
+    }
+    sound(job.id,"signature-charge","charge");
+  }
+  function signaturePlume(s){
+    const {p,dir,element,sig,level,set,impactX,impactY,frame}=s;
+    const plume=element==="inferno"||(level===3&&(element==="wraith"||element==="monolith"));
+    if(plume){
+      let scale=.72;
+      if(element==="inferno")scale=level===2?.6:.68;
+      let plumeSize=.68,opacity=.45;
+      if(frame===0){plumeSize=.75;opacity=.55;}
+      else if(frame===1){plumeSize=1;opacity=.7;}
+      showEffect(set.impact||set.special,impactX+dir*(element==="wraith"?4.2:3),impactY-(element==="inferno"?3:1.5),sig.size*scale*plumeSize,opacity,p===1,true);
+    }else{
+      let burstSize=.72;
+      if(frame===0)burstSize=.85;
+      else if(frame===1)burstSize=1;
+      showEffect(set.impact||set.special,impactX,impactY,sig.size*burstSize,frame===2?.62:.9,p===1);
+    }
+  }
+  function signatureHold(s){
+    const {p,sig,level,range,frame,geometry,elapsed,contactMs}=s;
+    if(range){
+      renderSprite(p,frame===2?"recover":"cast");
+      showReceiverContact(p,sig.pose,false,frame,level);
+    }else{
+      const pos=geometry.x,up=sig.pose==="jumpkick"?geometry.jumpUp:0;
+      renderSprite(p,sig.pose==="lowkick"?"lowAttack":sig.pose,pos,up+(geometry.groundUp??0),geometry.asset);
+      applyContactTilt(p,geometry);
+      showContactFrame(p,sig.pose,false,geometry,frame,{pos,up},level);
+      spriteLayer(p,2);
+    }
+    blockSpark(p,elapsed-contactMs,false,level,geometry,frame);
+    // Keep anatomy visible: large plumes are behind the fighters and offset from the exact foreground spark.
+    signaturePlume(s);
+  }
+  function signatureRecover(s){
+    const {p,o,dir,sig,level,range,geometry,post,job}=s;
+    const returnQ=clamp(post/(job.motionLength*(1-sig.contact)));
+    if(range){renderSprite(p,returnQ<.3?"recover":"guard");}
+    else{
+      const x=geometry.x+(homes[p]-geometry.x)*smooth(returnQ),returnPose=returnQ>=.22&&returnQ<.48?"back":"guard";
+      renderSprite(p,returnPose,x,sig.pose==="jumpkick"?geometry.jumpUp*(1-returnQ):0);
+    }
+    if(job.fallMs)showKnockdown(o,dir,sig.pose,level,post/job.fallMs);
+    else if(job.snapshot?.health?.[o]===0)renderSprite(o,"hit");
+    if(!job.recoilShake){job.recoilShake=true;shake(level,dir);}
+  }
+  function animateSignature(u,job){
+    const p=job.player,o=1-p,dir=p===0?1:-1,element=fighter(p),sig=job.signature,level=job.event.level,set=effectSet(p),col=colors[element],range=sig.mode==="range";
+    const elapsed=u*job.length,contactMs=sig.contact*job.motionLength,post=Math.max(0,elapsed-contactMs-job.contactHoldMs),hit=elapsed>=contactMs,slow=hit&&elapsed<contactMs+job.contactHoldMs;
+    const frame=Math.min(2,Math.floor(Math.max(0,elapsed-contactMs)*3/job.contactHoldMs)),t=Math.min(1,hit?sig.contact+post/job.motionLength:elapsed/job.motionLength);
+    const geometry=job.geometry??=(range?signatureRangeGeometry(o,sig):contactGeometry(p,sig.pose,false));
+    const impactX=geometry.sparkX,impactY=geometry.sparkY,setup=sig.contact*.37,launch=sig.contact*.65;
+    const s={p,o,dir,element,sig,level,set,col,range,elapsed,contactMs,post,frame,t,geometry,impactX,impactY,setup,launch,job};
+    if(!hit){
+      if(range)signatureRangeWindup(s);
+      else signatureMeleeWindup(s);
+    }else if(slow)signatureHold(s);
+    else signatureRecover(s);
+    if(hit)sound(job.id,"signature-impact","combo-impact");
+    dartLabel(job,hit,col);
   }
   function animateAt(u,job){
     const p=job.player,o=1-p,dir=p===0?1:-1,element=fighter(p),col=colors[element]||"#ffd47e",k=job.action;
     renderSprite(p,"guard");renderSprite(o,"guard");hideEffect();
+    if(k==="signature"){animateSignature(u,job);return;}
     if(k==="chip"){
       // A quick, light jab with no heavy dash/jump, screen shake or elemental FX.
-      const close=homes[o]-dir*17.5;
+      const geometry=job.geometry??=contactGeometry(p,"highpunch",false),close=geometry.x;
       if(u<.28)renderSprite(p,"step",homes[p]+(close-homes[p])*smooth(u/.28));
-      else if(u<.62)renderSprite(p,u<.41?"guard":"highpunch",close);
+      else if(u<.62){const striking=u>=.41;renderSprite(p,striking?"highpunch":"guard",close+(striking?-dir*.7*smooth((u-.41)/.21):0),striking?geometry.groundUp:0,striking?geometry.asset:null);if(striking){applyContactTilt(p,geometry);spriteLayer(p,2);}}
       else renderSprite(p,"back",close+(homes[p]-close)*smooth((u-.62)/.38));
-      if(u>=.41&&u<.68){renderSprite(o,"bodyhit",homes[o]+dir*1.1*Math.sin(Math.PI*clamp((u-.41)/.27)));}
+      if(u>=.49&&u<.68){renderSprite(o,"hit",homes[o]+dir*.7*Math.sin(Math.PI*clamp((u-.49)/.19)));}
       if(u>=.41)sound(job.id,"chip","chip");
       dartLabel(job,u>=.41,"#eadfc8");
     }else if(k==="melee"||k==="jump"||k==="blocked"){
@@ -147,18 +383,23 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       const post=Math.max(0,elapsed-contactMs-job.contactHoldMs),slow=atContact&&elapsed<contactMs+job.contactHoldMs,contactFrame=Math.min(2,Math.floor(Math.max(0,elapsed-contactMs)*3/job.contactHoldMs));const t=elapsed<contactMs?elapsed/job.motionLength:Math.min(1,contact+post/job.motionLength);
       let pos,attackPose,up=0;
       if(t<.12){attackPose="wind";pos=homes[p]-dir*1.1*Math.sin(Math.PI*t/.24);sound(job.id,"anticipation","anticipation");}
-      else if(jumping&&t<.69){const q=(t-.12)/.57;pos=homes[p]+(close-homes[p])*smooth(clamp(q/((contact-.12)/.57)));const apex=Math.max(9,geometry.jumpUp/Math.sin(Math.PI*(contact-.12)/.57));up=apex*Math.sin(Math.PI*q);attackPose=t<contact-.08?"jump":"jumpkick";}
+      else if(jumping&&slow){pos=close;up=geometry.jumpUp;attackPose="jumpkick";} else if(jumping&&t<.69){const q=(t-.12)/.57;pos=homes[p]+(close-homes[p])*smooth(clamp(q/((contact-.12)/.57)));const apex=geometry.jumpUp/Math.sin(Math.PI*(contact-.12)/.57);up=apex*Math.sin(Math.PI*q);attackPose=t<contact-.08?"jump":"jumpkick";}
       else if(jumping&&t<.77){pos=close;attackPose="land";sound(job.id,"land","land");}
+      else if(!jumping&&pose==="highpunch"&&t<contact-.12){const m=lunge((t-.12)/(contact-.24),homes[p]-dir,close-dir*3);pos=m.x;attackPose=m.pose;}
+      else if(!jumping&&pose==="highpunch"&&t<contact){const extension=smooth((t-(contact-.12))/.12);pos=close-dir*3*(1-extension);attackPose=extension<.48?"guard":"highpunch";}
+      else if(!jumping&&pose==="highpunch"&&slow){pos=close;attackPose="highpunch";}
+      else if(!jumping&&pose==="highpunch"&&t<.65){pos=close-dir*3*smooth((t-contact)/(.65-contact));attackPose="guard";}
       else if(!jumping&&t<contact-.06){const m=lunge((t-.12)/(contact-.18),homes[p]-dir,close);pos=m.x;attackPose=m.pose;}
       else if(!jumping&&t<.65){pos=close;attackPose=pose==="lowkick"?"lowAttack":pose;}
-      else {const start=jumping?.77:.65;const m=lunge((t-start)/(1-start),close,homes[p],true);pos=m.x;attackPose=m.pose;}
-      renderSprite(p,attackPose,pos,up);
-      if((attackPose==="lowAttack"||attackPose==="highpunch"||attackPose==="roundhouse")&&geometry.tilt){const {angle,dx,dy}=geometry.tilt;const q=clamp((t-(contact-.06))/.06);spriteTransform(p,`translateX(-50%) scaleX(${dir}) translate(${dx*q}px,${dy*q}px) rotate(${angle*q}rad)`);}
-      if(blocked&&t>=contact-.11&&t<.80){const recoil=atContact?(.6+ (jumping?.9:0))*Math.sin(Math.PI*clamp((t-contact)/(.80-contact))):0;renderSprite(o,pose==="lowkick"?"blockLow":"blockHigh",homes[o]+dir*recoil);}
+      else {const start=jumping?.77:.65;const m=lunge((t-start)/(1-start),pose==="highpunch"?close-dir*3:close,homes[p],true);pos=m.x;attackPose=m.pose;}
+      renderSprite(p,attackPose,pos,up+(attackPose===geometry.attackPose?geometry.groundUp??0:0),attackPose===geometry.attackPose?geometry.asset:null);
+      if(!jumping&&pose==="highpunch"&&attackPose==="guard"&&t>=contact-.12&&t<contact)plantedLean(p,attackPose,.075*smooth((t-(contact-.12))/.12));
+      if(attackPose===geometry.attackPose)applyContactTilt(p,geometry,clamp((t-(contact-.06))/.06));
+      if(blocked&&t>=contact-.11&&t<.8){const guard=pose==="lowkick"?"blockLow":"blockHigh";renderSprite(o,guard);if(atContact&&!slow){const q=clamp((t-contact)/(.8-contact));plantedLean(o,guard,-(.075+(jumping?.04:0))*(1-smooth(q)));}}
       // Full knockdown and heavier scenery recoil start only after the three
       // contact keyframes; the original scoring/audio marker remains untouched.
       if(!blocked&&!slow&&atContact){if(job.fallMs){showKnockdown(o,dir,pose,level,post/job.fallMs);}else if(t<.86){const r=recoilProfile(pose,level,clamp((t-contact)/(.86-contact)));renderSprite(o,r.pose,homes[o]+dir*r.slide,r.up);spriteTransform(o,`translateX(-50%) rotate(${dir*r.lean}deg) scale(${o===1?-1:1},${r.squash})`);}else if(job.snapshot?.health?.[o]===0)renderSprite(o,"hit");if(level>=2&&!job.recoilShake){job.recoilShake=true;shake(level,dir);}}
-      if(slow){showContactFrame(p,pose,blocked,geometry,contactFrame,pos,up);blockSpark(p,elapsed-contactMs,blocked,level,geometry,contactFrame);}
+      if(slow){showContactFrame(p,pose,blocked,geometry,contactFrame,{pos,up},level);spriteLayer(blocked?o:p,2);blockSpark(p,elapsed-contactMs,blocked,level,geometry,contactFrame);}
       if(atContact){if(blocked)sound(job.id,"block","block");else sound(job.id,"impact",level>=3?"big":"impact");}
       dartLabel(job,atContact,blocked?"#a8c9ee":col);
     }else if(k==="perfect-heal"){
@@ -168,12 +409,12 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       if(u>=.28)sound(job.id,"recover","recovery");dartLabel(job,u>=.28,"#8ce1b4");
     }else if(k==="perfect"){
       if(job.perfectMotionLength){const elapsed=u*job.length,post=elapsed-job.perfectMotionLength*.94;if(post>=0){stage?.classList.remove("is-cinematic");showKnockdown(o,dir,"jumpkick",2,post/job.fallMs);sound(job.id,"tail","combo-tail");dartLabel(job,true,"#ffe998");return;}u=clamp(elapsed/job.perfectMotionLength);}
-      const set=effectSet(p),profile=specialProfiles[element]??specialProfiles.inferno,hand=homes[p]+dir*8.2,hit=homes[o]-dir*2.7;
+      const set=effectSet(p),profile=specialProfiles[element]??specialProfiles.inferno,chargePose=rangedChargePose(element),chargeHand=handPoint(p,chargePose),castHand=handPoint(p,"cast"),receiver=spritePoint(o,"guard","body"),hit={x:homes[o]+receiver.x,y:76.5-receiver.up};
       sound(job.id,"announce","perfect");
-      if(u<.40){renderSprite(p,"guard");}
-      else if(u<.53){stage?.classList.add("is-cinematic");renderSprite(p,"charge");sound(job.id,"charge","charge");showEffect(set.orb,hand,profile.chargeY,10+19*smooth((u-.40)/.13),.7+Math.sin(Math.PI*(u-.37)/.16)*.3,p===1);}
-      else if(u<.68){stage?.classList.add("is-cinematic");renderSprite(p,"cast");const q=smooth((u-.53)/.15);showEffect(set.special,hand+(hit-hand)*q,profile.travel(q),profile.size+6*q,1,p===1);sound(job.id,"launch","projectile");}
-      else if(u<.94){stage?.classList.add("is-cinematic");renderSprite(p,"cast");renderSprite(o,"airhit",homes[o]+dir*2.3*Math.sin(Math.PI*clamp((u-.68)/.26)),6*Math.sin(Math.PI*clamp((u-.68)/.26)));showEffect(set.impact||set.special,homes[o],49,profile.endSize-8+8*smooth((u-.68)/.26),1-smooth(clamp((u-.80)/.14)),p===1);if(!fired.has(job.id+":hit")){shake();sound(job.id,"hit","combo-impact");}}
+      if(u<.4){renderSprite(p,"guard");}
+      else if(u<.53){stage?.classList.add("is-cinematic");const extending=u>=.49,h=extending?castHand:chargeHand;renderSprite(p,extending?"cast":chargePose);sound(job.id,"charge","charge");showEffect(set.orb,h.x,h.y,4+8*smooth((u-.4)/.13),.82,p===1);}
+      else if(u<.68){stage?.classList.add("is-cinematic");renderSprite(p,"cast");const q=clamp((u-.53)/.15),path=castPath(castHand,hit,q,element==="quake"?-6:10);showEffect(set.special,path.x,path.y,6+profile.size*smooth(q),1,p===1);sound(job.id,"launch","projectile");}
+      else if(u<.94){stage?.classList.add("is-cinematic");renderSprite(p,"cast");renderSprite(o,"airhit",homes[o]+dir*2.3*Math.sin(Math.PI*clamp((u-.68)/.26)),6*Math.sin(Math.PI*clamp((u-.68)/.26)));showEffect(set.impact||set.special,homes[o],49,profile.endSize-8+8*smooth((u-.68)/.26),1-smooth(clamp((u-.8)/.14)),p===1);if(!fired.has(job.id+":hit")){shake();sound(job.id,"hit","combo-impact");}}
       if(u>=.9)sound(job.id,"tail","combo-tail");dartLabel(job,u>=.68,"#ffe998");
     }else if(k==="miss"){renderSprite(p,"wind");sound(job.id,"miss","miss");dartLabel(job,true,"#c1b6ab");}
     else if(k==="finisher-miss"){renderDazed(o,idlePhase+u*7);dartLabel(job,true,"#c1b6ab");sound(job.id,"miss","miss");}
@@ -182,13 +423,18 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     else if(k==="prompt"){renderDazed(o,idlePhase+u*7);stage?.classList.add("is-finisher-daze");label(job.prompt.toUpperCase(),"#ffb8d7");}
     else if(k==="ko"){renderSprite(o,"hit");label("K.O.","#ffd47e");sound(job.id,"ko","ko");if(u>=.65&&job.snapshot?.finisherPending)sound(job.id,"daze","daze");}
     else if(k==="finish"){
-      const set=effectSet(p);stage?.classList.add("is-cinematic");renderSprite(p,u<.24?"charge":u<.78?"cast":"win");
-      if(u<.48){renderDazed(o,idlePhase+u*7);sound(job.id,"charge","finisher-charge");if(u>=.24)sound(job.id,"travel","finisher-projectile");const q=smooth(clamp((u-.24)/.24));showEffect(set.finisher||set.special,homes[p]+(homes[o]-homes[p])*q,49,17+12*q,.2+.8*q,p===1);}
+      const set=effectSet(p),chargePose=rangedChargePose(element);stage?.classList.add("is-cinematic");
+      let finishPose="win";
+      if(u<.19)finishPose=chargePose;
+      else if(u<.78)finishPose="cast";
+      renderSprite(p,finishPose);
+      if(u<.48){renderDazed(o,idlePhase+u*7);sound(job.id,"charge","finisher-charge");if(u>=.24){sound(job.id,"travel","finisher-projectile");}
+        const receiver=spritePoint(o,"guard","body"),target={x:homes[o]+receiver.x,y:76.5-receiver.up};if(u<.24){const hand=handPoint(p,u<.19?chargePose:"cast");showEffect(set.orb,hand.x,hand.y,4+7*smooth(u/.24),.83,p===1);}else {const q=clamp((u-.24)/.24),path=castPath(handPoint(p,"cast"),target,q,10);showEffect(set.finisher||set.special,path.x,path.y,5+24*smooth(q),.95,p===1);}}
       else if(u<.68){renderSprite(o,"airhit",homes[o],6*Math.sin(Math.PI*clamp((u-.48)/.2)));showEffect(set.impact||set.special,homes[o],48,32,1,p===1);if(!fired.has(job.id+":fatal")){shake();sound(job.id,"fatal","finisher-impact");}}
       else if(u<.87){const asset=element==="inferno"?RETRO_OUTCOMES.bones:element==="tidal"?RETRO_OUTCOMES.ice:RETRO_OUTCOMES[element]||null;renderSprite(o,asset?"down":"hit",homes[o],0,asset);showEffect(set.impact||set.special,homes[o],51,21,.55*(1-clamp((u-.68)/.19)),p===1);}
       else {const asset=(element==="inferno"||element==="volt")?RETRO_OUTCOMES.ash:element==="tidal"?RETRO_OUTCOMES.shards:RETRO_OUTCOMES[element]||null;renderSprite(o,"down",homes[o],0,asset);}
       if(u>=.87)sound(job.id,"tail","finisher-tail");label("FINISHER",col,names[element]);
-    }else if(k==="win"){const set=RETRO_SPRITES[element],profile=specialProfiles[element]??specialProfiles.inferno;renderSprite(p,set?.v0?`v${Math.min(3,Math.floor(u*5))}`:profile.win[Math.min(2,Math.floor(u*4))],homes[p],profile.lift*Math.sin(Math.PI*u));if(u<.70)showEffect(effectSet(p).recovery,homes[p],profile.chargeY,12+12*Math.sin(Math.PI*u),.55*Math.sin(Math.PI*u),p===1);renderSprite(o,"down",homes[o],0,job.specialAftermath?((element==="inferno"||element==="volt")?RETRO_OUTCOMES.ash:element==="tidal"?RETRO_OUTCOMES.shards:RETRO_OUTCOMES[element]||null):null);label(job.victory.title,col,job.victory.detail);victorySound(job);}
+    }else if(k==="win"){const set=RETRO_SPRITES[element],profile=specialProfiles[element]??specialProfiles.inferno;renderSprite(p,set?.v0?`v${Math.min(3,Math.floor(u*5))}`:profile.win[Math.min(2,Math.floor(u*4))],homes[p],profile.lift*Math.sin(Math.PI*u));if(u<.7){showEffect(effectSet(p).recovery,homes[p],profile.chargeY,12+12*Math.sin(Math.PI*u),.55*Math.sin(Math.PI*u),p===1);}let aftermath=null;if(job.specialAftermath){if(element==="inferno"||element==="volt"){aftermath=RETRO_OUTCOMES.ash;}else{aftermath=element==="tidal"?RETRO_OUTCOMES.shards:RETRO_OUTCOMES[element]||null;}}renderSprite(o,"down",homes[o],0,aftermath);label(job.victory.title,col,job.victory.detail);victorySound(job);}
   }
   function animateReduced(job,u){
     const p=job.player??0,o=1-p,k=job.action;
@@ -201,10 +447,11 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       renderSprite(p,"win");renderSprite(o,"down",homes[o],0,k==="finish"||job.specialAftermath?asset:null);label(k==="win"?job.victory.title:"FINISHER","#ffd47e",k==="win"?job.victory.detail:names[element]);
       if(k==="win")victorySound(job);else sound(job.id,k,"finisher-impact");return;
     }
+    if(k==="signature"){renderSprite(p,job.signature.cast);renderSprite(o,"hit");dartLabel(job,true,colors[fighter(p)]);sound(job.id,"signature-impact","combo-impact");return;}
     if(k==="chip"){renderSprite(p,"guard");renderSprite(o,"bodyhit");dartLabel(job,true,"#eadfc8");sound(job.id,"chip","chip");return;}
     if(k==="blocked"){renderSprite(p,job.pose==="lowkick"?"lowAttack":job.pose);renderSprite(o,job.pose==="lowkick"?"blockLow":"blockHigh");dartLabel(job,true,"#a8c9ee");sound(job.id,"block","block");return;}
     if(k==="finisher-miss"){renderDazed(o);dartLabel(job,true,"#c1b6ab");sound(job.id,"miss","miss");return;}
-    if(k==="perfect"){sound(job.id,"announce","perfect");if(u<.70){renderSprite(p,"guard");dartLabel(job,false,"#ffe998");return;}renderSprite(o,"hit");dartLabel(job,true,"#ffe998");sound(job.id,"hit","combo-impact");return;}
+    if(k==="perfect"){sound(job.id,"announce","perfect");if(u<.7){renderSprite(p,"guard");dartLabel(job,false,"#ffe998");return;}renderSprite(o,"hit");dartLabel(job,true,"#ffe998");sound(job.id,"hit","combo-impact");return;}
     if(k==="perfect-heal"){renderSprite(p,"recover");dartLabel(job,true,"#a4ffd7");sound(job.id,"perfect-heal","perfect-heal");return;}
     if(k==="miss"){dartLabel(job,true,"#c1b6ab");sound(job.id,"miss","miss");return;}
     if(k==="quiet"){dartLabel(job,true,"#8ce1b4");return;}
@@ -212,10 +459,8 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     renderSprite(p,job.pose==="lowkick"?"lowAttack":job.pose||"guard");renderSprite(o,"hit");dartLabel(job,true,"#ffd47e");
     sound(job.id,"hit",k==="perfect"?"perfect":k==="special"?"big":"impact");
   }
-  function moveContact(job){return job.pose==="jumpkick"?.46:job.pose==="lowkick"?.43:job.pose==="roundhouse"?.47:.42;}
-  function isContactAction(job){return ["melee","jump","blocked"].includes(job.action);}
   function prepareContactHold(job){const level=job.event?.level??1;job.motionLength=job.length;job.contactHoldMs=job.action==="blocked"?240:level>=3?300:level===2?250:200;const contactMs=moveContact(job)*job.motionLength;job.fallMs=job.action!=="blocked"&&job.damage>0&&job.snapshot?.health?.[1-job.player]>0?fallDuration(level):0;job.length=contactMs+job.contactHoldMs+Math.max(job.motionLength-contactMs,job.fallMs);}
-  function impactAt(job){if(reducedMotion)return job.action==="perfect"?.70:0;if(job.action==="chip")return .41;if(isContactAction(job))return moveContact(job)*job.motionLength/job.length;if(job.action==="perfect")return job.perfectMotionLength?.68*job.perfectMotionLength/job.length:.68;if(job.action==="recovery"||job.action==="perfect-heal")return .28;return 0;}
+  function impactAt(job){if(reducedMotion){return job.action==="perfect"?.7:0;}if(job.action==="chip"){return .41;}if(isContactAction(job)){return moveContact(job)*job.motionLength/job.length;}if(job.action==="perfect"){return job.perfectMotionLength?.68*job.perfectMotionLength/job.length:.68;}if(job.action==="recovery"||job.action==="perfect-heal"){return .28;}return 0;}
   function tick(){
     timer=null;if(disposed||!current)return;
     const job=current,u=clamp((now()-job.start)/job.length);
@@ -231,7 +476,14 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     if(disposed||current||!queue.length)return;clearIdle();cancelOutcomeTimer();const job=queue.shift();if(!job.feedback)clearOutcome();
     if(job.action==="stage"){dead=null;winner=null;dazed=null;finishedSpecial=false;setStage(job.stage);onPhase(job,"start");idle();if(queue.length)startNext();else onIdle();return;}
     if(job.action==="prompt"){idle();clearIdle();job.hasQueuedFinisher=queue.some(next=>next.action==="finish"&&next.snapshot?.visit?.id===job.snapshot?.visit?.id);if(onPhase(job,"prompt")===false){if(queue.length)startNext();else onIdle();return;}current=job;current.start=now();current.length=Math.max(1300,audio?.announcementLeadMs?.(job.prompt)??1300);const announce=audio?.announce(job.prompt);if(announce?.then){const epoch=job;epoch.voicePending=true;Promise.resolve(announce).then(ok=>{epoch.voicePending=false;if(ok&&current===epoch&&!disposed){epoch.length=Math.max(epoch.length,now()-epoch.start+(audio?.announcementLeadMs?.(epoch.prompt)??1300));}}).catch(()=>{epoch.voicePending=false;});}tick();return;}
-    stage?.classList.remove("is-cinematic","is-shake");current=job;current.start=now();const backlog=queue.filter(next=>["melee","jump","blocked","recovery","quiet","perfect-heal","perfect"].includes(next.action)).length;if(!reducedMotion&&backlog>=1&&["melee","jump","blocked"].includes(job.action)){const floor=job.action==="blocked"?650:job.action==="jump"?1050:850;job.length=Math.max(floor,Math.round(job.length*(backlog>=2?.76:.90)));}if(reducedMotion)current.length=current.action==="perfect"?2000:Math.min(current.length,400);else if(isContactAction(job))prepareContactHold(job);else if(job.action==="perfect"&&job.damage>0&&job.snapshot?.health?.[1-job.player]>0){job.perfectMotionLength=job.length;job.fallMs=850;job.length=job.length*.94+job.fallMs;}fired.clear();onPhase(job,"start");tick();
+    stage?.classList.remove("is-cinematic","is-shake");current=job;current.start=now();const backlog=queue.filter(next=>["melee","jump","blocked","recovery","quiet","perfect-heal","perfect"].includes(next.action)).length;if(!reducedMotion&&backlog>=1&&["melee","jump","blocked"].includes(job.action)){let floor=850;
+      if(job.action==="blocked")floor=650;
+      else if(job.action==="jump")floor=1050;
+      job.length=Math.max(floor,Math.round(job.length*(backlog>=2?.76:.9)));}
+    if(reducedMotion){current.length=current.action==="perfect"?2000:Math.min(current.length,400);}
+    else if(isContactAction(job)){prepareContactHold(job);}
+    else if(job.action==="perfect"&&job.damage>0&&job.snapshot?.health?.[1-job.player]>0){job.perfectMotionLength=job.length;job.fallMs=fallDuration(2);job.length=job.length*.94+job.fallMs;}
+    fired.clear();onPhase(job,"start");tick();
   }
   function make(event,state){
     const p=event.playerIndex??state?.activePlayerIndex??0;
@@ -243,6 +495,8 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       if(event.fullRecovery)return {player:p,action:"quiet",feedback:retroDartFeedback(event),length:650};
       if(event.perfectCombo)return {player:p,action:"perfect",damage,feedback:retroDartFeedback(event,names[fighter(p)]),length:3350};
       if(kind==="recovery")return {player:p,action:"recovery",healing,feedback:retroDartFeedback(event),length:1100};
+      const signature=kind==="attack"&&event.ringTier>=1?getRetroSignature(fighter(p),event.level):null;
+      if(signature)return {player:p,action:"signature",pose:signature.pose,signature,damage,feedback:retroDartFeedback(event,signature.name,true),length:signature.length};
       const pose=event.move||"highpunch",moveLabel={highpunch:"FAUSTSCHLAG",jumpkick:"SPRUNGTRITT",roundhouse:"HOHER TRITT",lowkick:"TIEFER TRITT"}[pose]||"FAUSTSCHLAG";
       return {player:p,action:kind==="blocked"?"blocked":pose==="jumpkick"?"jump":"melee",pose,damage,feedback:retroDartFeedback(event,moveLabel),length:kind==="blocked"?(pose==="jumpkick"?900:800):pose==="jumpkick"?1250:pose==="roundhouse"?1100:pose==="lowkick"?1050:950};
     }
@@ -260,7 +514,7 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     // The third scoring dart remains a normal move. Only its capped bonus is a second, separate visual strike.
     if(event.type==="dart"&&event.perfectCombo){
       const p=event.playerIndex??state.activePlayerIndex,bonus=event.perfectComboDamage??0,base=event.baseDamage??event.damage;
-      const baseEvent={...event,perfectCombo:false,perfectComboDamage:0,damage:base,delta:base,actionCause:undefined};
+      const baseEvent={...event,perfectCombo:false,perfectComboDamage:0,damage:base,delta:base};
       const baseSnapshot={...state,health:[...state.health]};baseSnapshot.health[1-p]+=bonus;
       const bonusEvent={...event,damage:bonus,delta:bonus,baseDamage:0};
       queue.push({...make(baseEvent,baseSnapshot),id:++counter,event:baseEvent,snapshot:baseSnapshot},{...make(bonusEvent,state),id:++counter,event:bonusEvent,snapshot:state});startNext();return;

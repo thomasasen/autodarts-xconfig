@@ -12,6 +12,23 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.14.0] - 2026-12-30
+
+### Added
+
+- Nutzerwirkung: Alle acht Retro-Combat-Fighter erhalten zwei eigene Double-/Triple-Spezialattacken mit unterschiedlichen Nah- und Fernkampfstilen.
+  Technik: 16 fighter-spezifische Signaturen, bestehende Originalgrafiken, Handanker und individuelle Flugkurven; unveränderte Ziel-, HP-, Combo- und Finisher-Regeln.
+
+### Fixed
+
+- Nutzerwirkung: Faust- und Fußtreffer treffen sichtbar Gesicht beziehungsweise Schienbein; der Gegner taumelt zuerst, fliegt rückwärts, bleibt am Boden liegen und steht abgestützt wieder auf. Single, Double und Triple sind unterscheidbar; Blocks bleiben aufrecht.
+  Technik: Anatomische Pixelanker, adaptive Gelenkgeometrie, gepflanzte Standfuß-Pivots und getrennte, abgestufte Reaktionsphasen; unverändertes Terminalverhalten und Reduced Motion.
+
+### Documentation
+
+- Nutzerwirkung: Neue 54,6-Sekunden-Gameplay-Demo in Full HD mit Spielgeräuschen und sechs aktuellen Screenshots.
+  Technik: Tatsächliche Browser-Simulation, 14 Würfe, dokumentierter SHA-256 und unabhängige visuelle Prüfung; Musik aus, kein physischer Boardtest.
+
 ## [3.13.0] - 2026-12-30
 
 ### Added
@@ -2690,6 +2707,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.14.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.2...v3.13.0
 [3.12.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.1...v3.12.2
 [3.12.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.0...v3.12.1
