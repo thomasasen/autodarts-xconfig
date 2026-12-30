@@ -1,0 +1,4 @@
+# Immutable versioned artwork bytes for Tampermonkey SRI and runtime SHA-256.
+docs/party-games/media/mini-golf-art-v1.json -text
+# Preserve exact generated module bytes covered by Retro Combat Foley provenance.
+src/features/retro-combat/recorded-foley-assets.js -text

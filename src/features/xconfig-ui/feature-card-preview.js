@@ -1,3 +1,4 @@
+import {MINI_GOLF_TILE_IMAGE} from "../../shared/party-games/golf-tile.js";
 import { resolveBoardStyleDesignAsset } from "#feature-assets";
 import { resolveThemePresetPreview } from "#theme-preset-assets";
 import { resolveXConfigPreviewAsset } from "#xconfig-preview-assets";
@@ -188,6 +189,7 @@ const FEATURE_PREVIEW_RESOLVERS = Object.freeze({
 export function resolveFeatureCardPreview(feature, features = []) {
   const featureKey = String(feature?.featureKey || "").trim();
   if (featureKey === "cricket-layout") return { kind: "cricket-table", url: "" };
+  if(featureKey==="mini-golf")return {kind:"background",url:MINI_GOLF_TILE_IMAGE};
   if (feature.presentationGroup?.key === "dartboard-marker-highlight") return {
     kind: "dart-marker", url: resolveXConfigPreviewAsset("dart-marker-replacer"),
   };

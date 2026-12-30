@@ -846,6 +846,7 @@ export const xconfigDescriptors = Object.freeze([
     description: "Lokales Arcade-Dart-Duell mit Angriff, Erholung, Rundensiegen und Bots.",
     fields: [],
   }),
+  animationDescriptorEntry({featureKey:"mini-golf",readmeAnchor:"mini-golf-lokal",description:"Lokales Dart-Minigolf für 1–8 Spieler und Bots.",fields:[]}),
 ]);
 
 export const xconfigDescriptorOrder = buildFeatureIndex(

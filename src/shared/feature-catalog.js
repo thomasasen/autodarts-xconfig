@@ -54,6 +54,7 @@ const rawFeatureCatalog = [
   catalogEntry("cannon-clash", "cannonClash", "Cannon Clash (Demo)", ["all"]),
   catalogEntry("vault-cracker", "vaultCracker", "Vault Cracker (Lokal)", ["all"]),
   catalogEntry("retro-combat", "retroCombat", "Retro Combat (Lokal)", ["all"]),
+  catalogEntry("mini-golf", "miniGolf", "Mini Golf (Lokal)", ["all"]),
 ];
 
 const FEATURE_KEY_ALIASES = Object.freeze({

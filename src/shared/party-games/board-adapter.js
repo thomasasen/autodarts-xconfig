@@ -35,7 +35,7 @@ function hasConsistentPhysicalPoints(raw, score) {
   return (raw.points == null || raw.points === score) && raw.cheated !== true;
 }
 
-function dart(raw) {
+export function normalizeBoardDart(raw) {
   const flat = typeof raw?.segmentName === "string" && raw.segment == null;
   const name = flat ? raw.segmentName : legacySegmentName(raw);
   if (typeof name !== "string") return null;
@@ -71,14 +71,14 @@ function dart(raw) {
   return { score, segment: canonicalSegment, key: JSON.stringify([segment, position?.x ?? null, position?.y ?? null]) };
 }
 
-export function normalizeBoardState(raw) {
+export function normalizeBoardState(raw, normalizeDart) {
   if (raw?.connected !== true || raw.running !== true) return null;
   const status = boardPhrase(raw.status);
   const event = boardPhrase(raw.event);
   const emptyThrows = raw.numThrows === 0 ? [] : null;
   const throws = Array.isArray(raw.throws) ? raw.throws : emptyThrows;
   if (!throws || throws.length > 3 || (raw.numThrows != null && raw.numThrows !== throws.length)) return null;
-  const darts = throws.map(dart);
+  const darts = throws.map(entry => { const base = normalizeBoardDart(entry); return base && normalizeDart ? normalizeDart(entry, base) : base; });
   if (darts.includes(null)) return null;
   let phase;
   if (event === "takeout started" || status === "takeout in progress") phase = "taking";
@@ -98,7 +98,7 @@ export function normalizeBoardState(raw) {
   return { phase, darts };
 }
 
-export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot, onCorrection, onAcceptedVisit }) {
+export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnapshot, onCorrection, onAcceptedVisit, normalizeDart }) {
   let started = false;
   let failed = false;
   let taking = false;
@@ -111,10 +111,11 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
   return {
     accept(raw, metadata) {
       if (failed) return;
-      const snapshot = normalizeBoardState(raw);
+      const snapshot = normalizeBoardState(raw, normalizeDart);
       if (!snapshot) {
         if (raw?.connected === false) fail("Board Manager erreichbar, aber die Board-Erkennung ist nicht verbunden.");
         else if (raw?.running === false) fail(RECOGNITION_STOPPED_MESSAGE,stoppedRecognition(raw)?RECOGNITION_STOPPED:undefined);
+        else if (normalizeDart && normalizeBoardState(raw)) fail("Unbekannte oder widersprüchliche Dart-Ringzone. Partie pausiert; Kompatibilitätsmodus nur vor einer neuen Partie wählen.","dart-bed-invalid");
         else fail("Board-Zustand unbekannt oder nicht wurfbereit.");
         return;
       }
@@ -172,7 +173,7 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
     // After an observation gap, only an unchanged, known snapshot is safe.
     // In particular, do not infer a throw or takeout from a newer snapshot.
     isAligned(raw) {
-      const snapshot = normalizeBoardState(raw);
+      const snapshot = normalizeBoardState(raw, normalizeDart);
       return !failed && lastSnapshot !== null && snapshot !== null &&
         snapshot.phase === lastSnapshot.phase && snapshot.darts.length === lastSnapshot.darts.length &&
         snapshot.darts.every((d, index) => d.key === lastSnapshot.darts[index].key &&
@@ -183,7 +184,7 @@ export function createBoardCursor({ onReady, onDart, onTakeout, onFault, onSnaps
 }
 
 export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeout, onFault, onSnapshot,
-  onCorrection, onAcceptedVisit,
+  onCorrection, onAcceptedVisit, normalizeDart,
   schedule = setTimeout, unschedule = clearTimeout, now = Date.now, intervalMs = 500,
   requestTimeoutMs = 4000, reconnectAttempts = 0, onPause, onResume }) {
   const url = boardEndpoint(input);
@@ -217,7 +218,7 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
     stop();
     onFault(message,code);
   }
-  const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot, onCorrection, onAcceptedVisit });
+  const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot, onCorrection, onAcceptedVisit, normalizeDart });
   function transportFault(message) {
     if (!active) return;
     if (!cursor.hasStarted() || retries >= retryLimit) { fail(message); return; }

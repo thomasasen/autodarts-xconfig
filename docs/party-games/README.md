@@ -25,6 +25,10 @@ Ab xConfig 3.11.0 bietet die separate lokale Kachel 1–8 Menschen und Bots, Bat
 
 Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, zwei Arenen (Foundry und Storm Temple), Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. **Dart korrigieren** berechnet nur die aktuelle Aufnahme neu; bei Board-Eingabe bleiben die Pfeile stecken, bis ein frischer, eindeutiger Snapshot die Korrektur bestätigt. Keine Board-Schreibzugriffe. Drei verlangsamte Kontaktbilder (Treffer 200–300 ms, Blocks 240 ms) unterscheiden Berührung, Kompression und Rückstoß. Jeder nicht tödliche Schadenstreffer wirft den Gegner ganz zu Boden, danach steht er auf; Blocks bleiben aufrecht. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Aktuelle Gameplay-Demo (77 s, simulierte Würfe)](media/retro-combat-demo-gameplay.mp4) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
 
+## Eigener lokaler Mini-Golf-Modus
+
+Ab xConfig 3.15.0: 1–8 Menschen und Bots, 5/10/15/20 Löcher, originale Landschaften und optionale Fünf-Welten-Kurvenrunde. Der Ring bestimmt die Kraft, die Zahl die Richtung, der große Zielblock zeigt den empfohlenen exakten Dart. Lokaler Board-Modus ist rein lesend; Simulation getrennt. Originale Spielgeräusche, optionaler autorisierter lokaler Audioimport ohne öffentliche Aufnahmen. Physischer Boardtest noch offen. [Spielanleitung](games/mini-golf.md) · [Gameplay-Demo (52,3 s)](media/mini-golf-demo-v3.15.0.mp4) · [Grafikquellen](mini-golf-art-sources.md) · [Audio](mini-golf-audio-sources.md).
+
 ## Inhalt
 
 | Spiel | Typ | Spieler | Version | Doku |

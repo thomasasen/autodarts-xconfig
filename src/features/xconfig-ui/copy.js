@@ -1,4 +1,4 @@
-﻿function deepFreeze(value) {
+function deepFreeze(value) {
   if (!value || typeof value !== "object" || Object.isFrozen(value)) {
     return value;
   }
@@ -1193,6 +1193,7 @@ export const xconfigFeatureCopy = deepFreeze({
     usefulWhen: "Wenn du ein lokales, abwechslungsreiches Dart-Duell gegen Freunde oder Bots spielen möchtest.",
     fields: { debug: DEBUG_FIELD },
   }),
+  "mini-golf": featureCopy({cardDescription:"Mini Golf: Richtung durch Zahl, Kraft durch Ring.",visibleDescription:"1–8 Spieler und Bots; 5/10/15/20 Bahnen mit optionaler Fünf-Welten-Kurvenrunde, Abschluss am Flipper. Echtes lokales Board mit eindeutiger Ringzone oder separate Simulation.",visualDescription:"Perspektivische Original-Landschaften, echte Kurvenbahnen, Golfer, exakter Zieltreffer an der Ballspur und Turnierstand.",usefulWhen:"Für ein taktisches Dart-Minigolfspiel mit wenigen Schlägen.",fields:{debug:DEBUG_FIELD}}),
   "vault-cracker": featureCopy({
     cardDescription: "Vault Cracker mit lokalen Spielern, Bots, Battle und Collab.",
     visibleDescription: "Eigenständiges lokales Party-Spiel für 1–8 Teilnehmer: fünf Codes exakt treffen, gemeinsam oder gegeneinander; echtes lokales Board oder separate Simulation.",

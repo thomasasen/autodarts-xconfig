@@ -50,7 +50,7 @@ export const XCONFIG_SECTION_DEFINITIONS = Object.freeze([
     "party-games",
     "Party-Spiele",
     "Lokale Party-Spiele mit eigener Spielfläche, etwa Cannon Clash, Vault Cracker und Retro Combat.",
-    ["cannon-clash", "vault-cracker", "retro-combat"]
+    ["cannon-clash", "vault-cracker", "retro-combat", "mini-golf"]
   ),
 ]);
 

@@ -288,3 +288,7 @@ verarbeitet. Zusätzliche explizite Punktwerte müssen zum Segment passen;
 als unsicher markierte Würfe werden nicht gewertet. Die Verbindung der installierten Browser-Erweiterung wurde nach
 gezielter IP-Freigabe bestätigt. Eine vollständige Partie mit Bots bleibt
 noch live zu verifizieren.
+
+### Eindeutige Single-Beds für Spiele mit Kraftzonen
+
+Eine reine Segmentbezeichnung `S<n>` identifiziert bei manchen Board-Versionen nur Single, nicht inneres oder äußeres Single-Bed. Die gemeinsame Normalisierung bewahrt ausdrücklich gemeldete Bed-/Ringinformationen für Spiele, die diese unterscheiden; die bestehenden Segment-/Deduplizierungsregeln bleiben unverändert. Fehlt bei einem Spiel mit vier Kraftzonen ein eindeutiges Bed oder widersprechen sich Ringdaten, muss die Wertung sicher stoppen. Ein ausdrücklich zu Rundenbeginn gewählter Drei-Kraftzonen-Kompatibilitätsmodus darf gewöhnliche Single-Treffer verwenden. Fehlwurf, Bulls, Double und Triple bleiben eindeutig. Manuelle Korrekturen bleiben an den aktuell verifizierten Besuch und einen frischen, abgeglichenen Snapshot gebunden; keine Schreibzugriffe.

@@ -27,6 +27,7 @@ import { mountTurnDartDisplay } from "./turn-dart-display/index.js";
 import { mountCannonClash } from "./cannon-clash/index.js";
 import { mountVaultCracker } from "./vault-cracker/index.js";
 import { mountRetroCombat } from "./retro-combat/index.js";
+import { mountMiniGolf } from "./mini-golf/index.js";
 import { normalizeFeatureIdentity, normalizeFeatureKey } from "./feature-metadata.js";
 import {
   featureCatalog,
@@ -173,6 +174,7 @@ const featureInitializers = Object.freeze({
   "cannon-clash": mountCannonClash,
   "vault-cracker": mountVaultCracker,
   "retro-combat": mountRetroCombat,
+  "mini-golf": mountMiniGolf,
 });
 
 const featureActions = Object.freeze({

@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {GOLF_BALL_RADIUS,golfBoundaryClearance,golfBoxClearance,GOLF_BEDS,golfDirection,normalizeGolfShot,simulateGolfShot,recommendGolfShot,solveGolfCourse,golfShotOptions} from "../../src/domain/mini-golf-physics.js";
+import {createGolfCourses,golfCourseVariant,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES,GOLF_ROUND_LENGTHS} from "../../src/domain/mini-golf-courses.js";
+import {createMiniGolfState,reduceMiniGolf} from "../../src/domain/mini-golf-rules.js";
+import {sampleGolfBotShot,golfSeededRandom,classifyGolfBotPoint} from "../../src/shared/party-games/mini-golf-bot.js";
+import {SEGMENT_ORDER} from "../../src/shared/dartboard-geometry.js";
+const players=[{id:"a",name:"A",kind:"human"},{id:"b",name:"B",kind:"human"}];
+let id=0;
+function event(s,type,extra={}){return {type,id:String(++id),generation:s.generation,visitId:s.visit?.id,playerId:s.players[s.activePlayerIndex].id,source:s.players[s.activePlayerIndex].kind,dartIndex:s.visit?.darts.length,...extra};}
+function go(s,type,extra={}){return reduceMiniGolf(s,event(s,type,extra)).state;}
+function start(opts={}){return go(createMiniGolfState({players,...opts}),"begin",{empty:true});}
+const dart=(s,number,bed)=>go(s,"dart",{shot:{number,bed}}),take=s=>go(s,"takeout",{empty:true,confirmed:true});
+const field={start:{x:500,y:300},hole:{x:950,y:550,r:16},bounds:{x:0,y:0,w:1000,h:600}};
+function checkSolidPath(c,m){
+ const rail=c.boundary??[{x:28,y:28},{x:972,y:28},{x:972,y:572},{x:28,y:572}];assert.equal(m.pathSteps.length,m.path.length);assert.equal(m.pathSteps[0],0);assert.equal(m.pathSteps.at(-1),m.steps);
+ for(let i=1;i<m.path.length;i++){assert.ok(m.pathSteps[i]>=m.pathSteps[i-1]);if(m.pathBreaks.includes(i))continue;const a=m.path[i-1],b=m.path[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.5));for(let j=1;j<=n;j++){const t=j/n,p={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};assert.ok(golfBoundaryClearance(p,rail));assert.ok([...c.walls,...c.slingshots,...c.water].every(q=>golfBoxClearance(p,q)));assert.ok(c.bumpers.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=q.r+GOLF_BALL_RADIUS-1e-6));}}
+}
+test("all 20 numbers, four exact beds, legal bull and miss, explicit compatibility only",()=>{
+ for(let i=0;i<20;i++){const n=SEGMENT_ORDER[i],d=golfDirection(n),a=i*Math.PI/10;assert.ok(Math.abs(d.x-Math.sin(a))<1e-10&&Math.abs(d.y+Math.cos(a))<1e-10);for(const bed of ["inner","triple","outer","double"])assert.ok(normalizeGolfShot({number:n,bed}));}
+ assert.deepEqual(golfDirection(20),{x:0,y:-1});assert.ok(Math.abs(golfDirection(6).x-1)<1e-10);assert.ok(Math.abs(golfDirection(3).y-1)<1e-10);assert.ok(Math.abs(golfDirection(11).x+1)<1e-10);
+ assert.equal(normalizeGolfShot({number:6,bed:"single"}),null);assert.ok(normalizeGolfShot({number:6,bed:"single"},true));assert.equal(normalizeGolfShot({number:6,bed:"inner"},true),null);assert.equal(normalizeGolfShot({number:25,bed:"double"}),null);
+ assert.ok(normalizeGolfShot({number:25,bed:"db"}));assert.ok(normalizeGolfShot({number:25,bed:"sb"}));assert.ok(normalizeGolfShot({number:0,bed:"miss"}));assert.equal(golfShotOptions().length,82);
+});
+test("calibrated free roll, same preview and executed paths, all trial angles stable",()=>{
+ const start={x:300,y:300};
+ for(const bed of ["inner","triple","outer","double"]){const shot={number:6,bed};const a=simulateGolfShot(field,start,shot);assert.ok(!a.out);assert.ok(Math.abs(a.end.x-start.x-GOLF_BEDS[bed])<3);assert.deepEqual(a,simulateGolfShot(field,start,shot));}
+ const preview=recommendGolfShot(field,start,{difficulty:"hard"});assert.deepEqual(preview,simulateGolfShot(field,start,preview.shot,{difficulty:"hard"}));const bull=simulateGolfShot(field,start,{number:25,bed:"db"});assert.ok(bull.end.x>start.x&&bull.end.y>start.y);assert.deepEqual(simulateGolfShot(field,start,{number:0,bed:"miss"}).end,start);
+});
+test("wall collision, water reset, tunnel transfer, cup capture and excessive speed overshoot",()=>{
+ const start={x:300,y:300},shot={number:6,bed:"double"};
+ const blocked=simulateGolfShot({...field,walls:[{x:410,y:220,w:4,h:160}]},start,shot);assert.ok(blocked.events.some(e=>e.type==="wall"));assert.ok(blocked.end.x<410);
+ const out=simulateGolfShot({...field,water:[{x:390,y:220,w:50,h:160}]},start,shot);assert.equal(out.out,true);assert.deepEqual(out.end,start);
+ const tunnel=simulateGolfShot({...field,tunnels:[{x:370,y:300,r:16,exit:{x:600,y:300}}]},start,shot);assert.ok(tunnel.events.some(e=>e.type==="tunnel"));
+ const near={...field,hole:{x:390,y:300,r:19}};assert.equal(simulateGolfShot(near,start,{number:6,bed:"inner"},{difficulty:"hard"}).holed,true);assert.equal(simulateGolfShot(near,start,shot,{difficulty:"hard"}).holed,false);
+});
+test("prototype and all V1 layouts route without Triple or Bull in both bed models and all difficulties",{timeout:120000},()=>{
+ const all=[...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES];assert.equal(all.length,22);assert.equal(new Set(all.map(c=>c.id)).size,22);
+ for(const difficulty of ["easy","medium","hard"])for(const compatibility of [false,true])for(const base of all){const c=golfCourseVariant(base,difficulty),route=solveGolfCourse(c,{difficulty,compatibility});assert.ok(route&&route.length<=9,JSON.stringify({course:c.id,difficulty,compatibility,route}));if(c.theme==="neon")assert.ok(route.length>=2);let p=c.start,r;for(const shot of route){assert.ok(!["db","sb","triple"].includes(shot.bed));r=simulateGolfShot(c,p,shot,{difficulty,compatibility});checkSolidPath(c,r);p=r.end;}assert.ok(r.holed);}
+ for(const n of GOLF_ROUND_LENGTHS){const c=createGolfCourses(n,"hard",2);assert.equal(c.length,n);assert.equal(c.at(-1).theme,"neon");assert.equal(new Set(c.map(x=>x.id)).size,n);}
+});
+test("early hole and confirmed takeout, duplicate/stale events, undo rebuild, equal hole starts",()=>{
+ let s=start();const first=event(s,"dart",{shot:{number:6,bed:"double"}});s=reduceMiniGolf(s,first).state;assert.equal(s.scores[0].strokes,1);assert.equal(reduceMiniGolf(s,first).state,s);s=dart(s,6,"double");assert.equal(s.scores[0].holed,true);assert.equal(s.status,"waiting-takeout");assert.equal(dart(s,3,"double"),s);
+ const original=s;assert.equal(go(s,"takeout",{empty:false,confirmed:true}),s);s=go(s,"correct",{shots:[{number:6,bed:"inner"}],confirmed:true});assert.equal(s.scores[0].holed,false);assert.equal(s.scores[0].strokes,1);assert.ok(s.generation>original.generation);
+ assert.equal(reduceMiniGolf(s,event(original,"dart",{shot:{number:6,bed:"double"}})).state,s);
+ s=take(s);assert.equal(s.activePlayerIndex,1);assert.deepEqual(s.scores[1].position,s.courses[0].start);assert.equal(s.scores[0].strokes,1);
+});
+test("one player, 9 limit, ranking/ties, holes all completed",()=>{
+ let s=start({players:[players[0]]});for(let h=0;h<5;h++){for(let i=0;i<9;i++){s=dart(s,0,"miss");if((i+1)%3===0){assert.equal(s.status,"waiting-takeout");s=take(s);}}}
+ assert.equal(s.status,"series-over");assert.equal(s.standings[0].total,45);assert.equal(s.standings[0].holesHoled,0);assert.equal(s.scores[0].history.length,5);
+ let t=start();for(let h=0;h<5;h++)for(let turn=0;turn<6;turn++){for(let i=0;i<3;i++)t=dart(t,0,"miss");t=take(t);}
+ assert.deepEqual(t.standings.map(x=>[x.place,x.total]),[[1,45],[1,45]]);
+});
+test("all eleven bot levels use authentic legal beds with seeded dispersion",()=>{
+ const target={number:6,bed:"inner"};for(let level=1;level<=11;level++){const a=golfSeededRandom(321),b=golfSeededRandom(321);for(let i=0;i<40;i++){const x=sampleGolfBotShot({level,target,random:a});assert.ok(normalizeGolfShot(x));assert.deepEqual(x,sampleGolfBotShot({level,target,random:b}));}}
+ assert.equal(classifyGolfBotPoint(.3,0).bed,"inner");assert.equal(classifyGolfBotPoint(.6,0).bed,"outer");assert.equal(classifyGolfBotPoint(.6,0,true).bed,"single");
+});
+
+ test("aim assist escapes blocked shortest paths instead of repeatedly recommending a stuck putt",()=>{const c=golfCourseVariant(GOLF_NORMAL_COURSES.find(x=>x.id==="bay-lighthouse"),"easy");for(const compatibility of [false,true]){let pos=c.start,holed=false;for(let i=0;i<9;i++){const r=recommendGolfShot(c,pos,{difficulty:"easy",compatibility});pos=r.end;if(r.holed){holed=true;break;}}assert.equal(holed,true);}});

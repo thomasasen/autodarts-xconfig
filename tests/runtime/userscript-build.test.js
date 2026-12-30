@@ -10,6 +10,7 @@ import {
   USERSCRIPT_ASSET_LOADERS,
   USERSCRIPT_BROWSER_TARGETS,
   USERSCRIPT_MINIFY_WHITESPACE,
+  userscriptScopedPlugins,
   USERSCRIPT_LEGACY_DOWNLOAD_URL,
   USERSCRIPT_RELEASE_DOWNLOAD_URL,
   USERSCRIPT_UPDATE_URL,
@@ -122,7 +123,10 @@ test("checked-in userscript bundle contains metadata header and runtime bootstra
     new RegExp(String.raw`@updateURL\s+${escapeRegExp(USERSCRIPT_UPDATE_URL)}`)
   );
   assert.match(text, /initializeTampermonkeyRuntime/);
-  assert.match(text, /windowRef\.__adXConfig/);
+  // Scoped identifier minification may rename the window reference, but not
+  // the public runtime namespace property. Browser compile parity checks the
+  // actual shell behavior as well as this shipped-output invariant.
+  assert.match(text, /\b[A-Za-z_$][\w$]*\.__adXConfig\b/);
   assert.match(text, /ad-ext-theme-global-background-style/);
   assert.match(text, /ad-ext-theme-global-typography-style/);
   assert.match(text, /ad-ext-turn-dart-display-style/);
@@ -237,7 +241,7 @@ test("source userscript bundle embeds only approved runtime assets", async () =>
 test("source userscript bundle stays within the 25 MiB budget", async () => {
   const version = JSON.parse(readFileSync(packageJsonPath, "utf8")).version;
   const options = { entryPoints: [loaderPath], bundle: true, format: "iife", platform: "browser", target: USERSCRIPT_BROWSER_TARGETS,
-    charset: "utf8", legalComments: "none", loader: USERSCRIPT_ASSET_LOADERS, minifyWhitespace: USERSCRIPT_MINIFY_WHITESPACE,
+    charset: "utf8", legalComments: "none", loader: USERSCRIPT_ASSET_LOADERS, minifyWhitespace: USERSCRIPT_MINIFY_WHITESPACE, plugins: userscriptScopedPlugins(),
     banner: { js: buildUserscriptBanner(version) }, write: false, logLevel: "silent" };
   const first = (await build(options)).outputFiles[0].contents;
   const second = (await build(options)).outputFiles[0].contents;
@@ -270,4 +274,9 @@ test("bundle, runtime API version and package version stay in sync", () => {
   assert.equal(metadataVersion, packageVersion);
   assert.equal(metaMetadataVersion, packageVersion);
   assert.equal(loaderMetadataVersion, packageVersion);
+});
+
+
+test("Mini Golf public install pins only the art resource and grants its exact cached reader",()=>{
+ const header=buildUserscriptHeader("3.15.0");assert.match(header,/@grant\s+GM_getResourceText/);assert.match(header,/@resource\s+mini-golf-art-v1 https:\/\/raw\.githubusercontent\.com\/thomasasen\/autodarts-xconfig\/v3\.15\.0\/docs\/party-games\/media\/mini-golf-art-v1\.json#sha256=b6b45cc169a3659c0880f58c1dcfd7dba4c04204c5fd6e34af1881c32cdd78ba/);assert.doesNotMatch(header,/@resource[^\n]*audio/);assert.doesNotMatch(buildUserscriptHeader("3.14.0"),/@resource/);
 });

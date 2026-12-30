@@ -447,6 +447,7 @@ const DEFAULT_FEATURE_CONFIGS = Object.freeze({
   cannonClash: { enabled: false, debug: false },
   vaultCracker: { enabled: false, debug: false },
   retroCombat: { enabled: false, debug: false },
+  miniGolf: { enabled: false, debug: false },
 });
 
 const RECOMMENDED_FEATURE_CONFIGS = Object.freeze({
@@ -862,6 +863,9 @@ const FEATURE_NORMALIZERS = Object.freeze({
     return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
   },
   retroCombat(rawConfig = {}) {
+    return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
+  },
+  miniGolf(rawConfig = {}) {
     return { enabled: normalizeBoolean(rawConfig.enabled, false), debug: normalizeBoolean(rawConfig.debug, false) };
   },
 });

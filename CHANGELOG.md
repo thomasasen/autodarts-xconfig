@@ -12,6 +12,20 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.15.0] - 2026-12-30
+
+### Added
+
+- Nutzerwirkung: Neues eigenständiges lokales Partyspiel Mini Golf für 1–8 Menschen und Bots, mit 5/10/15/20 Löchern, optionaler Fünf-Welten-Kurvenrunde, echten Hindernissen und großer, eindeutiger Darteinstellung für jedes Ziel.
+  Technik: Deterministische Kreis-/Segment-/Rechteck-Kollisionen mit identischem Ballradius, Ringzonen und Wurfrichtung, präzisem Ballweg, read-only Board-Snapshot, bestätigtem Abziehen und Korrektur der aktuellen Aufnahme; 22 Standardlayouts plus fünf neue Kurvenlayouts, separate Simulation.
+- Nutzerwirkung: Originelle perspektivische Landschaften, Golferbewegung, farbige Spieler und klare Ziel- und Trefferanzeigen; eigene Spielgeräusche, optionales lokales Audiopaket.
+  Technik: Original-Grafiken als unveränderliche, SHA-256-geprüfte Tampermonkey-Ressource mit Offline-Fallback; öffentliche Version ausschließlich mit originalen prozeduralen Geräuschen. Optional autorisierte lokale Audiodatei nur im Arbeitsspeicher, keine öffentliche Medienverteilung oder Netzwerkanfrage.
+
+### Documentation
+
+- Nutzerwirkung: Spielanleitung und aktuelle Gameplay-Demo mit fünf Welten, Zielblock und originalen Effekten.
+  Technik: Tatsächliche Browser-Simulation, überprüfte Medien und separate Grafik-/Audio-Provenienz. Ein physischer Mini-Golf-Boardtest bleibt offen.
+
 ## [3.14.0] - 2026-12-30
 
 ### Added
@@ -2707,6 +2721,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.15.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.2...v3.13.0
 [3.12.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.1...v3.12.2

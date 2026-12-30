@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildUserscriptHeader } from "./userscript-build-config.mjs";
+import { buildUserscriptHeader, MINI_GOLF_ART_RESOURCE_PATH } from "./userscript-build-config.mjs";
+import { createHash } from "node:crypto";
+import { ART_RESOURCE } from "../src/features/mini-golf/art.js";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "..");
@@ -244,6 +246,12 @@ export function validateReleaseContract(options = {}) {
   validateVersionContract(errors, context);
   validateMetadataContract(errors, context);
   validateArtifactContract(errors, meta, bundle);
+  if(compareSemver(packageVersion,"3.15.0")>=0){
+    const resourcePath=path.join(repositoryRoot,MINI_GOLF_ART_RESOURCE_PATH);
+    if(!existsSync(resourcePath))errors.push("Mini Golf version-pinned art resource is missing");
+    else{const bytes=readFileSync(resourcePath);if(bytes.length!==ART_RESOURCE.bytes||createHash("sha256").update(bytes).digest("hex")!==ART_RESOURCE.sha256)errors.push("Mini Golf art resource bytes/hash mismatch");}
+    if(existsSync(path.join(repositoryRoot,"docs/party-games/media/mini-golf-audio-v1.json")))errors.push("Private Mini Golf audio pack must not be present in public release tree");
+  }
   validateUpdateCheckContract(errors, updateCheck);
   validateWorkflowContract(errors, workflowPath);
 

@@ -37,6 +37,9 @@ jobs:
       - name: Verify tagged design images before staging a release
         if: github.ref_type == 'tag'
         run: node scripts/check-theme-library.mjs --remote --tag "${GITHUB_REF_NAME}"
+      - name: Verify tagged Mini Golf art before staging a release
+        if: github.ref_type == 'tag'
+        run: node scripts/check-mini-golf-art-resource.mjs --remote --tag "${GITHUB_REF_NAME}"
       - name: Validate agent instructions
         run: npm run check:agents
       - name: Lint source
@@ -51,6 +54,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Chromium integration tests
         run: npx playwright test --project=chromium
+      - name: Verify Mini Golf actual browser and local-media safety
+        run: node --test --test-concurrency=1 e2e/mini-golf-art.node.mjs e2e/mini-golf-board.node.mjs e2e/mini-golf-local-audio.node.mjs e2e/mini-golf-production.node.mjs e2e/mini-golf-recorded-audio.node.mjs e2e/mini-golf-target-hud.node.mjs e2e/xconfig-compile-parity.node.mjs
       - name: Rebuild release artifacts
         run: npm run build
       - name: Validate changelog

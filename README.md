@@ -21,25 +21,13 @@ Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
 
-<a id="retro-combat-gameplay-demo-51-sekunden"></a>
-
-<a id="retro-combat-gameplay-vorschau-25-sekunden"></a>
-
-<a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a>
-
-<a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a>
-
-<a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
+<a id="retro-combat-gameplay-demo-51-sekunden"></a> <a id="retro-combat-gameplay-vorschau-25-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
 
 ## Retro Combat: Aktuelle Gameplay-Demo (55 Sekunden)
 
 **Arcade-Duell · 2 Spieler · 8 Kämpfer.** Beide starten mit 100 HP. Triff mit bis zu drei Darts eine der drei Angriffszahlen für Schaden oder eine der drei Heilungszahlen für eigene HP. Single, Double und Triple zählen; falsche Zahlen werden blockiert. Triff alle drei verschiedenen Zahlen einer Gruppe in einer Aufnahme für **Perfect Combo** (bis zu 10 zusätzliche HP Schaden) oder **Perfect Heal** (bis zu 10 zusätzliche HP Heilung). Bei 0 HP gewinnt der Gegner; nur bei Restdart und Treffer der markierten Zahl gibt es einen rein visuellen Finisher. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple. Mit **Dart korrigieren** lässt sich ausschließlich die aktuelle Aufnahme neu berechnen; am echten Board erst nach einem frisch abgeglichenen, eindeutigen Board-Snapshot, solange die Pfeile noch stecken. Keine Board-Schreibzugriffe.
 
-<p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg" width="350" alt="Faustkontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg" width="350" alt="Rückwärtsflug"></a></p>
-
-<p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg" width="350" alt="Regungslos am Boden"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg" width="350" alt="Abgestütztes Aufstehen"></a></p>
-
-<p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg" width="350" alt="Aufrechter Block"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg" width="350" alt="Matchsieger"></a></p>
+<p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg" width="350" alt="Faustkontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg" width="350" alt="Rückwärtsflug"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg" width="350" alt="Regungslos am Boden"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg" width="350" alt="Abgestütztes Aufstehen"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg" width="350" alt="Aufrechter Block"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg" width="350" alt="Matchsieger"></a></p>
 
 [Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 54,6 s)](docs/party-games/media/retro-combat-demo-v3.14.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
 
@@ -88,9 +76,16 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
+## Mini Golf: Gameplay-Demo (52 Sekunden)
+
+**1–8 Spieler · 5/10/15/20 Löcher.** Zahl = Richtung, Ring = Kraft; der gelbe Block zeigt den empfohlenen exakten Dart, blau den tatsächlichen Treffer. Fünf Originalwelten, präzise Banden und Flipper-Finale. Öffentliche Version: eigene Spielgeräusche, keine Musik; optionale autorisierte lokale Audiodatei ohne Upload.
+<p><a href="docs/party-games/media/readme/mini-golf-v3.15.0-alpine.jpg"><img src="docs/party-games/media/readme/mini-golf-v3.15.0-alpine.jpg" width="350" alt="Alpenkurve und gelber D13-Zielblock"></a> <a href="docs/party-games/media/readme/mini-golf-v3.15.0-neon.jpg"><img src="docs/party-games/media/readme/mini-golf-v3.15.0-neon.jpg" width="350" alt="Neon-Finale mit Bumpern und Flipper-Hindernissen"></a></p>
+
+[Aktuelle Full-HD-Demo v3.15.0 (52,3 s)](docs/party-games/media/mini-golf-demo-v3.15.0.mp4) · [Spielanleitung und alle fünf Welten](docs/party-games/games/mini-golf.md). Tatsächliche Browser-Simulation, 18 Würfe, fünf eingelochte Bahnen; kein physischer Boardtest.
+
 ## Einheitliche Arcade-Bedienung
 
-Cannon Clash, Vault Cracker und Retro Combat verwenden dieselbe Spieler-Konfiguration: Name, Mensch oder Bot Stufe 1–11, bei Bots zusätzlich Tempo (realistisch oder schnell). Spielabhängige Auswahl wie Teams, Anzahl der Plätze und Fighter bleibt erhalten. Das echte Board ist vom Simulationsmodus getrennt; die lokalen Spielgrafiken werden nicht als native Dartboards erkannt. Retro Combat nutzt die gesamte Spielfläche, Vault Cracker passt Schrift und Anzeige an die Fensterhöhe an. Beim Schließen wird die unveränderte native Autodarts-Oberfläche wieder sichtbar. Wenn der Board Manager verbunden ist, aber die Wurferkennung gestoppt wurde, erscheint eine sichtbare Aktivierungshilfe, die den lokalen Board Manager in einer neuen Registerkarte öffnet. Dort die Erkennung manuell starten und anschließend die lokale Partie erneut verbinden.
+Cannon Clash, Vault Cracker, Retro Combat und Mini Golf verwenden dieselbe Spieler-Konfiguration: Name, Mensch oder Bot Stufe 1–11, bei Bots zusätzlich Tempo (realistisch oder schnell). Spielabhängige Auswahl wie Teams, Anzahl der Plätze und Fighter bleibt erhalten. Das echte Board ist vom Simulationsmodus getrennt; die lokalen Spielgrafiken werden nicht als native Dartboards erkannt. Retro Combat nutzt die gesamte Spielfläche, Vault Cracker passt Schrift und Anzeige an die Fensterhöhe an. Beim Schließen wird die unveränderte native Autodarts-Oberfläche wieder sichtbar. Bei Cannon Clash, Vault Cracker und Retro Combat erscheint eine sichtbare Aktivierungshilfe, wenn der Board Manager verbunden ist, aber die Wurferkennung gestoppt wurde, die den lokalen Board Manager in einer neuen Registerkarte öffnet. Dort die Erkennung manuell starten und anschließend die lokale Partie erneut verbinden.
 
 ## Installieren
 
@@ -132,7 +127,7 @@ Alles wird direkt im Spiel über **xConfig** eingestellt. Du findest den Eintrag
 
 ## Im Überblick
 
-- Insgesamt `22` Module: `18` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
+- Insgesamt `23` Module: `19` Anzeigen und Komfortfunktionen sowie `4` Designmodule.
 - `↺ Zurücksetzen`: Setzt alle Einstellungen vollständig auf Standard zurück, deaktiviert alle Module, schaltet die Diagnose aus und entfernt globales Hintergrundbild sowie Dart-Upload.
 - `Empfohlene Standards`: Übernimmt ausgewogene Presets, schaltet alle Module aus und lässt globales Wallpaper sowie Dart-Upload unangetastet.
 - `Exportieren` / `Importieren`: Sichert Einstellungen als versioniertes JSON-Backup und übernimmt auch ältere oder teilweise inkompatible Backups fehlertolerant.
@@ -307,6 +302,7 @@ Wähle den Spielmodus oder den gewünschten sichtbaren Effekt und öffne anschli
 | [Cannon Clash (Demo)](#cannon-clash-demo) | Funktion | `alle Modi` | Cannon Clash mit lokalen Spielern, Bots und experimentellem Board-Modus. |
 | [Vault Cracker (Lokal)](#vault-cracker-lokal) | Funktion | `alle Modi` | Vault Cracker mit lokalen Spielern, Bots, Battle und Collab. |
 | [Retro Combat (Lokal)](#retro-combat-lokal) | Funktion | `alle Modi` | Retro Combat: Arcade-Dart-Duell mit Menschen und Bots. |
+| [Mini Golf (Lokal)](#mini-golf-lokal) | Funktion | `alle Modi` | Mini Golf: Richtung durch Zahl, Kraft durch Ring. |
 
 ## Empfohlene Standards
 
@@ -595,6 +591,16 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 - Wann sinnvoll? Wenn du ein lokales, abwechslungsreiches Dart-Duell gegen Freunde oder Bots spielen möchtest.
 
 [Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#retro-combat-lokal)
+
+<a id="mini-golf-lokal"></a>
+
+### Mini Golf (Lokal)
+
+- Gilt für: `alle Modi`
+- Was macht es sichtbar? 1–8 Spieler und Bots; 5/10/15/20 Bahnen mit optionaler Fünf-Welten-Kurvenrunde, Abschluss am Flipper. Echtes lokales Board mit eindeutiger Ringzone oder separate Simulation.
+- Wann sinnvoll? Für ein taktisches Dart-Minigolfspiel mit wenigen Schlägen.
+
+[Alle Einstellungen und Optionen in der Feature-Referenz](docs/FEATURES.md#mini-golf-lokal)
 <!-- xconfig-generated:end -->
 
 ## Retro Combat: Dart-Duell im Arcade-Stil
@@ -663,8 +669,7 @@ Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und [Spielinte
 
 ### Für Nutzer
 
-- [Änderungen / Changelog](CHANGELOG.md)
-- [Feature-Übersicht](docs/FEATURES.md)
+- [Änderungen / Changelog](CHANGELOG.md) · [Feature-Übersicht](docs/FEATURES.md)
 - [Cannon Clash: lokale Spieler, Bots und Board-Modus](docs/party-games/games/cannon-clash.md#lokaler-board-modus-konkrete-spielintegration)
 - [Vault Cracker: Spielanleitung und Board-Modus](docs/party-games/games/vault-cracker.md)
 - [Retro Combat: Spielanleitung und Board-Modus](docs/party-games/games/retro-combat.md)
@@ -672,16 +677,11 @@ Weitere Details: [Board-API-Vertrag](docs/AUTODARTS-BOARD-API.md) und [Spielinte
 
 ### Für Entwicklung und Maintenance
 
-- [Technische Architektur](docs/TECHNICAL-ARCHITECTURE.md)
-- [Runtime-Entrypoints](docs/RUNTIME-ENTRYPOINTS.md)
-- [Performance-Audit](docs/PERFORMANCE-AUDIT.md)
-- [QA-Checkliste](docs/QA-CHECKLIST.md)
-- [Dart-Rule-Module](docs/DART-RULE-MODULES.md)
-- [Dart-Rules-Referenz](docs/DART-RULES-REFERENCE.md)
-- [Dart-Rule-Audit](docs/DART-RULE-AUDIT.md)
-- [Legacy-Konfigurationspfade](docs/LEGACY-CONFIG-DEPRECATION.md)
-- [UI-/UX-Finalisierung](docs/UI-UX-FINALIZATION.md)
-- [Archivierte Migrationsdokumente](docs/archive/README.md)
+- [Technische Architektur](docs/TECHNICAL-ARCHITECTURE.md) · [Runtime-Entrypoints](docs/RUNTIME-ENTRYPOINTS.md)
+- [Performance-Audit](docs/PERFORMANCE-AUDIT.md) · [QA-Checkliste](docs/QA-CHECKLIST.md)
+- [Dart-Rule-Module](docs/DART-RULE-MODULES.md) · [Dart-Rules-Referenz](docs/DART-RULES-REFERENCE.md)
+- [Dart-Rule-Audit](docs/DART-RULE-AUDIT.md) · [Legacy-Konfigurationspfade](docs/LEGACY-CONFIG-DEPRECATION.md)
+- [UI-/UX-Finalisierung](docs/UI-UX-FINALIZATION.md) · [Archivierte Migrationsdokumente](docs/archive/README.md)
 
 ## Für Entwickler
 

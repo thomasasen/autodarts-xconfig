@@ -175,6 +175,7 @@ export async function initializeTampermonkeyRuntime(options = {}) {
       config: initialConfig,
       featureDefinitions: featureRegistry.getDefinitions(),
       gmRequest: options.gmRequest || (typeof GM_xmlhttpRequest === "function" ? GM_xmlhttpRequest : null),
+      getResourceText: options.getResourceText ?? null,
     });
     let lastConfigStorageValue = readStorageValue(localStorageRef, CONFIG_STORAGE_KEY).value;
     let storageSyncAttached = false;
