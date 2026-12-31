@@ -92,3 +92,12 @@ test("completed fastest winner presentation keeps real time and does not announc
  assert.equal(result.clockMs,100);
  assert.equal(result.vault.codeIndex,5);
 });
+
+
+test("beginner advice warns low-level Vault bots even on Easy without changing start conditions",async()=>{
+ const {vaultCrackerBeginnerAdvice}=await import("../../src/features/vault-cracker/index.js");
+ const human={kind:"human"},bot=botLevel=>({kind:"bot",botLevel});
+ for(const difficulty of ["easy","medium","hard"])for(const mode of ["collab","battle"])for(const level of [1,2]){const advice=vaultCrackerBeginnerAdvice({difficulty,mode,players:[human,bot(level)]});assert.equal(advice.warning,true);assert.match(advice.text,/Bot-Stufe 1–2.*fünf Codes.*fünf Minuten.*unwahrscheinlich.*höhere Bot-Stufe/);if(difficulty!=="easy")assert.match(advice.text,/Tipp: Leicht/);if(mode==="battle")assert.match(advice.text,/Gemeinsam mit stärkerem Mitspieler/);else assert.match(advice.text,/stärkerem Mitspieler gemeinsam/);}
+ assert.equal(vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"battle",players:[human,bot(3)]}).warning,false);assert.equal(vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"collab",players:[human]}).text,"");
+ const tournament=vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"battle",players:[human,bot(2)],tournament:true});assert.match(tournament.text,/Leicht.*nächsten Arcade-Abend/);assert.doesNotMatch(tournament.text,/oder Gemeinsam/);
+});

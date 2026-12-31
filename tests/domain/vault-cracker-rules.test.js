@@ -10,6 +10,7 @@ import { chooseVaultCrackerBotTarget, sampleVaultCrackerBotDart } from "../../sr
 
 const codes = [21, 22, 24, 25, 26];
 const players = [{ id: "a", name: "A" }, { id: "b", name: "B", kind: "bot", botLevel: 5, speed: "fast" }];
+const humans=players.map(p=>({...p,kind:"human"}));
 function start(mode = "collab", clockMs = VAULT_CRACKER_CLOCK_MS, roster = players) {
   return beginVaultCracker(createVaultCrackerState({ players: roster, mode, codes, clockMs }), 0).state;
 }
@@ -86,7 +87,7 @@ test("bust preserves earlier code, tracks remaining physical darts, waits for co
 });
 
 test("collab clock runs continuously through visits, pauses only explicitly, ignores reverse clock", () => {
-  let state = start("collab", 1000);
+  let state = start("collab", 1000, humans);
   state = throwAt(state, 0, 100);
   state = confirmVaultCrackerTakeout(state, 200).state;
   assert.equal(state.vaults.shared.remainingMs, 800);
@@ -105,7 +106,7 @@ test("collab clock runs continuously through visits, pauses only explicitly, ign
 });
 
 test("battle clocks accumulate only the respective active turn including physical takeout", () => {
-  let state = start("battle", 1000);
+  let state = start("battle", 1000, humans);
   state = visit(state, [0], 100, 200);
   assert.equal(state.vaults.a.remainingMs, 800);
   assert.equal(state.vaults.b.remainingMs, 1000);
@@ -123,7 +124,7 @@ test("battle clocks accumulate only the respective active turn including physica
 });
 
 test("battle compares individual crack times, not first wall-clock completion", () => {
-  let state = start("battle");
+  let state = start("battle",VAULT_CRACKER_CLOCK_MS,humans);
   state = visit(state, codes.slice(0, 3), 100, 1000);
   state = visit(state, codes.slice(0, 3), 1001, 1100);
   state = throwAt(state, 25, 1101);
@@ -141,7 +142,7 @@ test("battle compares individual crack times, not first wall-clock completion", 
 });
 
 test("battle ties preserve every winner at equal completion time and equal timeout code count", () => {
-  let state = start("battle");
+  let state = start("battle",VAULT_CRACKER_CLOCK_MS,humans);
   state = visit(state, [21,22,24], 1, 100);
   state = visit(state, [21,22,24], 101, 200);
   state = visit(state, [25,26], 201, 202);
@@ -149,7 +150,7 @@ test("battle ties preserve every winner at equal completion time and equal timeo
   state = throwAt(state, 26, 204);
   assert.deepEqual(state.result.winnerIds, ["a", "b"]);
   assert.equal(state.result.tie, true);
-  state = start("battle", 500);
+  state = start("battle", 500, humans);
   state = throwAt(state, 21, 1);
   state = tickVaultCracker(state, 500).state;
   state = confirmVaultCrackerTakeout(state, 500).state;
@@ -224,7 +225,7 @@ test("solo Battle is a genuine race against time, not an automatic win on timeou
   assert.deepEqual(state.result, { winnerIds: [], reason: "timeout", tie: false });
 });
 test("Battle incomplete unique winner clinches only after strictly overtaking the exhausted rival, then frozen takeout", () => {
-  let s = start("battle", 1000);
+  let s = start("battle", 1000, humans);
   s = visit(s, [21, 22, 24], 1, 10);
   s = visit(s, [21, 22, 24], 11, 20);
   s = tickVaultCracker(s, 1010).state;

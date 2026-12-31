@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createGolfCourses,golfCourseVariant,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES,GOLF_SCENIC_COURSES} from "../../src/domain/mini-golf-courses.js";
+import {createGolfCourses,golfCourseVariant,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES,GOLF_SCENIC_COURSES,GOLF_EXTRA_NORMAL_COURSES,GOLF_EXTRA_FINAL_COURSES} from "../../src/domain/mini-golf-courses.js";
 import {mirrorGolfCourse,shiftGolfCourse,golfVariationClear,createVariedGolfCourses} from "../../src/domain/mini-golf-varied.js";
 import {GOLF_BALL_RADIUS,golfBoundaryClearance,golfBoxClearance,simulateGolfShot,solveGolfCourse} from "../../src/domain/mini-golf-physics.js";
 import {createMiniGolfState,reduceMiniGolf} from "../../src/domain/mini-golf-rules.js";
-const all=[...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_SCENIC_COURSES],levels=["easy","medium","hard"],models=[false,true],themeSet=["alpine","canyon","clockwork","tropical"];
+const all=[...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_SCENIC_COURSES,...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES],levels=["easy","medium","hard"],models=[false,true],themeSet=["alpine","canyon","clockwork","tropical"];
 function routeProof(c,options){
  const route=solveGolfCourse(c,options);assert.ok(route&&route.length<=9,JSON.stringify({id:c.id,variation:c.variation,...options}));let p=c.start,r;
  const rail=c.boundary??[{x:28,y:28},{x:972,y:28},{x:972,y:572},{x:28,y:572}];
@@ -29,4 +29,12 @@ test("varied courses are shared and never rerolled by gameplay, corrections, pau
 
 test("a depleted varied catalogue fails promptly rather than looping forever",()=>{
  assert.throws(()=>createVariedGolfCourses(5,"easy",0,false,{normal:[],finals:[],scenic:[],variant:golfCourseVariant}),/Insufficient varied golf courses/);
+});
+
+test("five new distinct authored courses participate only in varied rounds, not legacy choices", {timeout:30000},()=>{
+ const extras=[...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES],ids=new Set(extras.map(c=>c.id)),seen=new Set();
+ assert.equal(ids.size,5);assert.equal(new Set(extras.map(c=>JSON.stringify([c.start,c.hole,c.walls,c.water,c.bumpers,c.ramps,c.tunnels,c.spinners,c.slingshots]))).size,5);
+ for(let seed=0;seed<12;seed++){const c=createGolfCourses(20,levels[seed%3],seed,{firstLayout:"varied",compatibility:Boolean(seed%2)});for(const q of c)if(ids.has(q.id))seen.add(q.id);assert.equal(c.at(-1).theme,"neon");}
+ assert.deepEqual(seen,ids);
+ for(const firstLayout of ["standard","dogleg","scenic"]){const c=createGolfCourses(20,"hard",0,{firstLayout});assert.ok(c.every(q=>!ids.has(q.id)));}
 });

@@ -200,10 +200,12 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
   const retryLimit = typeof onPause === "function" && typeof onResume === "function" &&
     Number.isInteger(reconnectAttempts) ? Math.min(3, Math.max(0, reconnectAttempts)) : 0;
   let reconnecting = false;
+  let manualHold = false, resumeAfterRequest = null;
   let retries = 0;
   function stop() {
     active = false;
     reconnecting = false;
+    manualHold = false; resumeAfterRequest = null;
     retries = 0;
     if (timer !== null) unschedule(timer);
     timer = null;
@@ -221,6 +223,7 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
   const cursor = createBoardCursor({ onReady, onDart, onTakeout, onFault: fail, onSnapshot, onCorrection, onAcceptedVisit, normalizeDart });
   function transportFault(message) {
     if (!active) return;
+    if (manualHold) { fail(message); return; }
     if (!cursor.hasStarted() || retries >= retryLimit) { fail(message); return; }
     if (!reconnecting) {
       reconnecting = true;
@@ -258,7 +261,14 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
         return;
       }
       try {
-        if (reconnecting) {
+        if (manualHold) {
+          if (stoppedRecognition(raw)) { fail(RECOGNITION_STOPPED_MESSAGE, RECOGNITION_STOPPED); return; }
+          if (!cursor.isAligned(raw)) { fail("Board während Pause verändert. Keine weiteren Darts gewertet."); return; }
+          if (resumeAfterRequest !== null && sequence > resumeAfterRequest) {
+            manualHold = false; resumeAfterRequest = null;
+            if (onResume({ manual: true }) === false) { stop(); return; }
+          }
+        } else if (reconnecting) {
           if (stoppedRecognition(raw)){fail(RECOGNITION_STOPPED_MESSAGE,RECOGNITION_STOPPED);return;}
           if (!cursor.isAligned(raw)) {
             fail("Board-Zustand nach Verbindungsfehler nicht identisch. Keine weiteren Darts gewertet.");
@@ -307,6 +317,17 @@ export function createBoardAdapter({ input, gmRequest, onReady, onDart, onTakeou
       initialDeadline = now() + 60000;
       active = true;
       poll();
+    },
+    pauseManual() {
+      if (!active || reconnecting || manualHold || !cursor.hasStarted() || typeof onPause !== "function" || typeof onResume !== "function") return false;
+      manualHold = true; resumeAfterRequest = null;
+      try { if (onPause("Manuelle Pause.", { manual: true }) === false) { manualHold = false; return false; } }
+      catch { fail("Board-Pausierung abgebrochen."); return false; }
+      return active && manualHold;
+    },
+    resumeManual() {
+      if (!active || !manualHold || resumeAfterRequest !== null) return false;
+      resumeAfterRequest = requestSequence; return true;
     },
     stop,
     getRequestSequence: () => requestSequence,

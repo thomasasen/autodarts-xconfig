@@ -54,19 +54,47 @@ const finals=[
  course("neon-sling","Neon Finale · Sling","neon",[110,140],[880,460],4,{bumpers:[{x:340,y:230,r:29,boost:25},{x:530,y:350,r:30,boost:25},{x:700,y:240,r:28,boost:30}],slingshots:[rect(425,405,28,100,{vx:30,vy:-15})],spinners:[{x:610,y:450,r:25,angle:.22}],tunnels:[{x:255,y:450,r:20,exit:point(480,380)}]})
 ];
 export const GOLF_NORMAL_COURSES=Object.freeze(normal),GOLF_FINAL_COURSES=Object.freeze(finals);
+// New courses have distinct, authored geometry. The legacy Classic/Scenic
+// catalogues remain stable; these are available exclusively in varied rounds.
+export const GOLF_EXTRA_NORMAL_COURSES=Object.freeze([
+ course("emerald-switchback","Emerald Peaks – Serpentinenpass","alpine",[130,490],[860,130],4,
+  {walls:[rect(315,285,70,250),rect(630,65,58,250)],ramps:[rect(440,230,130,95,{ax:28,ay:-12})]}),
+ course("bay-twin-pools","Tropical Bay – Zwillingslagunen","tropical",[115,300],[865,300],4,
+  {water:[rect(300,78,155,190),rect(570,332,150,190)],walls:[rect(485,250,42,100)]}),
+ course("canyon-crossing","Canyon Trails – Felskreuzung","canyon",[130,125],[860,485],4,
+  {walls:[rect(300,215,155,40),rect(510,145,55,200),rect(650,350,165,42)]}),
+ course("clockwork-shortcut","Clockwork Gardens – Abkürzung","clockwork",[135,390],[860,140],4,
+  {tunnels:[{x:350,y:390,r:27,exit:point(700,300)}],ramps:[rect(430,110,125,90,{ax:28,ay:12})],walls:[rect(530,325,42,190)]})
+]);
+export const GOLF_EXTRA_FINAL_COURSES=Object.freeze([
+ course("neon-carousel","Neon Finale – Karussell","neon",[115,115],[880,480],4,
+  {bumpers:[{x:350,y:230,r:26,boost:32},{x:575,y:330,r:29,boost:26},{x:730,y:215,r:23,boost:28}],spinners:[{x:490,y:430,r:23,angle:-.27}],slingshots:[rect(420,85,32,120,{vx:26,vy:16})],ramps:[rect(620,395,95,85,{ax:22,ay:14})]})
+]);
+
 export const GOLF_ROUND_LENGTHS=Object.freeze([5,10,15,20]);
 export function golfCourseVariant(original,difficulty){
  const level=GOLF_DIFFICULTIES[difficulty];if(!level)throw new RangeError("Invalid golf difficulty");
- // Course identity and geometry remain stable; width and capture margin differ by difficulty.
+ // Same authored layout; obstacle footprints and cup capture differ visibly by difficulty.
  const mediumOrHard=difficulty==="medium"?1:1.1;
- const scale=difficulty==="easy"?.86:mediumOrHard;
+ // New authored challenges use a visibly wider difficulty spread without
+ // touching the legacy certified geometries.
+ const authoredChallenge=[...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES].some(c=>c.id===original.id);
+ const scale=authoredChallenge?({easy:.72,medium:1,hard:original.id==="bay-twin-pools"?1.22:1.28})[difficulty]:difficulty==="easy"?.86:mediumOrHard;
  const wall=b=>({...b,x:b.x+b.w*(1-scale)/2,y:b.y+b.h*(1-scale)/2,w:b.w*scale,h:b.h*scale});
  return {...original,difficulty,hole:{...original.hole,r:level.cup},walls:original.walls.map(wall),water:original.water.map(wall),bumpers:original.bumpers.map(b=>({...b,r:b.r*scale}))};
 }
 export function createGolfCourses(length=5,difficulty="easy",seed=0,{firstLayout="standard",compatibility=false}={}){
  if(!GOLF_ROUND_LENGTHS.includes(length)||!Number.isInteger(seed)||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf round");
  if(typeof compatibility!=="boolean")throw new RangeError("Invalid golf bed model");
- if(firstLayout==="varied")return selectGolfBearings(createVariedGolfCourses(length,difficulty,seed,compatibility,{normal,finals,scenic:GOLF_SCENIC_COURSES,variant:golfCourseVariant}),difficulty,compatibility,seed);
+ if(firstLayout==="varied"){
+  try{return selectGolfBearings(createVariedGolfCourses(length,difficulty,seed,compatibility,{normal:[...normal,...GOLF_EXTRA_NORMAL_COURSES],finals:[...finals,...GOLF_EXTRA_FINAL_COURSES],scenic:GOLF_SCENIC_COURSES,variant:golfCourseVariant}),difficulty,compatibility,seed);}
+  catch(error){
+   // A future incomplete catalogue must not strand a match. Only expected
+   // qualification/exhaustion failures trigger the known safe standard round.
+   if(!(error instanceof RangeError)||!/^(Insufficient varied golf courses|No solver-qualified camera view|Invalid camera route|Invalid camera round)$/.test(error.message))throw error;
+   return createGolfCourses(length,difficulty,seed,{firstLayout:"standard",compatibility}).map(c=>({...c,variationFallback:true}));
+  }
+ }
  const final=finals[((seed%finals.length)+finals.length)%finals.length];
  const chosen=firstLayout==="scenic"?[...GOLF_SCENIC_COURSES.slice(0,-1),...normal.slice(4,length-1),GOLF_SCENIC_COURSES.at(-1)]:[...(firstLayout==="dogleg"?[GOLF_DOGLEG_PROTOTYPE,...normal.slice(1,length-1)]:normal.slice(0,length-1)),final];
  return selectGolfBearings(chosen.map(c=>golfCourseVariant(c,difficulty)),difficulty,compatibility,seed);

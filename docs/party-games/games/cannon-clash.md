@@ -8,23 +8,24 @@
   `1.jpg`–`4.jpg`), UI-Dialog: `../ui/cannon-clash-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/cannon-clash/3c77aa3fbefed209/media/`
 
+**Historische Prüfbelege aus Optimierungsrunde 1** (aktuelle Lobby siehe Karte 1): [Classic-Lobby](../media/readme/cannon-clash-round1-01-classic-lobby.jpg) · [Taktik-Lobby](../media/readme/cannon-clash-round1-02-tactic-lobby.jpg) · [Fair-Antwort](../media/readme/cannon-clash-round1-03-fair-provisional.jpg) · [Stechen](../media/readme/cannon-clash-round1-05-equalization-tiebreak.jpg) · [Endgültiger Sieger](../media/readme/cannon-clash-round1-07-final-winner.jpg). Die Bilder zeigen die damalige Kandidaten-Simulation mit verkürztem Test-XP-Wert.
 <a id="spielererklaerung"></a>
 
 ## Spielerklärung (zwei Bildkarten)
 
 Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
 
-<p><a href="../media/help/cannon-clash-01.png"><img src="../media/help/cannon-clash-01.png" width="450" alt="Cannon Clash: Ziel und Schaden"></a> <a href="../media/help/cannon-clash-02.png"><img src="../media/help/cannon-clash-02.png" width="450" alt="Cannon Clash: Spezialtreffer und Sieg"></a></p>
+<p><a href="../media/help/cannon-clash-r5-01.png"><img src="../media/help/cannon-clash-r5-01.png" width="450" alt="Cannon Clash: In drei Schritten zum Spiel"></a> <a href="../media/help/cannon-clash-round1-02.png"><img src="../media/help/cannon-clash-round1-02.png" width="450" alt="Cannon Clash: Bonus und Fairness"></a></p>
 
-[Karte 1: Ziel und Schaden](../media/help/cannon-clash-01.png) · [Karte 2: Spezialtreffer und Sieg](../media/help/cannon-clash-02.png)
+[Karte 1: In drei Schritten zum Spiel](../media/help/cannon-clash-r5-01.png) · [Karte 2: Bonus und Fairness](../media/help/cannon-clash-round1-02.png)
 
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 
-## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
+## Cannon Clash: historische Gameplay-Vorschau (22 Sekunden)
 
 **Burgen-Duell · 2–8 Spieler · Blau gegen Rot**
 
-Zwei Teams kämpfen um ihre Burgen. Jeder gewertete Dartpunkt zieht dem gegnerischen Team XP ab; ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme hast du bis zu drei Darts. Hohe Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt; ein exakter Abschluss ist nicht nötig.
+Zwei Teams kämpfen um ihre Burgen. Jeder gewertete Dartpunkt zieht dem gegnerischen Team XP ab; ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme hast du bis zu drei Darts. Hohe Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. In Classic gewinnt das Team, das die gegnerischen XP auf 0 senkt; ein exakter Abschluss ist nicht nötig. Die optionale Fair-Regel wartet auf die gleichwertige Gegenaufnahme. Siehe die lokalen Arcade-Optionen unten.
 
 <p>
   <a href="../media/readme/cannon-clash-attack.jpg"><img src="../media/readme/cannon-clash-attack.jpg" width="350" alt="BIG HIT mit T20: 60 Punkte und Burgschaden" title="BIG HIT mit T20: 60 Punkte und Burgschaden"></a>
@@ -128,16 +129,24 @@ Arcade-Versus-Motiv mit zwei Kanonen und einem integrierten LOKAL-Hinweis.
 
 In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewählt, benannt und über Shuffle auf zwei Teams verteilt werden. Pro Spielerplatz gibt es genau eine Auswahl: Mensch oder Bot Stufe 1–11 (20+ bis 120+ PPR). Mensch zeigt das Namensfeld; Bots werfen standardmäßig im realistischen Tempo. Dieselbe Bot-Stufe kann mehrfach gewählt werden. Im Standardmodus werden menschliche Würfe tatsächlich vom lokalen Board gelesen und Bots automatisch lokal gewertet. Eine explizit gewählte Simulation ist separat möglich. Native Spielteilnehmer können in einer eigenen Autodarts-Lobby über **Cannon Clash · Native Spieler übernehmen** importiert und manuell bestätigt werden. Danach die native Lobby verlassen; die lokale Partie startet kein natives Cloud-Match. Falls der experimentelle Import scheitert, die Teilnehmer lokal hinzufügen. Der vollständige Live-Import und gemischte Board-Partien sind noch nicht end-to-end verifiziert.
 
+## Lokale Arcade-Optionen (Optimierungsrunde 1)
+
+- **Classic** bleibt separat: Dartpunkte reduzieren die gegnerischen XP; Blau beginnt, Sofort-KO ohne exaktes Finish. Expert + 180 XP pro Spieler rekonstruiert den bisherigen Startwert. Die API-Zitate oberhalb beschreiben das native Original, nicht die neuen lokalen Optionen.
+- **Fair (empfohlen)**: Eine Partie startet auf einer per Spielseed ermittelten Seite; bei unveränderten Teams wechselt der Start beim nächsten Match. Die beide Seiten betreffende Aufnahmerunde wird vollständig abgeschlossen: selbst bei 0 XP hat die Gegenseite noch ihre reguläre Antwortaufnahme. Teamfairness bedeutet gleiche Teamaufnahmen, nicht gleich viele persönliche Würfe bei ungleichen Teamgrößen; Mitglieder des kleineren Teams sind individuell häufiger dran. Frühes Abziehen verzichtet weiterhin ausdrücklich auf verbleibende Darts. Ein bestätigter Takeout schließt die Aufnahme, erst danach wird gewonnen. Bei 0 XP auf beiden Seiten entscheidet ein Stechen aus je bis zu drei Darts, ohne zusätzlichen Burgschaden oder Zielbonus. Bei gleichem Ergebnis tauscht die Startseite, maximal drei Stechrunden; danach unentschieden. Bis zum bestätigten Abziehen bleibt eine Korrektur des gesamten akzeptierten Aufnahmesatzes möglich.
+- **Taktik (optional)**: Fair ist Voraussetzung. Ein wechselndes Bonusziel gilt für beide Teams derselben Aufnahmerunde. Ein bestätigtes Dartfeld mit passender Zahl (Single, Double oder Triple, bei Bull auch Outer Bull) erhält +15 XP zusätzlich zum echten Dartwert, je Aufnahme maximal +30. Alternativ normal auf hohe Werte zielen: Bei Bonusziel 7 ergibt T7 +15 = 36 XP, während T20 60 XP erreicht; bei Bonusziel 19 ergibt T19 +15 = 72 XP. Fortgeschrittene dürfen daher ein schwaches Ziel bewusst ignorieren. Nach +30 XP zeigt das HUD „BONUS VOLL“, weitere Treffer zählen nur ihren echten Dartwert. Keine Zusatzeingabe oder erfundene Feldannahme. Die genaue Feldbezeichnung und der aktuelle Bonus sind im HUD sichtbar. Der rohe Dartwert bleibt beim Aufnahmetotal unverändert; die effektiven XP können nicht unter null fallen. Im Taktikmodus braucht die manuelle Korrektur das exakte Feld, beispielsweise D10 oder S20 statt der bloßen 20.
+- **Spielzeit**: Kurz (10–15 Min.), Normal (20–30 Min.) und Lang (40–50 Min.) schätzen die gemeinsame XP-Basis anhand des erwarteten menschlichen Average (20/54/90 PPR), Bot-Level und Bot-Tempo. Für die Schätzung werden standardmäßig 35 Sekunden pro menschlicher Aufnahme (inklusive Abziehen; optional 20/35/50/65/90/120 Sekunden anhand beobachteter Aufnahmezeit wählbar), 5/12 Sekunden pro automatischer Bot-Aufnahme, sowie im optionalen Taktikmodus pauschal +8 PPR eingesetzt. Die voraussichtlich stärkere Teamaufnahme bestimmt die benötigte Anzahl. Start-XP für beide Burgen bleiben gleich. Expert erhält die bisherige individuelle XP-Einstellung (Spieleranzahl × XP); lange Partien werden gekennzeichnet. Schätzung, keine Laufzeitgarantie; Außergewöhnliche Pausen und Stechen sind nicht eingerechnet; die gewählte Aufnahmezeit umfasst das Abziehen.
+- **Bedienung**: P Pause/Fortsetzen, C letzte verfügbare Demo-Wurfkorrektur, Q sicherer Beenden-Dialog, H Hilfe. Bei echtem Board wird die Pause read-only überwacht; Fortsetzen erfordert einen neuen identischen, unveränderten Board-Snapshot, sonst sicherer Stopp statt falscher Wertung. Lokale Demo-Steuerung ist am Board nicht verfügbar. Der Browser versucht bei Spielstart Vollbild und Display-Wake-Lock; ein System-Standby kann nicht garantiert verhindert werden.
+
 ## Lokaler Board-Modus: konkrete Spielintegration
 
 1. Cannon Clash in xConfig aktivieren, die zusätzliche Cannon-Clash-Kachel
-   öffnen und Spieler sowie Start-XP festlegen. Das native Autodarts-Spiel
+   öffnen und Spieler, Spielzeit und Spielabschluss festlegen. Das native Autodarts-Spiel
    bleibt separat verfügbar.
 2. Unter der Board-Adresse nur die private IPv4-Adresse (optional mit
-   `:3180`) eintragen, dann „Partie starten (echtes Board)“ wählen. Die
+   `:3180`) eintragen, dann „Am Dartboard starten“ wählen. Die
    geprüfte IP-Adresse wird ausschließlich im Browser gespeichert und beim
    nächsten Öffnen vorausgefüllt. Bei einem separaten Board-Rechner seine
-   LAN-IP verwenden (localhost ist das Browser-Gerät).
+   LAN-IPv4 verwenden; `localhost` und `127.0.0.1` werden nicht unterstützt. Eine gespeicherte Adresse bedeutet noch keine Verbindung. „Ohne Board ausprobieren“ startet die Simulation, „Probeturnus · 3 Darts“ eine Übung ohne Wertung.
 3. Der lokale Client verwendet `GM_xmlhttpRequest` (anonym, feste GET-URL,
    kein Redirect, Timeout 3 s, Poll-Intervall 500 ms). Es kann eine
    Tampermonkey-Domainfreigabe für diese einzelne IP erforderlich sein.
@@ -152,9 +161,9 @@ In der zusätzlichen Cannon-Clash-Kachel können 2–8 Menschen und Bots gewähl
    aus. Nach bestätigtem Abziehen wechselt der Spieler. Demo-Eingaben (Darts,
    Next und Rückgängig) sind im Board-Modus gesperrt.
 5. „Beenden“ stoppt das Polling. Bei Verbindungsausfall, unbekanntem Status,
-   Wurfkorrektur oder nicht eindeutigem Abziehen stoppt der Modus; er rät
+   nicht sicher synchronisierbarer Wurfkorrektur oder nicht eindeutigem Abziehen stoppt der Modus; er rät
    keine Werte und fällt nicht auf simulierte Würfe zurück. Neustart der
-   Partie ist notwendig; sichere Korrektursynchronisation ist noch offen.
+   Partie ist notwendig; Im Fair-/Taktikmodus sind exakte Korrekturen bei unverändertem Aufnahmekontext unterstützt; Legacy-Classic hält im Zweifel weiterhin sicher an. Die neuen lokalen Board-Pfade sind mit synthetischen Snapshots getestet, der physische Board-Test steht aus.
 
 Implementierung: [board-adapter.js](../../../src/features/cannon-clash/live/board-adapter.js)
 und [index.js](../../../src/features/cannon-clash/index.js). Der native,

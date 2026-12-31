@@ -3,6 +3,9 @@ export const VAULT_CRACKER_MAX_PLAYERS = 8;
 export const VAULT_CRACKER_DARTS_PER_VISIT = 3;
 export const VAULT_CRACKER_CODE_COUNT = 5;
 export const VAULT_CRACKER_CLOCK_MS = 300_000;
+// Scored virtual time is identical for every bot; only visual playback speed varies.
+export const VAULT_CRACKER_BOT_DART_MS = 8_000;
+export const VAULT_CRACKER_BOT_TAKEOUT_MS = 6_000;
 export const VAULT_CRACKER_DIFFICULTIES = Object.freeze({
   easy: Object.freeze([21, 65]), medium: Object.freeze([51, 100]), hard: Object.freeze([75, 151]),
 });
@@ -175,15 +178,17 @@ function endScoring(state, events, reason) {
   emit(state, events, "visitEnded", { visitId: state.visit.id, playerId: state.activePlayerId, reason });
 }
 
-// Time only comes from the caller's monotonic clock, never from animation or
-// event arrival count. Pause explicitly freezes clocks; blocked scoring does not.
-function settle(state, events, now) {
+// Human time uses the caller's monotonic clock; accepted bot actions use
+// explicit fixed virtual costs instead of their playback or callback delays.
+// A paused or already decided vault never consumes additional time.
+function isBotTurn(state) { return state.players[state.activePlayerIndex]?.kind === "bot"; }
+function settle(state, events, now, botCost = 0) {
   const currentNow = monotonic(state, now);
   const delta = currentNow - (state.lastNow ?? currentNow);
   state.lastNow = currentNow;
   const vault = getActiveVault(state);
   if (state.status !== "playing" || state.pendingResult || vault.status !== "active") return;
-  const consumed = Math.min(vault.remainingMs, delta);
+  const consumed = Math.min(vault.remainingMs, isBotTurn(state) ? botCost : delta);
   vault.remainingMs -= consumed;
   vault.elapsedMs += consumed;
   if (vault.remainingMs === 0) {
@@ -205,7 +210,7 @@ export function beginVaultCracker(state, now) {
 }
 
 export function tickVaultCracker(state, now) {
-  if (state.status !== "playing" || state.pendingResult) return noOp(state);
+  if (state.status !== "playing" || state.pendingResult || isBotTurn(state)) return noOp(state);
   if (monotonic(state, now) === state.lastNow) return noOp(state);
   const next = copy(state);
   const events = [];
@@ -215,16 +220,19 @@ export function tickVaultCracker(state, now) {
 
 export function submitVaultCrackerDart(state, dart, now) {
   if (state.status !== "playing") return noOp(state);
-  const { score, playerId, visitId, dartIndex } = dart ?? {};
-  if (!isVaultCrackerDartScore(score) || (playerId !== undefined && playerId !== state.activePlayerId) ||
+  const { score, playerId, visitId, dartIndex, source } = dart ?? {};
+  if ((isBotTurn(state) && (state.visit.ended || state.visit.botTakeoutCharged)) ||
+    (source !== undefined && source !== state.players[state.activePlayerIndex]?.kind) ||
+    !isVaultCrackerDartScore(score) || (playerId !== undefined && playerId !== state.activePlayerId) ||
     (visitId !== undefined && visitId !== state.visit.id) ||
     (dartIndex !== undefined && dartIndex !== state.visit.darts.length) || state.visit.darts.length >= VAULT_CRACKER_DARTS_PER_VISIT) {
     return noOp(state);
   }
   const next = copy(state);
   const events = [];
-  settle(next, events, now);
-  if (next.status !== "playing") return { state: next, events };
+  const bot=isBotTurn(next);
+  settle(next, events, now, bot && !next.visit.ended ? VAULT_CRACKER_BOT_DART_MS : 0);
+  if (next.status !== "playing" || (bot && (next.visit.ended || next.pendingResult))) return { state: next, events };
   const visit = next.visit;
   const vault = getActiveVault(next);
   const scored = !visit.ended && vault.status === "active";
@@ -243,6 +251,7 @@ export function submitVaultCrackerDart(state, dart, now) {
     emit(next, events, "codeOpened", { code: target, codeIndex: vault.codeIndex, playerId: next.activePlayerId, visitId: visit.id });
     if (vault.codeIndex === VAULT_CRACKER_CODE_COUNT) {
       vault.status = "cracked";
+      vault.crackedBy = next.activePlayerId;
       endScoring(next, events, "cracked");
       emit(next, events, "vaultCracked", { playerId: next.activePlayerId, elapsedMs: vault.elapsedMs });
     }
@@ -252,10 +261,23 @@ export function submitVaultCrackerDart(state, dart, now) {
   return { state: next, events };
 }
 
+// Physical bot handoff needs to know whether the scored takeout time makes
+// an outcome irreversible before it permits the next verified board owner.
+// This preparatory transition is idempotent and never changes the visit owner.
+export function prepareVaultCrackerBotTakeout(state, now, visitId = state.visit.id) {
+  if (state.status !== "playing" || !isBotTurn(state) || visitId !== state.visit.id ||
+      state.visit.botTakeoutCharged || (!state.visit.ended && !state.visit.darts.length)) return noOp(state);
+  const next=copy(state), events=[];
+  next.visit.botTakeoutCharged=true;
+  endScoring(next, events, "takeout");
+  settle(next,events,now,VAULT_CRACKER_BOT_TAKEOUT_MS);
+  return {state:next,events};
+}
+
 export function confirmVaultCrackerTakeout(state, now, visitId = state.visit.id) {
   if (state.status !== "playing" || visitId !== state.visit.id || (!state.visit.ended && !state.visit.darts.length)) return noOp(state);
-  const next = copy(state);
-  const events = [];
+  const prepared=prepareVaultCrackerBotTakeout(state,now,visitId);
+  const next=copy(prepared.state), events=[...prepared.events];
   settle(next, events, now);
   if (next.status !== "playing") return { state: next, events };
   if (next.pendingResult) {

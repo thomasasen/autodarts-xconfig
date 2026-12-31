@@ -16,8 +16,8 @@ const modernFrame = (throws = [], event = "throwDetected", status = "throw") =>
   ({ connected: true, running: true, event, status, throws });
 const first = human("alice", "tidal"), second = human("ben", "quake");
 
-function harness({ players = [first, second], input = "192.168.1.2", windowRef } = {}) {
-  let state = createRetroCombatState({ players, difficulty: "easy", bestOf: 3, seed: 387 });
+function harness({ players = [first, second], input = "192.168.1.2", windowRef, roundMode = "classic" } = {}) {
+  let state = createRetroCombatState({ players, difficulty: "easy", bestOf: 3, seed: 387, roundMode });
   const events = [], requests = [], pending = new Map(), statuses = [];
   let sequence = 0, clock = 0, aborted = 0;
   const live = createRetroCombatLiveController({ input, windowRef, getState: () => state,
@@ -299,4 +299,47 @@ test("approved same-position upstream correction succeeds only on a fresh matchi
       assert.equal(h.events.filter(e=>e.type==="dart").length,1);
     } finally { h.live.dispose(); }
   }
+});
+
+
+test("manual retro pause requires an explicitly resumed unchanged physical visit", () => {
+  const h=harness(), a=dart("S18"), b=dart("D9",2);
+  try {
+    h.respond(frame());h.poll();h.respond(frame([a]));h.poll();
+    assert.equal(h.live.pauseManually(),true);
+    assert.equal(h.state.status,"paused");assert.equal(h.live.getStatus().manualPaused,true);
+    assert.equal(h.live.getCorrectionState(),null);
+    h.respond(frame([a]));h.poll();
+    assert.equal(h.live.resumeManually(),true);
+    h.respond(frame([a]));h.poll();assert.equal(h.state.status,"paused");
+    h.respond(frame([a]));h.poll();assert.equal(h.state.status,"active-visit");
+    assert.equal(h.live.getStatus().manualPaused,false);
+    h.respond(frame([a,b]));
+    assert.deepEqual(h.state.visit.darts.map(d=>d.segment),["S18","D9"]);
+  }finally{h.live.dispose();}
+});
+
+test("fair paired exchange may retain the same player after physically confirmed takeout without double-scoring", () => {
+  const h=harness({roundMode:"exchange"});
+  try {
+    h.respond(frame());h.poll();
+    const opener=h.state.activePlayerIndex;
+    function acceptedVisit(){
+      const darts=[dart("S18",1),dart("D9",2),dart("T6",3)];
+      for(let i=1;i<=3;i++){h.respond(frame(darts.slice(0,i)));h.poll();}
+      assert.equal(h.state.visit.darts.length,3);
+      h.respond(frame(darts,"Takeout started","Takeout in progress"));h.poll();
+      h.respond(frame([],"Takeout finished"));h.poll();
+    }
+    acceptedVisit();const reply=h.state.activePlayerIndex;assert.equal(reply,1-opener);
+    const replyVisit=h.state.visit.id;
+    acceptedVisit();
+    assert.equal(h.state.activePlayerIndex,reply,"the responder now opens the next paired exchange");
+    assert.notEqual(h.state.visit.id,replyVisit);
+    assert.equal(h.state.visit.darts.length,0); assert.equal(h.live.getStatus().owner,"human");
+    h.respond(frame([],"Takeout finished"));h.poll();
+    assert.equal(h.state.activePlayerIndex,reply);
+    h.respond(frame([dart("S18",1)]));
+    assert.deepEqual(h.state.visit.darts.map(d=>d.segment),["S18"]);
+  }finally{h.live.dispose();}
 });

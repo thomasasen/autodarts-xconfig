@@ -84,7 +84,7 @@ function getActiveBanner({ state, boardMode, player, active, next }) {
     const detail = state.mode === "battle" && active.status === "cracked" ? `Tresor geöffnet · ${nextText}` : `${reset}${nextText}`;
     return { kind: "takeout", title: state.visit.busted ? "ZU VIEL - PFEILE ABZIEHEN" : "PFEILE ABZIEHEN", detail };
   }
-  if (player?.kind === "bot") return { kind: "bot", title: "BOT WIRFT", detail: `${player.name} · Bitte warten – nicht werfen` };
+  if (player?.kind === "bot") return { kind: "bot", title: "BOT WIRFT", detail: `${player.name} · 8 s/Wurf + 6 s Abziehen (Wertungszeit) · Bitte nicht werfen` };
   if (active.status === "cracked") return { kind: "open", title: "TRESOR GEÖFFNET", detail: "Partie läuft weiter" };
   if (state.status === "playing") {
     const darts = 3 - state.visit.darts.length;

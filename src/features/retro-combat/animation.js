@@ -459,7 +459,7 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     renderSprite(p,job.pose==="lowkick"?"lowAttack":job.pose||"guard");renderSprite(o,"hit");dartLabel(job,true,"#ffd47e");
     sound(job.id,"hit",k==="perfect"?"perfect":k==="special"?"big":"impact");
   }
-  function prepareContactHold(job){const level=job.event?.level??1;job.motionLength=job.length;job.contactHoldMs=job.action==="blocked"?240:level>=3?300:level===2?250:200;const contactMs=moveContact(job)*job.motionLength;job.fallMs=job.action!=="blocked"&&job.damage>0&&job.snapshot?.health?.[1-job.player]>0?fallDuration(level):0;job.length=contactMs+job.contactHoldMs+Math.max(job.motionLength-contactMs,job.fallMs);}
+  function prepareContactHold(job){const level=job.event?.level??1;job.motionLength=job.length;job.contactHoldMs=job.action==="blocked"?240:level>=3?300:level===2?250:200;const contactMs=moveContact(job)*job.motionLength;job.fallMs=job.action!=="blocked"&&(job.damage>0||job.event?.rawDamage>0)&&(job.snapshot?.health?.[1-job.player]>0||(job.event?.provisional&&job.snapshot?.roundWinner===null))?fallDuration(level):0;job.length=contactMs+job.contactHoldMs+Math.max(job.motionLength-contactMs,job.fallMs);}
   function impactAt(job){if(reducedMotion){return job.action==="perfect"?.7:0;}if(job.action==="chip"){return .41;}if(isContactAction(job)){return moveContact(job)*job.motionLength/job.length;}if(job.action==="perfect"){return job.perfectMotionLength?.68*job.perfectMotionLength/job.length:.68;}if(job.action==="recovery"||job.action==="perfect-heal"){return .28;}return 0;}
   function tick(){
     timer=null;if(disposed||!current)return;
@@ -482,23 +482,24 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       job.length=Math.max(floor,Math.round(job.length*(backlog>=2?.76:.9)));}
     if(reducedMotion){current.length=current.action==="perfect"?2000:Math.min(current.length,400);}
     else if(isContactAction(job)){prepareContactHold(job);}
-    else if(job.action==="perfect"&&job.damage>0&&job.snapshot?.health?.[1-job.player]>0){job.perfectMotionLength=job.length;job.fallMs=fallDuration(2);job.length=job.length*.94+job.fallMs;}
+    else if(job.action==="perfect"&&(job.damage>0||job.event?.rawDamage>0)&&(job.snapshot?.health?.[1-job.player]>0||(job.event?.provisional&&job.snapshot?.roundWinner===null))){job.perfectMotionLength=job.length;job.fallMs=fallDuration(2);job.length=job.length*.94+job.fallMs;}
     fired.clear();onPhase(job,"start");tick();
   }
   function make(event,state){
     const p=event.playerIndex??state?.activePlayerIndex??0;
     if(event.type==="dart"){
       const kind=event.kind,damage=event.damage??0,healing=event.healing??0;
+      const feedback=(move,signature=false)=>retroDartFeedback(event,move,signature,state?.players?.[p]?.name??"");
       if(kind==="finisher")return null;
-      if(kind==="finisher-miss")return {player:p,action:"finisher-miss",feedback:retroDartFeedback(event),length:650};
-      if(event.perfectRecovery)return {player:p,action:"perfect-heal",healing,feedback:retroDartFeedback(event,names[fighter(p)]),length:2300};
-      if(event.fullRecovery)return {player:p,action:"quiet",feedback:retroDartFeedback(event),length:650};
-      if(event.perfectCombo)return {player:p,action:"perfect",damage,feedback:retroDartFeedback(event,names[fighter(p)]),length:3350};
-      if(kind==="recovery")return {player:p,action:"recovery",healing,feedback:retroDartFeedback(event),length:1100};
+      if(kind==="finisher-miss")return {player:p,action:"finisher-miss",feedback:feedback(),length:650};
+      if(event.perfectRecovery)return {player:p,action:"perfect-heal",healing,feedback:feedback(names[fighter(p)]),length:2300};
+      if(event.fullRecovery)return {player:p,action:"quiet",feedback:feedback(),length:650};
+      if(event.perfectCombo)return {player:p,action:"perfect",damage,feedback:feedback(names[fighter(p)]),length:3350};
+      if(kind==="recovery")return {player:p,action:"recovery",healing,feedback:feedback(),length:1100};
       const signature=kind==="attack"&&event.ringTier>=1?getRetroSignature(fighter(p),event.level):null;
-      if(signature)return {player:p,action:"signature",pose:signature.pose,signature,damage,feedback:retroDartFeedback(event,signature.name,true),length:signature.length};
+      if(signature)return {player:p,action:"signature",pose:signature.pose,signature,damage,feedback:feedback(signature.name,true),length:signature.length};
       const pose=event.move||"highpunch",moveLabel={highpunch:"FAUSTSCHLAG",jumpkick:"SPRUNGTRITT",roundhouse:"HOHER TRITT",lowkick:"TIEFER TRITT"}[pose]||"FAUSTSCHLAG";
-      return {player:p,action:kind==="blocked"?"blocked":pose==="jumpkick"?"jump":"melee",pose,damage,feedback:retroDartFeedback(event,moveLabel),length:kind==="blocked"?(pose==="jumpkick"?900:800):pose==="jumpkick"?1250:pose==="roundhouse"?1100:pose==="lowkick"?1050:950};
+      return {player:p,action:kind==="blocked"?"blocked":pose==="jumpkick"?"jump":"melee",pose,damage,feedback:feedback(moveLabel),length:kind==="blocked"?(pose==="jumpkick"?900:800):pose==="jumpkick"?1250:pose==="roundhouse"?1100:pose==="lowkick"?1050:950};
     }
     if(event.type==="round-ko")return {player:p,action:"ko",length:650};
     if(event.type==="finisher-skipped")return {player:p,action:"win",length:1750,victory:retroVictoryFeedback(state,p),specialAftermath:false};
@@ -514,9 +515,9 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     // The third scoring dart remains a normal move. Only its capped bonus is a second, separate visual strike.
     if(event.type==="dart"&&event.perfectCombo){
       const p=event.playerIndex??state.activePlayerIndex,bonus=event.perfectComboDamage??0,base=event.baseDamage??event.damage;
-      const baseEvent={...event,perfectCombo:false,perfectComboDamage:0,damage:base,delta:base};
+      const baseEvent={...event,perfectCombo:false,perfectComboDamage:0,damage:base,delta:base,rawDamage:event.rawBaseDamage};
       const baseSnapshot={...state,health:[...state.health]};baseSnapshot.health[1-p]+=bonus;
-      const bonusEvent={...event,damage:bonus,delta:bonus,baseDamage:0};
+      const bonusEvent={...event,damage:bonus,delta:bonus,baseDamage:0,healing:0,rawHealing:0,rawDamage:event.rawPerfectComboDamage,trait:null};
       queue.push({...make(baseEvent,baseSnapshot),id:++counter,event:baseEvent,snapshot:baseSnapshot},{...make(bonusEvent,state),id:++counter,event:bonusEvent,snapshot:state});startNext();return;
     }
     const job=make(event,state);

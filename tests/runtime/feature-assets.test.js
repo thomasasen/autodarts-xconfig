@@ -10,7 +10,7 @@ import {
   DART_IMAGE_SOURCE_WIDTH,
 } from "../../src/features/dart-marker-replacer/logic.js";
 import { DART_DESIGN_FILES } from "../../src/shared/feature-assets.manifest.js";
-import { TURN_DART_ASSET_FILES } from "../../src/shared/turn-dart-assets.manifest.js";
+import { TURN_DART_ASSET_FILES, TURN_DART_RUNTIME_FILES } from "../../src/shared/turn-dart-assets.manifest.js";
 
 const takeOutAssetPath = path.resolve(process.cwd(), "src", "assets", "TakeOut.png");
 const dartAssetsPath = path.resolve(process.cwd(), "src", "assets", "darts");
@@ -96,4 +96,38 @@ test("dart asset normalizer check accepts bundled dart images", () => {
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
+});
+
+// The original PNG digests above remain the source-of-truth. The runtime
+// derivatives have their own digests and must not silently regress the budget.
+const runtimeHashes = new Map([
+  ["german-giant","248532b09c8c697449e77c48e51c7dafe1699afea8effdcaea5293755a1841ac"],
+  ["blue-lightning","c597ec24721ef1d559cbd03b0e97c5f2b0ff1343a41c4a38952e122df492e2a4"],
+  ["copper-grid","1d678397002de9d23d961754b5ffec22dd37563fa447aa408e0ab1f587015a72"],
+  ["snakebite-purple","e1e78bc926fc1263527881921227a2bad2baabf51b8c548a515382e76854d01d"],
+  ["iceman-blue","ee15b02f310314c12e56da1136ba82adef8231eef6054213ccb3218f7803285c"],
+  ["bullet-red","b23b30570dbf68a542e7b1a114f3edf9a0da0c2a68d7d4e495e849276eec3ec1"],
+  ["carbon-gold","d05cf546357ed0c57dd9c5cfa7d842f1c01d3be568b0ca7877355d8da2b2dea5"],
+  ["vecta-gold","46f5e37c8489deaf6fd8845d2d54e6b0c9e55ddded97585bfc410a9ed89ecfe9"],
+  ["gvv-blue","59d4060e7e5ff36a890e9c9d857bdea2d21c992ed9a1dfcecd90b61a8f922d4e"],
+  ["cool-hand-luke","7edcab34f095878a339d04f8fd51da1973529f974bbeff84b613843462a2fbee"],
+  ["target-neon","04542222d4ed1a7acd723eb1e5b5ba1f0e26626002b220c1a51e7d1c152a05fe"]
+]);
+
+test("lossless turn dart runtime derivatives retain the source mapping and size reserve",()=>{
+  assert.deepEqual(Object.keys(TURN_DART_RUNTIME_FILES),Object.keys(TURN_DART_ASSET_FILES));
+  assert.deepEqual(Object.values(TURN_DART_RUNTIME_FILES).map(file=>path.basename(file)).sort(),
+    readdirSync(path.join(turnDartAssetsPath,"runtime")).filter(file=>file.endsWith(".webp")).sort());
+  assert.equal(runtimeHashes.size,Object.keys(TURN_DART_RUNTIME_FILES).length);
+  let savings=0;
+  for(const [key,file] of Object.entries(TURN_DART_RUNTIME_FILES)){
+    const png=readFileSync(path.join(turnDartAssetsPath,TURN_DART_ASSET_FILES[key]));
+    const webp=readFileSync(path.join(turnDartAssetsPath,file));
+    assert.equal(webp.subarray(0,4).toString("ascii"),"RIFF",key);
+    assert.equal(webp.subarray(8,12).toString("ascii"),"WEBP",key);
+    assert.equal(sha256Hex(webp),runtimeHashes.get(key),key);
+    assert.ok(webp.length<png.length,key);
+    savings+=Math.ceil(png.length/3)*4-Math.ceil(webp.length/3)*4;
+  }
+  assert.ok(savings>=2*1024*1024,`expected at least 2 MiB of inline payload savings; got ${savings}`);
 });

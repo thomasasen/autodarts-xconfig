@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {GOLF_BALL_RADIUS,golfDirection,golfBoundaryClearance,simulateGolfShot,golfShotOptions,recommendGolfShot} from "../../src/domain/mini-golf-physics.js";
-import {GOLF_SCENIC_COURSES,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES} from "../../src/domain/mini-golf-courses.js";
+import {GOLF_SCENIC_COURSES,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES,GOLF_EXTRA_NORMAL_COURSES,GOLF_EXTRA_FINAL_COURSES} from "../../src/domain/mini-golf-courses.js";
 import {golfRailOutline,projectGolf,projectGolfDisc,golfBallGeometry,golfCamera,golfCompassLayout} from "../../src/features/mini-golf/scene.js";
 import {blendGolfCamera} from "../../src/features/mini-golf/navigation.js";
 import {createGolfMotion,sampleGolfMotion} from "../../src/features/mini-golf/animation.js";
 const near=(a,b)=>Math.abs(a-b)<1e-8;
 const boundary=c=>c.boundary??[{x:28,y:28},{x:972,y:28},{x:972,y:572},{x:28,y:572}];
 test("all physical courses: rails have no footprint inside playable field",()=>{
- for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES]){
+ for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES]){
   const inner=boundary(c),outer=golfRailOutline(inner);
   assert.equal(outer.length,inner.length,c.id);
   for(let i=0;i<inner.length;i++){
@@ -47,7 +47,7 @@ test("same-step water reset holds the exact contact visually, then snaps without
 
 test("all course families project exact authoritative contact edges at the three requested screen widths",()=>{
  let contacts=0;const covered=new Set();
- for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES]){
+ for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES]){
   const course={...c,hole:{...c.hole,r:23}},shots=golfShotOptions(false);
   for(const shot of shots){const result=simulateGolfShot(course,course.start,shot);for(const e of result.events){if(!["wall","bumper","slingshot","water"].includes(e.type)||!Number.isFinite(e.x)||!Number.isFinite(e.y))continue;
    const point=result.path.filter((v,i)=>result.pathSteps[i]===e.step).sort((a,b)=>Math.abs(Math.hypot(a.x-e.x,a.y-e.y)-7)-Math.abs(Math.hypot(b.x-e.x,b.y-e.y)-7))[0];if(!point)continue;
@@ -57,11 +57,11 @@ test("all course families project exact authoritative contact edges at the three
    covered.add(c.id);contacts++;
   }}
  }
- assert.equal(covered.size,27);assert.ok(contacts>100);
+ assert.equal(covered.size,32);assert.ok(contacts>100);
 });
 
 test("upright physical compass rays agree exactly with ball-relative projective camera",()=>{
- for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES])for(const pos of [c.start,{x:c.hole.x+15,y:c.hole.y+12}])for(let orientation=0;orientation<20;orientation++){
+ for(const c of [...GOLF_SCENIC_COURSES,...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES])for(const pos of [c.start,{x:c.hole.x+15,y:c.hole.y+12}])for(let orientation=0;orientation<20;orientation++){
   const course={...c,orientation},camera=golfCamera(course,pos,null);assert.ok(camera.z>=.1&&camera.z<=4.5);assert.equal(camera.pitch,.42);assert.equal(golfCamera(course,pos,null,true).pitch,.42);
   for(const p of [pos,c.hole]){const v=camera.project(p);assert.ok(v.x>=0&&v.x<=1600&&v.y>=0&&v.y<=900,`${c.id}/${orientation}`);}
   const {center,labels}=golfCompassLayout(pos,orientation,camera,course);assert.equal(new Set(labels.map(x=>x.number)).size,20);assert.deepEqual(center,camera.project(pos));

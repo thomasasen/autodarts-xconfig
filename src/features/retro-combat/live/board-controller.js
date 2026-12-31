@@ -23,8 +23,9 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
   let physical = [];
   let pendingCorrection = null;
   let correctionAllowed = false;
+  let manualPaused = false, manualResumePending = false;
 
-  const getStatus = () => ({ status, owner, ready, message, ...(status==="fault"&&faultCode?{faultCode}:{}) });
+  const getStatus = () => ({ status, owner, ready, message, manualPaused, manualResumePending, ...(status==="fault"&&faultCode?{faultCode}:{}) });
   const activePlayer = (state) => state?.players[state.activePlayerIndex];
   function update(nextStatus, nextOwner, notice) {
     status = nextStatus;
@@ -36,7 +37,7 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     onStatus?.(getStatus());
   }
   function stopInputs() {
-    pendingCorrection = null;
+    pendingCorrection = null; manualPaused = false; manualResumePending = false;
     correctionAllowed = false;
     board?.stop();
     bots.stop();
@@ -235,18 +236,20 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
       selectOwner();
       sync();
     },
-    onPause(reason) {
+    onPause(reason, { manual = false } = {}) {
       if (status !== "playing") return false;
       if (pendingCorrection) { fault("Verbindung während der Korrektur unterbrochen."); return false; }
       correctionAllowed = false;
       bots.stop();
-      update("paused", owner, `${reason} Bitte nicht werfen oder abziehen; Wiederverbindung wird geprüft.`);
+      manualPaused = manual; manualResumePending = false;
+      update("paused", owner, manual ? "PAUSE · Bitte nicht werfen oder abziehen. Zum Fortsetzen das unveränderte Board bestätigen." : `${reason} Bitte nicht werfen oder abziehen; Wiederverbindung wird geprüft.`);
       if (!transition("pause")) { fault("Spielzustand konnte nicht sicher pausiert werden."); return false; }
       return status === "paused";
     },
     onResume() {
       if (status !== "paused" || !isCurrent(getState())) return false;
       if (!transition("resume", { confirmed: true })) { fault("Spielzustand konnte nicht sicher fortgesetzt werden."); return false; }
+      manualPaused = false; manualResumePending = false;
       update("playing", owner, "Identischer Board-Zustand bestätigt. Partie wird fortgesetzt.");
       sync();
       return status === "playing";
@@ -277,5 +280,7 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
     if (status !== "finished" && status !== "stopped") update("stopped", null, "Board-Erfassung beendet.");
   }
   return { start, sync, getStatus, getState, getCorrectionState, correctDart, stop, dispose: stop,
+    pauseManually() { return status === "playing" && owner !== "handoff" && !pendingCorrection && board.pauseManual(); },
+    resumeManually() { if (!manualPaused || !board.resumeManual()) return false; manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
     pause() { if (status === "playing") fault("Manuell pausiert."); } };
 }

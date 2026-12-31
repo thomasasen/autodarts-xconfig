@@ -23,35 +23,29 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 ## Lokale Arcade-Spiele: visuelle Spielerklärungen
 
-Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Hier sind dieselben Bilder in voller Auflösung und die verbindlichen lokalen Spielregeln.
+Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Die Karten in xConfig 3.16.0 erklären die lokalen Regeln; frühere Versionen behalten ihre unveränderlichen Karten. [Historische Optimierungsdemo (Full HD, 2:03, ohne Ton)](docs/party-games/media/arcade-optimization-round1-demo.mp4) · [Jurybericht](docs/party-games/arcade-optimization-jury-round1.md).
 
 | Spiel | Karte 1: Ziel | Karte 2: Ergebnis | Regeln |
 | --- | --- | --- | --- |
-| Cannon Clash | [Ziel und Schaden](docs/party-games/media/help/cannon-clash-01.png) | [Spezialtreffer und Sieg](docs/party-games/media/help/cannon-clash-02.png) | [Spielanleitung](docs/party-games/games/cannon-clash.md#spielererklaerung) |
-| Vault Cracker | [Exakten Code treffen](docs/party-games/media/help/vault-cracker-01.png) | [Schlösser und Sieg](docs/party-games/media/help/vault-cracker-02.png) | [Spielanleitung](docs/party-games/games/vault-cracker.md#spielererklaerung) |
-| Retro Combat | [Angriff und Heilung](docs/party-games/media/help/retro-combat-01.png) | [Starke Treffer und Sieg](docs/party-games/media/help/retro-combat-02.png) | [Spielanleitung](docs/party-games/games/retro-combat.md#spielererklaerung) |
-| Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
+| Cannon Clash | [In drei Schritten zum Spiel](docs/party-games/media/help/cannon-clash-r5-01.png) | [Bonus und Fairness](docs/party-games/media/help/cannon-clash-round1-02.png) | [Spielanleitung](docs/party-games/games/cannon-clash.md#spielererklaerung) |
+| Vault Cracker | [Exakten Code treffen](docs/party-games/media/help/vault-cracker-round1-01.png) | [Schlösser und Sieg](docs/party-games/media/help/vault-cracker-round1-02.png) | [Spielanleitung](docs/party-games/games/vault-cracker.md#spielererklaerung) |
+| Retro Combat | [Angriff und Heilung](docs/party-games/media/help/retro-combat-round1-01.png) | [Perfect Combo und Antwort](docs/party-games/media/help/retro-combat-round1-02.png) | [Spielanleitung](docs/party-games/games/retro-combat.md#spielererklaerung) |
+| Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-r5-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-round1-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
 
 <a id="retro-combat-gameplay-demo-51-sekunden"></a> <a id="retro-combat-gameplay-vorschau-25-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
 
-## Retro Combat: Aktuelle Gameplay-Demo (55 Sekunden)
+## Retro Combat: Gameplay-Referenz v3.14.0 (55 Sekunden)
 
 **Arcade-Duell · 2 Spieler · 8 Kämpfer.** Lokale Kämpfe mit Angriffs- und Heilungszielen, eigenen Spezialattacken und sichtbarem K.O. Die Details stehen in der [Spielanleitung](docs/party-games/games/retro-combat.md).
 
 <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg" width="350" alt="Faustkontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg" width="350" alt="Rückwärtsflug"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg" width="350" alt="Regungslos am Boden"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg" width="350" alt="Abgestütztes Aufstehen"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg" width="350" alt="Aufrechter Block"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg" width="350" alt="Matchsieger"></a></p>
 
-[Aktuelle Gameplay-Demo mit Ton ansehen oder herunterladen (Full HD, 54,6 s)](docs/party-games/media/retro-combat-demo-v3.14.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
-
-Aktuelle Aufnahme und Screenshots: xConfig 3.14.0, tatsächliche Spielsimulation mit 14 Würfen, nicht von einem echten Board. Jeder Fighter besitzt eigene Double-/Triple-Spezialattacken. Faust, Fuß, Projektil und Trefferfunken treffen anatomisch definierte Kontaktpunkte. Nach einem nicht tödlichen Treffer: sichtbarer Bodentaumel, gerichteter Rückwärtsflug, regungsloses Liegen, abgestütztes Aufstehen und Rückkehr in die Kampfhaltung. Die Ausprägung steigt von Single zu Double und Triple. Blocks bleiben aufrecht; K.O. und Finisher bleiben terminal. Die Demo läuft in normaler Spielgeschwindigkeit, mit vorhandenen Spielgeräuschen, ohne Musik. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md). [Foley- und Bildquellen](docs/party-games/games/retro-combat-assets.md).
-
-[Historische Gameplay-Demo v3.13.0 (77 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.13.0/docs/party-games/media/retro-combat-demo-gameplay.mp4)
-
-[Weitere historische Retro-Combat-Aufnahmen und Quellen](docs/party-games/games/retro-combat.md).
+[Gameplay-Referenz v3.14.0 mit Ton (Full HD, 54,6 s)](docs/party-games/media/retro-combat-demo-v3.14.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
 
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
-**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Knackt die fünf Schlösser mit exakten Dart-Summen. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/vault-cracker.md).
+**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Knackt die fünf Schlösser mit exakten Dart-Summen. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/vault-cracker.md). [Aktuelle Bedienungsansicht (Testfixture)](docs/party-games/media/readme/vault-cracker-round1-controls.jpg).
 
 <p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakt 1 Punkt fehlt zum nächsten Schloss" title="Exakt 1 Punkt fehlt zum nächsten Schloss"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Vorzeitiger Sieger mit 1 von 5 Codes" title="Vorzeitiger Sieger mit 1 von 5 Codes"></a></p>
 <details>
@@ -64,7 +58,7 @@ https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4) · [Spielanleitung](docs/party-games/games/vault-cracker.md)
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
 <a id="cannon-clash-demo-video-22-sekunden"></a>
-## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
+## Cannon Clash: historische Gameplay-Vorschau (22 Sekunden)
 
 **Burgen-Duell · 2-8 Spieler · Blau gegen Rot.** Darttreffer lösen sichtbare Kanonenangriffe aus. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/cannon-clash.md).
 
@@ -80,15 +74,17 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
 <a id="mini-golf-gameplay-demo-52-sekunden"></a>
-## Mini Golf: aktuelle Gameplay-Demo (55 Sekunden)
+## Mini Golf: Gameplay-Referenz v3.15.1 (55 Sekunden)
 **1-8 Spieler · 5/10/15/20 Löcher.** Zahl = Richtung, Ring = Kraft. Ab v3.15.1: feste aufrechte Dartscheiben-Rose, wechselnde perspektivische Bahnansicht, adaptive Nahsicht bis 4,5×, Windspur beim Double und kürzere Feuerspur beim Triple. Drei Darts pro Aufnahme (früher beenden nur bei Loch oder Schlaglimit); MISS zählt einen Schlag, der Ball bleibt liegen. SB/DB sind kurze/sehr kurze Putts direkt Richtung Loch. Gelb empfiehlt, blau bestätigt den tatsächlichen Dart.
 <p><a href="docs/party-games/media/readme/mini-golf-navigation-s5.jpg"><img src="docs/party-games/media/readme/mini-golf-navigation-s5.jpg" width="350" alt="Nahsicht: S5 innen, feste Zahlenrose und tatsächlicher Zielweg"></a> <a href="docs/party-games/media/readme/mini-golf-navigation-wind.jpg"><img src="docs/party-games/media/readme/mini-golf-navigation-wind.jpg" width="350" alt="Kamerarückfahrt und tatsächlicher D12-Treffer mit Windspur"></a></p>
 
-[Aktuelle Full-HD-Demo v3.15.1 (54,76 s)](docs/party-games/media/mini-golf-demo-navigation.mp4) · [Spielanleitung und alle fünf Welten](docs/party-games/games/mini-golf.md) · [Historische Demo v3.15.0 (52,3 s)](docs/party-games/media/mini-golf-demo-v3.15.0.mp4). Auszüge einer echten Browser-Simulation mit 37 gewerteten Darts und zwei Spielern über fünf Löcher; Originaleffekte, keine Musik, kein physischer Boardtest.
+[Veröffentlichte Full-HD-Demo v3.15.1 (54,76 s)](docs/party-games/media/mini-golf-demo-navigation.mp4) · [Spielanleitung und alle fünf Welten](docs/party-games/games/mini-golf.md) · [Optionaler Grafik-Leistungsmodus](docs/party-games/games/mini-golf.md#optionale-grafikdarstellung-für-schwächere-geräte) · [Historische Demo v3.15.0 (52,3 s)](docs/party-games/media/mini-golf-demo-v3.15.0.mp4). Auszüge einer echten Browser-Simulation mit 37 gewerteten Darts und zwei Spielern über fünf Löcher; Originaleffekte, keine Musik, kein physischer Boardtest.
 
 ## Einheitliche Arcade-Bedienung
 
 Cannon Clash, Vault Cracker, Retro Combat und Mini Golf verwenden dieselbe Spieler-Konfiguration: Name, Mensch oder Bot Stufe 1–11, bei Bots zusätzlich Tempo (realistisch oder schnell). Spielabhängige Auswahl wie Teams, Anzahl der Plätze und Fighter bleibt erhalten. Das echte Board ist vom Simulationsmodus getrennt; die lokalen Spielgrafiken werden nicht als native Dartboards erkannt. Retro Combat nutzt die gesamte Spielfläche, Vault Cracker passt Schrift und Anzeige an die Fensterhöhe an. Beim Schließen wird die unveränderte native Autodarts-Oberfläche wieder sichtbar. Bei Cannon Clash, Vault Cracker und Retro Combat erscheint eine sichtbare Aktivierungshilfe, wenn der Board Manager verbunden ist, aber die Wurferkennung gestoppt wurde, die den lokalen Board Manager in einer neuen Registerkarte öffnet. Dort die Erkennung manuell starten und anschließend die lokale Partie erneut verbinden.
+
+[Gemeinsame Tastenhilfe, sichere Board-Pause, Vollbild und Bildschirm-Wachhaltung](docs/party-games/README.md#einheitliche-bedienung-der-lokalen-arcade-spiele). [Optimierungsrunde 2: Arcade-Abend, Probeturnus und Highlights](docs/party-games/arcade-optimization-round2-plan.md). [Konfigurationsprüfung Runde 3](docs/party-games/arcade-optimization-round3-config-plan.md). [Bot-Strategie und Fairness Runde 4](docs/party-games/arcade-optimization-jury-round4.md). [Bot-Vorausplanung und alle elf Stufen Runde 5](docs/party-games/arcade-optimization-jury-round5.md). [Freigabeprüfung 3.16.0](docs/party-games/arcade-release-red-team-20270101.md).
 
 ## Installieren
 
@@ -655,9 +651,9 @@ Ab xConfig 3.10.2 sind eigene kurze Battle-Sounds integriert: Kanonenschuss, Flu
 Ab xConfig 3.10.1 ist das echte lokale Board der Standard. Die zusätzliche **Cannon Clash – LOKAL**-Kachel ist unabhängig vom nativen Autodarts-Spiel. Die simulierte Demo lässt sich separat starten.
 
 1. Starte die Darterkennung auf dem Board-Rechner. Autodarts und der Browser müssen im selben lokalen Netzwerk erreichbar sein.
-2. Ermittle die private LAN-IPv4-Adresse des Board-Rechners. Öffne im Spielbrowser zum Test beispielsweise `http://192.168.1.50:3180/api/state` (**Beispieladresse**, durch deine Board-IP ersetzen). Bei laufender Erkennung sollten die JSON-Felder `connected: true`, `running: true` und bei leerem Board `status: "throw"` (älter: `"Throw"`) erscheinen. `127.0.0.1` bzw. `localhost` ist der Browser-Rechner, nicht das separate Board im LAN; verwende für Cannon Clash dessen private LAN-IPv4-Adresse.
+2. Ermittle die private LAN-IPv4-Adresse des Board-Rechners. Öffne im Spielbrowser zum Test beispielsweise `http://192.168.1.50:3180/api/state` (**Beispieladresse**, durch deine Board-IP ersetzen). Bei laufender Erkennung sollten die JSON-Felder `connected: true`, `running: true` und bei leerem Board `status: "throw"` (älter: `"Throw"`) erscheinen. `127.0.0.1` und `localhost` werden nicht unterstützt; verwende die private LAN-IPv4 des Board-Rechners.
 3. **Falls die API direkt im Browser funktioniert, Cannon Clash aber keinen Zugriff erhält:** Öffne das Tampermonkey-Dashboard, wähle das Script `autodarts-xconfig`, wechsle zu **Settings / Einstellungen** und suche **XHR Security**. Trage unter **User domain whitelist** nur die konkrete Board-IPv4-Adresse ein (z. B. `192.168.1.50`, ohne `http://`, Port oder Pfad). Speichere die Script-Einstellungen. Gib niemals per Wildcard alle Domains frei und deaktiviere die Browser-Sicherheit nicht.
-4. Lade [play.autodarts.com](https://play.autodarts.com/) vollständig neu. Aktiviere in xConfig das Cannon-Clash-Modul, öffne die zusätzliche LOKAL-Kachel, trage die Board-IP ein und wähle **Partie starten (echtes Board)**. Die Adresse bleibt in diesem Browser gespeichert.
+4. Lade [play.autodarts.com](https://play.autodarts.com/) vollständig neu. Aktiviere in xConfig das Cannon-Clash-Modul, öffne die zusätzliche LOKAL-Kachel, trage die Board-IP ein und wähle **Am Dartboard starten**. Die Adresse bleibt in diesem Browser gespeichert; sie wird erst beim Start auf Verbindung geprüft. „Ohne Board ausprobieren“ öffnet die getrennte Simulation, „Probeturnus · 3 Darts“ eine Übung ohne Wertung.
 5. Leere das Board vor dem Spielstart. Manuelle Demo-Würfe und ein automatischer Wechsel zur Simulation sind im Board-Modus nicht vorgesehen. Bei einem Fehler prüfe Board-Erkennung, LAN-IP, Port und einzelne Tampermonkey-IP-Freigabe.
 
 Die echte Board-Verbindung über diese einzelne XHR-Freigabe wurde am

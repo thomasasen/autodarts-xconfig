@@ -23,11 +23,11 @@ Ab xConfig 3.11.0 bietet die separate lokale Kachel 1–8 Menschen und Bots, Bat
 
 ## Eigener lokaler Retro-Combat-Modus
 
-Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, zwei Arenen (Foundry und Storm Temple), Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. **Dart korrigieren** berechnet nur die aktuelle Aufnahme neu; bei Board-Eingabe bleiben die Pfeile stecken, bis ein frischer, eindeutiger Snapshot die Korrektur bestätigt. Keine Board-Schreibzugriffe. Drei verlangsamte Kontaktbilder (Treffer 200–300 ms, Blocks 240 ms) unterscheiden Berührung, Kompression und Rückstoß. Jeder nicht tödliche Schadenstreffer wirft den Gegner ganz zu Boden, danach steht er auf; Blocks bleiben aufrecht. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Aktuelle Gameplay-Demo (77 s, simulierte Würfe)](media/retro-combat-demo-gameplay.mp4) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
+Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, zwei Arenen (Foundry und Storm Temple), Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. **Dart korrigieren** berechnet nur die aktuelle Aufnahme neu; bei Board-Eingabe bleiben die Pfeile stecken, bis ein frischer, eindeutiger Snapshot die Korrektur bestätigt. Keine Board-Schreibzugriffe. Drei verlangsamte Kontaktbilder (Treffer 200–300 ms, Blocks 240 ms) unterscheiden Berührung, Kompression und Rückstoß. Jeder nicht tödliche Schadenstreffer wirft den Gegner ganz zu Boden, danach steht er auf; Blocks bleiben aufrecht. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Gameplay-Referenz v3.14.0 (55 s, simulierte Würfe)](media/retro-combat-demo-v3.14.0.mp4) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
 
 ## Eigener lokaler Mini-Golf-Modus
 
-Ab xConfig 3.15.0: 1–8 Menschen und Bots, 5/10/15/20 Löcher, originale Landschaften und optionale Fünf-Welten-Kurvenrunde. Der Ring bestimmt die Kraft, die Zahl die Richtung, der große Zielblock zeigt den empfohlenen exakten Dart. Lokaler Board-Modus ist rein lesend; Simulation getrennt. Originale Spielgeräusche, optionaler autorisierter lokaler Audioimport ohne öffentliche Aufnahmen. Physischer Boardtest noch offen. Ab v3.15.1: abwechslungsreiche Runden, kollisionsgetreue Hindernisse, feste physische Zahlenrose, perspektivische Kamerafahrt und adaptive Nahsicht, Wind/Feuer sowie klare MISS-, Bull- und Aufnahme-Hinweise. [Spielanleitung](games/mini-golf.md) · [Aktuelle Gameplay-Demo (54,76 s)](media/mini-golf-demo-navigation.mp4) · [Historische Demo v3.15.0](media/mini-golf-demo-v3.15.0.mp4) · [Grafikquellen](mini-golf-art-sources.md) · [Audio](mini-golf-audio-sources.md).
+Ab xConfig 3.15.0: 1–8 Menschen und Bots, 5/10/15/20 Löcher, originale Landschaften und optionale Fünf-Welten-Kurvenrunde. Der Ring bestimmt die Kraft, die Zahl die Richtung, der große Zielblock zeigt den empfohlenen exakten Dart. Lokaler Board-Modus ist rein lesend; Simulation getrennt. Originale Spielgeräusche, optionaler autorisierter lokaler Audioimport ohne öffentliche Aufnahmen. Physischer Boardtest noch offen. Ab v3.15.1: abwechslungsreiche Runden, kollisionsgetreue Hindernisse, feste physische Zahlenrose, perspektivische Kamerafahrt und adaptive Nahsicht, Wind/Feuer sowie klare MISS-, Bull- und Aufnahme-Hinweise. [Spielanleitung](games/mini-golf.md) · [Gameplay-Referenz v3.15.1 (54,76 s)](media/mini-golf-demo-navigation.mp4) · [Historische Demo v3.15.0](media/mini-golf-demo-v3.15.0.mp4) · [Grafikquellen](mini-golf-art-sources.md) · [Audio](mini-golf-audio-sources.md).
 
 Optional für Cannon Clash, Vault Cracker und Retro Combat: [Private Arcade-Klangpakete und Originalton](arcade-private-sfx.md).
 
@@ -61,6 +61,32 @@ Detail-/Regel-Dialoge unter `ui/`:
 Die Killer-Bilder (`slide_killer_de.webp`, `mobile_killer_de.webp`)
 liegen unter `screenshots/killer/`.
 
+## Optimierungsrunde 1 – Entwicklung zu xConfig 3.16.0
+
+[Gameplay-Demo (Full HD, 122,76 s; stumm)](media/arcade-optimization-round1-demo.mp4) zeigt echte normal schnelle Browser-Simulationen und einzelne ausgewiesene Kandidatenansichten. Golf-Zielhilfen, D/T/MISS und Entnahme, Cannon-Taktik/Antwort/Stechen, Retro-Combat-Gegenrunde/Combo und die Vault-Bedienung. Keine Musik, keine externen Downloads und kein physischer Boardtest. SHA-256 `253cd8a7b195a1b0b64743dfe8448530b8f4f09c98a6c4421eb9167a8b8d2c09`. [Jurybericht](arcade-optimization-jury-round1.md) · [Abarbeitungsplan](arcade-optimization-plan.md).
+## Optimierungsrunde 2 – Entwicklung zu xConfig 3.16.0
+
+Die sechs Empfehlungen der ersten Jury werden im [Abarbeitungsplan Runde 2](arcade-optimization-round2-plan.md), im [Jurybericht Runde 2](arcade-optimization-jury-round2.md) und im [Protokoll für echte Board-/TV-/Sound-Tests](arcade-optimization-round2-practice.md) nachgehalten. Funktionen in 3.16.0: [Arcade-Abend-Turnier](arcade-tournament.md), [Probeturnus](arcade-practice.md), [persönliche Highlights](arcade-highlights.md). Die verlinkten Prüfberichte dokumentieren ihren damaligen Arbeitsstand.
+
+## Optimierungsrunde 3 – Konfiguration (Entwicklung zu xConfig 3.16.0)
+
+Einheitliche Einsteigerführung, Spielerauswahl, Basis-/Expertenoptionen und getrennte Startwege für echtes Dartboard bzw. Simulation; die Regeln und bisherigen Grundwerte bleiben erhalten. [Prüfplan und Praxistest](arcade-optimization-round3-config-plan.md) · [Jurybericht Runde 3](arcade-optimization-jury-round3.md). Die verlinkten Prüfberichte dokumentieren ihren damaligen Arbeitsstand.
+
+## Optimierungsrunde 4 – Spielverständnis und Bot-Fairness (Entwicklung zu xConfig 3.16.0)
+
+[Ausgangsaudit](arcade-bot-strategy-audit-20261231.md) · [Umsetzung, Vergleichstests und Jurybericht](arcade-optimization-jury-round4.md). Alle elf Wurfstufen bleiben bestehen; die Zielwahl berücksichtigt die Regeln der jeweiligen Arcade-Variante. Bei Vault Cracker sind Darstellungs- und Wertungszeit voneinander getrennt. Die Weiterentwicklung ist Bestandteil von xConfig 3.16.0.
+
+## Optimierungsrunde 5 – modellbasierte Vorausplanung und Bot-Stufen (Entwicklung zu xConfig 3.16.0)
+
+[Prüfergebnisse, alle elf Stufen und Jurybericht](arcade-optimization-jury-round5.md). Mehrzugplanung wird nur in nachweislich geeigneten Vault- und Cannon-Kontexten aktiviert, Mini Golf nutzt konservative Zweischlag-Vorausschau. Retro behält nach einem unabhängigen A/B-Test die bewährte R4-Strategie. Referenz-PPR gilt für T20 und bezeichnet keine Spielwertung. Die historische v3.15.1 bleibt unverändert.
+
+## Einheitliche Bedienung der lokalen Arcade-Spiele
+
+In der laufenden Partie öffnen **H** oder die sichtbare Tastenhilfe die Liste der verfügbaren Kurzbefehle. **P** pausiert bzw. setzt fort, wenn das jeweilige Spiel diese Aktion sicher unterstützt; **C** öffnet die aktuelle Dartkorrektur, sofern verfügbar; **Q** fragt vor dem Verlassen ausdrücklich nach. Tasten in Text-/Zahlenfeldern, modifizierte Tasten und Dialoge werden nicht abgefangen. Touch, Maus und das echte Dartboard bleiben funktionsfähig. Es wird kein Wurf oder Takeout per Tastenkürzel erzeugt.
+
+Bei einer bestätigten manuellen Board-Pause in Retro Combat, Cannon Clash und Vault Cracker bleibt der Board Manager rein lesend überwacht. Bitte während der Pause weder werfen noch Pfeile entfernen. Fortsetzen erfordert einen neuen identischen, bestätigten Board-Snapshot; ein veränderter Zustand, Transportfehler oder gestoppte Erkennung bricht sicher ab. Eine Wiedergabe oder Demo ersetzt keinen echten Boardtest.
+
+Ein unterstützter Browser kann nach der Startaktion Vollbild und Bildschirm-Wachhaltung (Screen Wake Lock) verwenden. Der Nutzer kann das Vollbild jederzeit verlassen; beim Verlassen der Partie wird nur die eigene Session freigegeben. Die Tastenhilfe zeigt den Wachhaltungsstatus. Bei fehlender Unterstützung/Verweigerung den Bildschirm-Standby am Gerät prüfen. Der Wake Lock hält **nicht die Autodarts-Hardware** wach; deren Erkennung muss separat laufen.
 ## Gemeinsame Board-Anbindung
 
 [Spielübergreifender lokaler Autodarts Board-API-Vertrag](../AUTODARTS-BOARD-API.md):
@@ -102,3 +128,7 @@ als Basis verwenden:
 Die Screenshots und Texte gehören Autodarts / Winmau. Sie sind hier nur
 als Referenz zum eigenen Nachbau/Design abgelegt, nicht zur
 Weiterveröffentlichung.
+
+## Freigabeprüfung xConfig 3.16.0
+
+[Freigabe-Red-Team und Korrekturen](arcade-release-red-team-remediation-20261231.md) · [Performance-Nachprüfung](arcade-r5-performance-remediation.md). Die verlinkten früheren Berichte bleiben historische Prüfbelege. Der [abschließende Freigabebericht](arcade-release-red-team-20270101.md) dokumentiert die finale Bewertung und ihre Grenzen. [Mini-Golf-Grafik-Leistungsmodus](mini-golf-graphics-performance-r6.md).

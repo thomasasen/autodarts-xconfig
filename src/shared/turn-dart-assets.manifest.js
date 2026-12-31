@@ -12,6 +12,12 @@ export const TURN_DART_ASSET_FILES = Object.freeze({
   "target-neon": "turn-dart-target-neon.png",
 });
 
+// The PNG originals remain the canonical artwork. The lossless runtime WebP
+// variants preserve dimensions and every visible RGBA pixel, without fetching.
+export const TURN_DART_RUNTIME_FILES = Object.freeze(
+  Object.fromEntries(Object.entries(TURN_DART_ASSET_FILES).map(([key, file]) =>
+    [key, `runtime/${file.replace(/\.png$/, ".webp")}`]))
+);
 export const TURN_DART_ASSET_KEYS = Object.freeze(Object.keys(TURN_DART_ASSET_FILES));
 
 export const TURN_DART_ASSET_LABELS = Object.freeze({

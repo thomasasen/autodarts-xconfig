@@ -1,5 +1,7 @@
 # Mini Golf Arcade (Lokal) – Konzeptpapier und Projektplan
 
+> Historischer Konzept-/Abnahmeverlauf. Die maßgeblichen aktuellen Regeln des Optimierungskandidaten, insbesondere getrennte Zielhilfe und physische Schwierigkeit, stehen in [Mini Golf (Lokal)](mini-golf.md#mini-golf-lokal---optimierungskandidat-basis-xconfig-3151). Frühere Beschreibungen sind keine abweichenden aktuellen Spielregeln.
+
 **Stand:** 30.12.2026 · **Version:** 1.0 (Mini Golf V1, xConfig 3.15.0)
 **Basis:** Entwicklungsbeginn xConfig v3.13.0; V1 integriert auf dem verifizierten xConfig v3.14.0.
 **Status:** V1 entwickelt und mit automatisierten Browser-Simulationen geprüft; physischer Boardtest bleibt offen.

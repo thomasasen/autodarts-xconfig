@@ -1,4 +1,6 @@
 import * as cannonClashRules from "../../domain/cannon-clash-rules.js";
+import { cannonClashVisitDamage, CANNON_CLASH_TACTIC_VISIT_CAP } from "../../domain/cannon-clash-match.js";
+import { sampleBotDart } from "../../shared/party-games/bot-engine.js";
 
 // Demo-only preset. The alternating team assignment below is NOT a verified
 // Autodarts rule; it only exists so the offline sandbox is playable.
@@ -32,6 +34,33 @@ export const ATTAINABLE_DART_SCORES = Object.freeze([
 // Board simulation for the offline demo: the real game is scored by the
 // board, so demo darts draw a random attainable score instead of manual
 // input. `exclude` avoids re-rolling to the same value (corrections).
+const SEGMENTS = ["MISS", "S25", "D25", ...Array.from({length:20},(_,i)=>["S","D","T"].map(bed=>bed+(i+1))).flat()];
+export function randomCannonClashDart(random = Math.random) {
+  const segment=SEGMENTS[Math.floor(random()*SEGMENTS.length)];
+  const score=segment==="MISS"?0:Number(segment.slice(1))*({S:1,D:2,T:3}[segment[0]]);
+  return {score,segment};
+}
+
+const targetCache=new Map();
+export function cannonClashBotTarget(level, target, usedBonus=0) {
+  if (!target || usedBonus>=CANNON_CLASH_TACTIC_VISIT_CAP) return "T20";
+  const key=[level,target,usedBonus].join(":");
+  if (targetCache.has(key)) return targetCache.get(key);
+  const candidates=["T20",target===25?"D25":"T"+target,"S"+target,"D"+target].filter((value,index,all)=>all.indexOf(value)===index);
+  let best=candidates[0],maximum=-1;
+  for (const candidate of candidates) {
+    let n=0x9e3779b9+level, sum=0;
+    const random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/2**32);
+    for(let i=0;i<256;i++){
+      const result=sampleBotDart({level,target:candidate,random});
+      sum+=cannonClashVisitDamage(result.score,result.segment,target,usedBonus).damage;
+    }
+    if(sum>maximum){maximum=sum;best=candidate;}
+  }
+  targetCache.set(key,best);
+  return best;
+}
+
 export function randomAttainableScore(random = Math.random, exclude = null) {
   const pool = ATTAINABLE_DART_SCORES.filter((score) => score !== exclude);
   const list = pool.length > 0 ? pool : ATTAINABLE_DART_SCORES;
@@ -97,6 +126,8 @@ export function flightForEvent(event) {
     team: event.team,
     playerId: event.playerId,
     score: event.score,
+    ...(event.segment ? {segment:event.segment} : {}),
+    ...(event.bonus ? {bonus:event.bonus} : {}),
     from: { ...from },
     to: { ...to },
     durationMs: miss ? 650 : 500 + event.score * 5,
@@ -360,6 +391,7 @@ export function createCannonClashController({
   // The HUD reads the latest domain state immediately. The scene advances
   // one snapshot per impact, even when darts arrive faster than flights.
   let landedState = null;
+  let pendingOutcome = null;
   const soundedFlights = new WeakSet();
   const queue = createAnimationQueue({
     requestFrame,
@@ -373,11 +405,16 @@ export function createCannonClashController({
       onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: { ...flight, progress, position: ballPositionAt(flight.from, flight.to, progress, flight.lift) }, explosion: null, reducedMotion: isReduced() });
     },
     onFlightComplete: (flight) => {
-      landedState = flight.resultState;
+      const outcome = queue.pendingCount===0 ? pendingOutcome : null;
+      landedState = outcome?.state ?? flight.resultState;
+      if (outcome) pendingOutcome=null;
       const missed = flight.score === 0;
       if (missed) onSound({ type: "miss", reducedMotion: isReduced() });
-      else onSound({ type: "impact", score: flight.score, fire: flight.fire, won: landedState?.phase === "finished", reducedMotion: isReduced() });
-      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: missed ? null : flight, splash: missed ? flight : null, reducedMotion: isReduced() });
+      else if(flight.tieBreak) onSound({type:"turn"});
+      else onSound({ type: "impact", score: flight.score, fire: flight.fire, won: Boolean(landedState?.winner) && landedState?.phase === "finished", reducedMotion: isReduced() });
+      if ((missed||flight.tieBreak) && outcome?.state.winner) onSound({type:"victory",won:true,reducedMotion:isReduced()});
+      onRender({ state, live: lastLiveState !== null, sceneState: landedState, flight: null, explosion: missed||flight.tieBreak ? null : flight,
+        tieBreakScore:flight.tieBreak&&!missed?flight:null,splash: missed ? flight : null, reducedMotion: isReduced(), outcomeConfirmed:Boolean(outcome) });
     },
   });
 
@@ -388,6 +425,7 @@ export function createCannonClashController({
 
   function cancelEffects() {
     queue.cancelAll();
+    pendingOutcome = null;
     onSound({ type: "cancel" });
   }
 
@@ -396,20 +434,24 @@ export function createCannonClashController({
     const dart = result.events.find((event) => event.type === "dartFired");
     const flight = flightForEvent(dart);
     const previousDarts = state?.currentVisit?.darts ?? [];
-    const effectsCancelled = !flight && result.state !== state;
+    const outcomeConfirmed = result.events.some(event=>event.type==="gameWon"||event.type==="gameDrawn")&&!flight;
+    const waitForOutcome = outcomeConfirmed && queue.pendingCount>0;
+    const effectsCancelled = !flight && result.state !== state && !outcomeConfirmed;
     if (effectsCancelled) {
       // Corrections and turn changes supersede outstanding visuals.
       cancelEffects();
     }
     if (flight && !queue.pendingCount) landedState = state;
     state = result.state;
+    if (waitForOutcome) pendingOutcome={state};
+    else if(outcomeConfirmed && state.winner) onSound({type:"victory",won:true,reducedMotion:isReduced()});
     if (flight) {
       const damage = result.events.find((event) => event.type === "castleDamaged");
       const fire = flight.score > 0 && previousDarts.length > 0 && previousDarts.at(-1) > 0;
-      queue.enqueue({ ...flight, fire, appliedDamage: damage?.appliedDamage, resultState: state });
+      queue.enqueue({ ...flight, fire, tieBreak:Boolean(state.tieBreak), appliedDamage: damage?.appliedDamage, resultState: state });
     }
     if (result.events.some((event) => event.type === "visitStarted")) onSound({ type: "turn" });
-    render({ effectsCancelled, ...extra });
+    render({ effectsCancelled, outcomeConfirmed:outcomeConfirmed&&!waitForOutcome, ...extra });
     return result;
   }
 
@@ -435,7 +477,8 @@ export function createCannonClashController({
 
   function startMatch(players, teams, xpPerPlayer = 180) {
     lastLiveState = null;
-    const result = domain.createInitialState({ players, teams, config: { xpPerPlayer } });
+    const config=typeof xpPerPlayer==="number"?{xpPerPlayer}:xpPerPlayer;
+    const result = domain.createInitialState({ players, teams, config });
     cancelEffects();
     undoStack = [];
     state = result.state;
@@ -456,14 +499,14 @@ export function createCannonClashController({
     return result;
   }
 
-  function applyScore(score) {
+  function applyScore(score,segment=null) {
     if (!state) {
       return { state: null, events: [] };
     }
     const previous = state;
     try {
-      const result = dispatch(domain.applyDart(state, score));
-      undoStack.push(cloneState(previous));
+      const result = dispatch(domain.applyDart(state, score, segment));
+      if(result.state!==previous) undoStack.push(cloneState(previous));
       return result;
     } catch (error) {
       if (error instanceof RangeError) {
@@ -485,14 +528,14 @@ export function createCannonClashController({
     return dispatch(domain.endVisit(state));
   }
 
-  function replaceLastDart(score) {
+  function replaceLastDart(score,segment=null) {
     if (!state) {
       return { state: null, events: [] };
     }
     const previous = state.currentVisit?.darts.at(-1);
     const previousState = state;
     try {
-      const result = domain.replaceLastDart(state, score);
+      const result = domain.replaceLastDart(state, score, segment);
       const corrected = result.events.some((event) => event.type === "dartCorrected");
       const dispatched = dispatch(result, corrected && typeof previous === "number" ? { notice: `Korrektur: ${previous} → ${score}` } : {});
       if (corrected) {
@@ -581,6 +624,15 @@ export function createCannonClashController({
     return { state, events: [] };
   }
 
+  function replaceAcceptedDarts(darts) {
+    if(!state?.currentVisit||state.play?.finish!=="fair") return false;
+    try {
+      const result=domain.replaceFairVisitDarts(state,darts);
+      if(result.state!==state) {undoStack=[];dispatch(result,{notice:"Wurfkorrektur übernommen",undo:true});}
+      return true;
+    } catch (error) {if(error instanceof RangeError)return false;throw error;}
+  }
+
   function canUndo() {
     return undoStack.length > 0;
   }
@@ -602,6 +654,7 @@ export function createCannonClashController({
     applyScore,
     endVisit,
     replaceLastDart,
+    replaceAcceptedDarts,
     setLiveState,
     undo,
     canUndo,

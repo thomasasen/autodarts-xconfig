@@ -1,3 +1,11 @@
+import {installArcadePractice} from "../../shared/party-games/arcade-practice.js";
+import {isNativeRouteBlocked as isPracticeNativeRouteBlocked} from "../vault-cracker/live/native-route-guard.js";
+import { createRetroFullscreenSession } from "../retro-combat/fullscreen-session.js";
+import { installArcadeKeys } from "../../shared/party-games/arcade-keys.js";
+import { estimateCannonClashDuration, parseCannonClashSegment, CANNON_CLASH_TACTIC_VISIT_CAP } from "../../domain/cannon-clash-match.js";
+import { arcadeHighlightEntries, mountArcadeHighlightCard } from "../../shared/party-games/arcade-highlights.js";
+import { registerArcadeTournamentGame,lockArcadeTournamentLobby } from "../../shared/party-games/arcade-tournament.js";
+import { rankingByWinners } from "../../domain/arcade-tournament.js";
 import { registerArcadeHelp } from "../../shared/party-games/arcade-help.js";
 import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createVaultCrackerMusic } from "../vault-cracker/music.js";
@@ -11,7 +19,9 @@ import {
   createCannonClashController,
   DEMO_PLAYERS,
   randomAttainableScore,
+  randomCannonClashDart,
 } from "./logic.js";
+import { chooseCannonClashBotTargetR5 } from "./bot-tactics.js";
 import { createCannonClashAudio } from "./audio.js";
 import { buildCannonClashOverlay, renderOverlay, renderVisitFeedback } from "./overlay.js";
 import { createCannonClashTileReplacer } from "./tile-replacer.js";
@@ -57,6 +67,7 @@ function liveTextFor(view) {
   if (!state) {
     return "";
   }
+  if (state.phase === "finished" && state.draw) return "Spiel beendet. Unentschieden.";
   if (state.phase === "finished" && state.winner) {
     return `Spiel beendet. Team ${state.winner === "blue" ? "Blau" : "Rot"} gewinnt.`;
   }
@@ -67,9 +78,9 @@ function liveTextFor(view) {
     const player = state.players?.find((entry) => entry.id === state.currentVisit.playerId);
     const blueName = state.players?.find((entry) => entry.id === state.teams?.blue?.playerIds?.[0])?.name ?? "Blau";
     const redName = state.players?.find((entry) => entry.id === state.teams?.red?.playerIds?.[0])?.name ?? "Rot";
-    return `${player?.name ?? state.currentVisit.playerId}, Dart ${state.currentVisit.darts.length + 1} von ${state.dartsPerVisit}. ${blueName}: ${state.teams.blue.xp} XP, ${redName}: ${state.teams.red.xp} XP.`;
+    return `${player?.name ?? state.currentVisit.playerId}, Dart ${Math.min(state.dartsPerVisit,state.currentVisit.darts.length + 1)} von ${state.dartsPerVisit}. ${blueName}: ${state.teams.blue.xp} XP, ${redName}: ${state.teams.red.xp} XP.`;
   }
-  const next = state.players?.find((entry) => entry.id === state.teams?.[state.activeTeam]?.playerIds?.[0]);
+  const next = state.players?.find((entry) => entry.id === state.teams?.[state.activeTeam]?.playerIds?.[state.teams?.[state.activeTeam]?.nextPlayerIndex??0]);
   return `Nächster Wurf: ${next?.name ?? "Spieler"}.`;
 }
 
@@ -109,6 +120,7 @@ export function initializeCannonClash(context = {}) {
   // Hidden until the demo tile in the game menu is clicked.
   overlay.root.classList.add("xc-cc-hidden");
   documentRef.body.appendChild(overlay.root);
+  const fullscreen=createRetroFullscreenSession(documentRef,overlay.root);
   const credits = createPartyGameCredits(documentRef, overlay.root, "cannon");
   const audio = createCannonClashAudio(windowRef);
   const music = createVaultCrackerMusic(windowRef,{encoded:RETRO_MUSIC.foundry,tracks:PARTY_MUSIC_STREAMS.cannon,fallbackGain:.861,storageKey:"autodarts-xconfig.cannon-clash.music"});
@@ -123,12 +135,18 @@ export function initializeCannonClash(context = {}) {
     }
     return true;
   };
+  let tournamentSession=null,tournamentPrevious=null;
   const hideDemo = () => {
+    practice?.close();
     credits.close();
+    fullscreen.leave();paused=false;resumePending=false;
     audio.stop();music.stop();
     overlay.root.classList.add("xc-cc-hidden");
     releasePartyGameOverlay(documentRef,overlay.root);
     liveLaunchButton.classList.toggle("xc-cc-live-launch--hidden", !liveMode);
+    if(tournamentSession){const session=tournamentSession;tournamentSession=null;
+      restoreStandalone();
+      gameMode.disabled=false;finishMode.disabled=false;shuffleButton.disabled=false;nativeButton.disabled=false;boardButton.hidden=false;startBattleButton.hidden=false;lobby.querySelector(".xc-at-label")?.remove();showLobby();session.closed();}
   };
   const liveLaunchButton = createButton(documentRef, "Cannon Clash · Live-Ansicht", showDemo,
     "xc-cc-live-launch xc-cc-live-launch--hidden", signal);
@@ -161,6 +179,9 @@ export function initializeCannonClash(context = {}) {
   const redHud = playerPanel("red", "Spieler 2");
 
   const turnPanel = createElement(documentRef, "div", "xc-cc-hud-panel xc-cc-hud-panel--turn");
+  const tacticalHud=createElement(documentRef,"p","xc-cc-tactic-hud","");
+  tacticalHud.setAttribute("role","status");
+  turnPanel.appendChild(tacticalHud);
   const slotsRow = createElement(documentRef, "div", "xc-cc-hud-slots");
   // True while a real Autodarts match is being mirrored read-only; demo
   // actions (slot darts, Next, Rückgängig) are disabled in that case.
@@ -169,15 +190,16 @@ export function initializeCannonClash(context = {}) {
   let boardAdapter = null;
   let boardNotice = "";
   let boardFailed = false;
-  let boardAwaitClear = false;
+  let boardHandoffAfterRequest = null;
   let botVisit = null;
+  let paused=false, resumePending=false;
   // Darts of a completed visit, kept on display until "Next" simulates
   // pulling the darts out of the board (the real take-out wait).
   let pendingResultDarts = null;
   const slotButtons = [];
   for (let index = 0; index < 3; index += 1) {
     const slot = createButton(documentRef, "—", () => {
-      if (liveMode || boardMode || botVisit) {
+      if (liveMode || boardMode || botVisit || paused) {
         return;
       }
       const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -192,14 +214,17 @@ export function initializeCannonClash(context = {}) {
       // Board simulation: a click on a free slot fires a random
       // attainable dart value, like an autoscoring board would.
       closeCorrection();
-      submitDart(randomAttainableScore());
+      if (controller.getState()?.play?.tactics) {
+        const dart=randomCannonClashDart();
+        submitDart(dart.score,false,dart.segment);
+      } else submitDart(randomAttainableScore());
     }, "xc-cc-hud-slot", signal);
     slotsRow.appendChild(slot);
     slotButtons.push(slot);
   }
-  function submitDart(score, correcting = false) {
+  function submitDart(score, correcting = false, segment=null) {
     const visit = controller.getState()?.currentVisit;
-    const result = correcting ? controller.replaceLastDart(score) : controller.applyScore(score);
+    const result = correcting ? controller.replaceLastDart(score,segment) : controller.applyScore(score,segment);
     if (visit && !result.state?.currentVisit) {
       // The domain closes the visit on a win too, including a corrected dart.
       pendingResultDarts = [...(correcting ? visit.darts.slice(0, -1) : visit.darts), score];
@@ -255,21 +280,24 @@ export function initializeCannonClash(context = {}) {
   hud.appendChild(hudPanels);
 
   const actions = createElement(documentRef, "div", "xc-cc-hud-actions");
+  const actionOptions=createElement(documentRef,"details","xc-cc-action-options");
+  actionOptions.appendChild(createElement(documentRef,"summary","","Optionen"));
   // Next ends the current player's set (early take-out is announced in
   // the banner) and calls up the next player. Beenden ends the battle
   // and returns to the pre-battle lobby. Dart correction happens by
   // clicking the last dart slot; there is no Reset button.
   const startVisitButton = createButton(documentRef, "Next", () => {
-    if (liveMode || boardMode || botVisit) {
+    if (liveMode || boardMode || botVisit || paused) {
       return;
     }
     pendingResultDarts = null;
     controller.nextTurn();
+    settleCompletedMatch();
     syncBotTurn();
     updateHud();
   }, "xc-cc-primary", signal);
   const undoButton = createButton(documentRef, "Rückgängig", () => {
-    if (liveMode || boardMode || botVisit) {
+    if (liveMode || boardMode || botVisit || paused) {
       return;
     }
     pendingResultDarts = null;
@@ -279,7 +307,17 @@ export function initializeCannonClash(context = {}) {
     updateHud();
   }, "", signal);
   const endBattleButton = createButton(documentRef, "Beenden", () => liveMode ? hideDemo() : showEndConfirm(), "", signal);
-  [startVisitButton, undoButton, endBattleButton].forEach((button) => actions.appendChild(button));
+  const pauseButton=createButton(documentRef,"Pause",()=>{
+    if(liveMode||boardFailed||controller.getState()?.phase==="finished")return;
+    if(boardMode){
+      if(paused){if(boardAdapter?.resumeManual()){resumePending=true;setBoardNotice("Warte auf identischen Board-Zustand …");updateHud();}}
+      else boardAdapter?.pauseManual();
+    } else if(paused) resumeLocal();
+    else pauseLocal();
+  },"",signal);
+  [startVisitButton, pauseButton, endBattleButton].forEach(button=>actions.appendChild(button));
+  actionOptions.appendChild(undoButton);
+  actions.appendChild(actionOptions);
   hud.appendChild(actions);
 
   const soundControls = [];
@@ -321,7 +359,7 @@ export function initializeCannonClash(context = {}) {
     soundControls.push({ mute, volume, musicToggle, musicVolume });
     syncSoundControls();
   }
-  addSoundControls(actions);
+  addSoundControls(actionOptions);
   overlay.root.addEventListener("pointerdown", () => { void audio.unlock(); }, signal ? { signal } : undefined);
   overlay.root.addEventListener("keydown", () => { void audio.unlock(); }, signal ? { signal } : undefined);
 
@@ -339,6 +377,7 @@ export function initializeCannonClash(context = {}) {
   const endConfirmActions = createElement(documentRef, "div", "xc-cc-confirm__actions");
   const endConfirmYes = createButton(documentRef, "Ja, beenden", () => {
     hideEndConfirm();
+    if(tournamentSession){closeTournamentCannon();return;}
     if (liveMode) {
       // Live mode is read-only; just hide the overlay.
       hideDemo();
@@ -384,6 +423,7 @@ export function initializeCannonClash(context = {}) {
     DEMO_INFO_TEXT
   );
   hud.appendChild(demoInfo);
+  const renderHighlights=mountArcadeHighlightCard(hud);
   const gameActivationLink=createBoardActivationLink(documentRef,hud);
   overlay.root.appendChild(hud);
 
@@ -487,6 +527,10 @@ export function initializeCannonClash(context = {}) {
   let correctionIndex = -1;
   let correctionOpen = false;
   let correctionCurrentScore = null;
+  let correctionCurrentSegment=null;
+  let correctionCellSegments=[];
+  const canonicalSegment=segment=>segment.bed==="MISS"?"MISS":segment.bed==="BULL"?"D25":segment.bed==="25"?"S25":segment.bed+segment.number;
+  const segmentFromCanonical=segment=>segment==="MISS"?{bed:"MISS"}:segment==="D25"?{bed:"BULL"}:segment==="S25"?{bed:"25"}:parseCannonClashSegment(segment)?{bed:segment[0],number:Number(segment.slice(1))}:null;
   let correctionCellScores = [];
 
   function showCorrectionError(message) {
@@ -495,6 +539,12 @@ export function initializeCannonClash(context = {}) {
   }
 
   function submitCustomValue() {
+    if(controller.getState()?.play?.tactics){
+      const raw=String(correctionInput.value).trim().toUpperCase(),segment=raw==="0"?"MISS":raw;
+      const parsed=parseCannonClashSegment(segment);
+      if(!parsed){showCorrectionError("Für Taktik das genaue Feld eingeben: S16, D8, T20, S25, D25 oder 0.");return;}
+      applyCorrection(parsed.score,segment);return;
+    }
     const value = Number(correctionInput.value.trim());
     if (!Number.isInteger(value) || !ATTAINABLE_DART_SCORES.includes(value)) {
       showCorrectionError("Nur erreichbare Werte 0–60 (z. B. 60 = Triple 20).");
@@ -542,8 +592,8 @@ export function initializeCannonClash(context = {}) {
     windowRef?.removeEventListener?.("keydown", onCorrectionKeyDown);
   }
 
-  function applyCorrection(score) {
-    if (liveMode || boardMode || botVisit) {
+  function applyCorrection(score,segment=null) {
+    if (liveMode || boardMode || botVisit || paused) {
       closeCorrection();
       return;
     }
@@ -552,7 +602,7 @@ export function initializeCannonClash(context = {}) {
       return;
     }
     if (correctionIndex >= 0) {
-      submitDart(score, true);
+      submitDart(score, true,controller.getState()?.play?.tactics?segment:null);
     }
     closeCorrection();
   }
@@ -565,7 +615,7 @@ export function initializeCannonClash(context = {}) {
       return;
     }
     if (event.key === "0") {
-      applyCorrection(0);
+      applyCorrection(0,"MISS");
       return;
     }
     const cellNumber = Number(event.key);
@@ -573,7 +623,7 @@ export function initializeCannonClash(context = {}) {
       const cell = correctionGrid.children?.[cellNumber - 1];
       const score = correctionCellScores[cellNumber - 1];
       if (cell && !cell.disabled && typeof score === "number") {
-        applyCorrection(score);
+        applyCorrection(score,correctionCellSegments[cellNumber-1]);
       }
     }
   }
@@ -585,19 +635,20 @@ export function initializeCannonClash(context = {}) {
     const neighbours = neighboursForSegment(centerSegment);
     const ordered = [...neighbours.slice(0, 4), centerSegment, ...neighbours.slice(4)];
     correctionCellScores = ordered.map((segment) => scoreForSegment(segment));
+    correctionCellSegments=ordered.map(canonicalSegment);
     ordered.forEach((segment) => {
       const isCenter = segment === centerSegment;
       const score = scoreForSegment(segment);
       const cell = createButton(
         documentRef,
         segmentLabel(segment),
-        () => applyCorrection(score),
+        () => applyCorrection(score,canonicalSegment(segment)),
         `xc-cc-correction__cell xc-cc-correction__cell--${bedClassForSegment(segment)}${isCenter ? " xc-cc-correction__cell--current" : ""}`,
         signal
       );
       // A different field can score the same value (e.g. D8 = 16);
       // such cells change nothing, so they stay disabled.
-      cell.disabled = score === correctionCurrentScore;
+      cell.disabled = controller.getState()?.play?.tactics ? canonicalSegment(segment)===correctionCurrentSegment : score === correctionCurrentScore;
       cell.setAttribute("aria-label", segmentLabel(segment));
       cell.setAttribute("title", segmentLabel(segment));
       correctionGrid.appendChild(cell);
@@ -605,7 +656,7 @@ export function initializeCannonClash(context = {}) {
   }
 
   function openCorrection(index) {
-    if (liveMode || boardMode || botVisit) {
+    if (liveMode || boardMode || botVisit || paused) {
       return;
     }
     const darts = controller.getState()?.currentVisit?.darts ?? [];
@@ -616,7 +667,13 @@ export function initializeCannonClash(context = {}) {
     correctionInput.value = "";
     correctionError.textContent = "";
     correctionError.classList?.remove("xc-cc-correction__error--visible");
-    const segment = segmentForScore(current);
+    const isTactics=Boolean(controller.getState()?.play?.tactics);
+    correctionCurrentSegment=controller.getState()?.currentVisit?.segments?.[index]??null;
+    correctionInput.inputMode=isTactics?"text":"numeric";
+    correctionInput.maxLength=isTactics?4:2;
+    correctionInput.placeholder=isTactics?"S16/D8":"0–60";
+    correctionInput.setAttribute("aria-label",isTactics?"Genaues Dartfeld":"Beliebiger Dartwert (0–60)");
+    const segment = isTactics?(segmentFromCanonical(correctionCurrentSegment)??segmentForScore(current)):segmentForScore(current);
     correctionHeader.textContent = `Ändere: ${segmentLabel(segment)}`;
     setCorrectingSlot(index);
     renderCorrectionGrid(segment);
@@ -640,16 +697,19 @@ export function initializeCannonClash(context = {}) {
 
   // ----- Pre-battle lobby (player selection, shuffle, start) -----
   const lobby = createElement(documentRef, "div", "xc-cc-lobby");
-  lobby.appendChild(createElement(documentRef, "h2", "xc-cc-lobby-title", "CANNON CLASH"));
-  lobby.appendChild(createElement(documentRef, "p", "xc-cc-lobby-subtitle", "TWO CASTLES · THREE DARTS · ONE BATTLE"));
+  const setupBody=createElement(documentRef,"div","xc-cc-setup-body");
+  lobby.appendChild(setupBody);
+  setupBody.appendChild(createElement(documentRef, "h2", "xc-cc-lobby-title", "CANNON CLASH"));
+  setupBody.appendChild(createElement(documentRef, "p", "xc-cc-lobby-subtitle", "TWO CASTLES · THREE DARTS · ONE BATTLE"));
 
-  addSoundControls(lobby);
+  addSoundControls(setupBody);
 
   // Two default players; local games support two to eight participants.
   let localSequence = 0;
   let lobbyPlayers = DEMO_PLAYERS.slice(0, 2).map((player) => localPlayer(player.id, player.name));
   const nextId = () => `local-${++localSequence}`;
 
+  setupBody.appendChild(createElement(documentRef,"h3","xc-cc-setup-step","1. Spieler und Teams"));
   const teamsRow = createElement(documentRef, "div", "xc-cc-lobby-teams");
   function lobbyPlayerPanel(team, title) {
     const panel = createElement(documentRef, "div", `xc-cc-lobby-team xc-cc-lobby-team--${team}`);
@@ -663,7 +723,9 @@ export function initializeCannonClash(context = {}) {
   teamsRow.appendChild(lobbyBlue.panel);
   teamsRow.appendChild(createElement(documentRef, "div", "xc-cc-lobby-vs", "VS"));
   teamsRow.appendChild(lobbyRed.panel);
-  lobby.appendChild(teamsRow);
+  setupBody.appendChild(teamsRow);
+  const teamNote=createElement(documentRef,"p","xc-cc-lobby-note","");setupBody.appendChild(teamNote);
+  const teamScrollHint=createElement(documentRef,"small","xc-cc-team-scroll-hint","");teamScrollHint.hidden=true;teamNote.appendChild(teamScrollHint);
   function selectControl(label, items, selected) {
     const node = createElement(documentRef, "select", "xc-cc-lobby-select");
     node.setAttribute("aria-label", label);
@@ -686,18 +748,18 @@ export function initializeCannonClash(context = {}) {
     lobbyPlayers = shuffleRoster(lobbyPlayers);
     renderLobby();
   }, "", signal);
-  const nativeButton = createButton(documentRef, "Native Spieler übernehmen", previewNativeLobby, "", signal);
+  const nativeButton = createButton(documentRef, "Autodarts-Spieler übernehmen", previewNativeLobby, "", signal);
   [addPlayerButton, shuffleButton, nativeButton].forEach((button) => rosterActions.appendChild(button));
-  lobby.appendChild(rosterActions);
+  setupBody.appendChild(rosterActions);
   const rosterStatus = createElement(documentRef, "p", "xc-cc-lobby-note", "");
   rosterStatus.setAttribute("role", "status");
-  lobby.appendChild(rosterStatus);
+  setupBody.appendChild(rosterStatus);
   const importPreview = createElement(documentRef, "div", "xc-cc-lobby-import");
-  lobby.appendChild(importPreview);
+  setupBody.appendChild(importPreview);
 
   // The button is only shown inside the actual native lobby route. It opens
   // a local preview; the standard Autodarts UI remains the selection UI.
-  const nativeLauncher = createButton(documentRef, "Cannon Clash · Native Spieler übernehmen", () => {
+  const nativeLauncher = createButton(documentRef, "Cannon Clash · Autodarts-Spieler übernehmen", () => {
     if (boardMode || liveMode || botVisit) return;
     if(showDemo())void previewNativeLobby();
   }, "xc-cc-live-launch xc-cc-native-launch xc-cc-live-launch--hidden", signal);
@@ -706,7 +768,7 @@ export function initializeCannonClash(context = {}) {
   async function previewNativeLobby() {
     const id = currentNativeLobbyId(windowRef?.location);
     if (!id) {
-      rosterStatus.textContent = "Eine private native Autodarts-Lobby öffnen, Spieler wählen und dort Cannon Clash · Native Spieler übernehmen anklicken.";
+      rosterStatus.textContent = "Eine private native Autodarts-Lobby öffnen, Spieler wählen und dort Cannon Clash · Autodarts-Spieler übernehmen anklicken.";
       return;
     }
     const epoch = ++nativeImportEpoch;
@@ -750,12 +812,29 @@ export function initializeCannonClash(context = {}) {
   // Starting points per player: X01-style presets (180 = the real
   // Cannon Clash value) plus a free numeric input.
   let lobbyXpPerPlayer = 180;
+  let lastLocalStarter=null,lastRosterKey=null;
+  setupBody.appendChild(createElement(documentRef,"h3","xc-cc-setup-step","2. Spielregeln und Dauer"));
+  const gameOptions=createElement(documentRef,"div","xc-cc-game-options");
+  const advanced=createElement(documentRef,"details","xc-cc-advanced");const advancedSummary=createElement(documentRef,"summary","","Erweiterte Zeitplanung: Niveau und Aufnahmedauer");advancedSummary.appendChild(createElement(documentRef,"small","xc-cc-scroll-hint"," · bei Bedarf nach unten scrollen"));advanced.appendChild(advancedSummary);
+  const advancedOptions=createElement(documentRef,"div","xc-cc-game-options");advanced.appendChild(advancedOptions);
+  function setting(label,choices,value,host=gameOptions){
+    const control=selectControl(label,choices,value);
+    const row=createElement(documentRef,"label","xc-cc-game-option");row.appendChild(createElement(documentRef,"span","",label));row.appendChild(control);host.appendChild(row);return control;
+  }
+  const gameMode=setting("Punktewertung",[["classic","Classic (Dartwert)"],["tactics","Taktik (Zielbonus)"]],"classic");
+  const finishMode=setting("Spielabschluss",[["classic","Sofort-KO (Classic)"],["fair","Fair (gleiche Aufnahmen)"]],"classic");
+  const durationMode=setting("Spielzeit",[["short","Kurz · 10-15 Min."],["normal","Normal · 20-30 Min."],["long","Lang · 40-50 Min."],["expert","Expert · XP pro Spieler"]],"normal");
+  const skillMode=setting("Erwartete Punkte / Aufnahme",[["20","Anfänger · 20"],["54","Gemischt · 54"],["90","Fortgeschritten · 90"]],"54",advancedOptions);
+  const paceMode=setting("Aufnahme inkl. Abziehen",[["20","20 s (schnell)"],["35","35 s (Standard)"],["50","50 s"],["65","65 s"],["90","90 s"],["120","120 s (langsam)"]],"35",advancedOptions);
+  const advancedInfo=createElement(documentRef,"p","xc-cc-lobby-note xc-cc-advanced-info","");advanced.appendChild(advancedInfo);
+  const durationInfo=createElement(documentRef,"p","xc-cc-duration-info","");durationInfo.setAttribute("role","status");setupBody.appendChild(gameOptions);setupBody.appendChild(durationInfo);setupBody.appendChild(advanced);
   const xpPresets = [180, 301, 501, 701, 1001];
   const xpRow = createElement(documentRef, "div", "xc-cc-lobby-xp");
   xpRow.appendChild(createElement(documentRef, "span", "xc-cc-lobby-xp-label", "Start-XP pro Spieler:"));
   const xpButtons = xpPresets.map((value) => {
     const button = createButton(documentRef, String(value), () => {
       lobbyXpPerPlayer = value;
+      durationMode.value="expert";
       xpInput.value = "";
       renderXpPresets();
     }, "xc-cc-lobby-xp-button", signal);
@@ -774,6 +853,7 @@ export function initializeCannonClash(context = {}) {
     const value = Number(String(xpInput.value ?? "").trim());
     if (Number.isInteger(value) && value >= 1 && value <= 10000) {
       lobbyXpPerPlayer = value;
+      durationMode.value="expert";
       renderXpPresets();
     } else {
       xpInput.value = String(lobbyXpPerPlayer);
@@ -787,45 +867,73 @@ export function initializeCannonClash(context = {}) {
   }, signal ? { signal } : undefined);
   xpInput.addEventListener("blur", commitXpInput, signal ? { signal } : undefined);
   xpRow.appendChild(xpInput);
-  lobby.appendChild(xpRow);
+  setupBody.appendChild(xpRow);
 
-  function renderXpPresets() {
-    xpButtons.forEach((button) => {
-      button.setAttribute("aria-pressed", String(Number(button.textContent) === lobbyXpPerPlayer));
-    });
+  function restoreStandalone(){
+    if(!tournamentPrevious)return;const p=tournamentPrevious;tournamentPrevious=null;lobbyPlayers=p.roster;gameMode.value=p.points;finishMode.value=p.finish;durationMode.value=p.duration;skillMode.value=p.skill;paceMode.value=p.pace;lobbyXpPerPlayer=p.xp;xpInput.value=p.xpText;lastLocalStarter=p.starter;lastRosterKey=p.rosterKey;advanced.open=p.advanced;
   }
+  function selectedDuration(){
+    return estimateCannonClashDuration({players:lobbyPlayers,teams:lobbyTeams(),preset:durationMode.value,humanPpr:Number(skillMode.value),humanSeconds:Number(paceMode.value),xpPerPlayer:lobbyXpPerPlayer,tactics:gameMode.value==="tactics"});
+  }
+  function selectedMatchConfig(){
+    const projection=selectedDuration(),seed=Math.floor(Math.random()*2**32)>>>0;
+    const rosterKey=JSON.stringify(lobbyTeams());
+    const starter=finishMode.value==="classic"?"blue":lastRosterKey===rosterKey&&lastLocalStarter?lastLocalStarter==="blue"?"red":"blue":null;
+    return {xpPerPlayer:lobbyXpPerPlayer,play:{finish:finishMode.value,tactics:gameMode.value==="tactics",seed,starter,maxXp:projection.maxXp}};
+  }
+  function startConfiguredMatch(){
+    const players=lobbyPlayers.map(player=>({id:player.id,name:player.name}));
+    const result=controller.startMatch(players,lobbyTeams(),selectedMatchConfig());
+    lastLocalStarter=result.state?.startingTeam;lastRosterKey=JSON.stringify(lobbyTeams());paused=false;resumePending=false;return result;
+  }
+  function renderXpPresets(){
+    const tactics=gameMode.value==="tactics";if(tactics)finishMode.value="fair";finishMode.disabled=tactics;xpRow.hidden=durationMode.value!=="expert";
+    xpButtons.forEach(button=>button.setAttribute("aria-pressed",String(Number(button.textContent)===lobbyXpPerPlayer)));
+    const duration=selectedDuration();const modeHint=tactics?" · Taktik braucht Fair: Ziel +15 XP, max. +30 / Aufnahme.":finishMode.value==="fair"?" · Sieg erst nach gleich vielen Teamaufnahmen.":" · Sofort-KO.";
+    advancedInfo.textContent="Planung: ca. "+duration.teamVisits+" Aufnahmen je Team, erwartete Punkte je Aufnahme Blau/Rot "+duration.expectedBlue+"/"+duration.expectedRed+". Aufnahme inkl. Abziehen "+paceMode.value+" s; ohne Stechen.";
+    durationInfo.textContent=String(duration.maxXp)+" XP je Burg · geschätzt "+duration.minutes+" Min."+modeHint+(duration.warning?" ⚠ Lange Partie! Zeit oder XP reduzieren.":"")+" (Schätzung ohne Stechen).";
+    durationInfo.classList.toggle("xc-cc-duration-warning",duration.warning);
+  }
+  for(const control of [gameMode,finishMode,durationMode,skillMode,paceMode])control.addEventListener("change",renderXpPresets,signal?{signal}:undefined);
 
   // A local board is the default. Simulation is a deliberately separate
   // secondary action, never an automatic fallback after a board error.
+  const startArea=createElement(documentRef,"div","xc-cc-start-area");
+  startArea.appendChild(createElement(documentRef,"h3","xc-cc-setup-step","3. Spielen"));
   const boardPanel = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const boardInput = createElement(documentRef, "input", "xc-cc-lobby-input");
   boardInput.type = "text";
   boardInput.placeholder = "192.168.x.x";
   boardInput.value = loadBoardPreference(windowRef);
   boardInput.setAttribute("aria-label", "Private IPv4-Adresse des Board Managers");
-  const boardButton = createButton(documentRef, "Partie starten (echtes Board)", startBoard, "xc-cc-primary", signal);
+  const boardButton = createButton(documentRef, "Am Dartboard starten", startBoard, "xc-cc-primary", signal);
+  boardButton.setAttribute("data-xc-arcade-start","board");
   boardPanel.appendChild(boardInput);
   boardPanel.appendChild(boardButton);
-  lobby.appendChild(boardPanel);
+  startArea.appendChild(boardPanel);
   const boardStatus = createElement(documentRef, "p", "xc-cc-lobby-note",
-    "Standard: echtes Board (experimentell). LAN-IP des Board-Rechners eingeben (Port 3180); localhost bezeichnet dieses Browser-Gerät. Die Adresse bleibt auf diesem Browser gespeichert.");
+    "Board-Adresse (LAN) eingeben; beim Start wird die Verbindung geprüft. Simulation startet ohne Board.");
   boardStatus.setAttribute("role", "status");
-  lobby.appendChild(boardStatus);
-  const lobbyActivationLink=createBoardActivationLink(documentRef,lobby);
+  startArea.appendChild(boardStatus);
+  const lobbyActivationLink=createBoardActivationLink(documentRef,startArea);
   let activationEvidence=null;
   const syncActivationLinks=()=>{const evidence=activationEvidence??{};const inLobby=!lobby.classList.contains("xc-cc-lobby--hidden");setBoardActivationLink(gameActivationLink,evidence.input,inLobby?undefined:evidence.code);setBoardActivationLink(lobbyActivationLink,evidence.input,inLobby?evidence.code:undefined);};
   const clearActivationLinks=()=>{activationEvidence=null;syncActivationLinks();};
-  boardInput.addEventListener("input",clearActivationLinks,signal?{signal}:undefined);
+  function refreshBoardSetup(){boardStatus.textContent=!lobbyPlayers.some(p=>p.kind==="human")?"Echtes Board benötigt mindestens einen Menschen. Simulation auch nur mit Bots möglich.":boardEndpoint(boardInput.value)?"Dartboard-Adresse eingetragen; Verbindung wird beim Start geprüft.":"Dartboard einrichten: Private IP des Dartboards im Heimnetz eingeben, z.B. 192.168.1.50."; }
+  boardInput.addEventListener("input",()=>{clearActivationLinks();refreshBoardSetup();},signal?{signal}:undefined);
   const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
-  const startBattleButton = createButton(documentRef, "Demo starten (simuliert)", startBattle, "", signal);
-  const lobbyEndButton = createButton(documentRef, "Main menu", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
+  const practice=installArcadePractice({root:overlay.root,host:lobbyActions,game:"cannon-clash",getBoardIp:()=>boardInput.value,gmRequest:context.gmRequest,canOpen:()=>!overlay.root.classList.contains("xc-cc-hidden")&&!lobby.classList.contains("xc-cc-lobby--hidden")&&!boardMode&&!liveMode,canUseBoard:()=>!boardMode&&!liveMode&&!isPracticeNativeRouteBlocked(windowRef?.location)&&canStartLocal()});
+  const startBattleButton = createButton(documentRef, "Ohne Board ausprobieren", startBattle, "", signal);
+  startBattleButton.setAttribute("data-xc-arcade-start","simulation");
+  const lobbyEndButton = createButton(documentRef, "Hauptmenü", () => { nativeImportEpoch += 1; stopBoard(); hideDemo(); }, "", signal);
   [startBattleButton, lobbyEndButton].forEach((button) => lobbyActions.appendChild(button));
-  lobby.appendChild(lobbyActions);
-  lobby.appendChild(createElement(
+  startArea.appendChild(lobbyActions);
+  lobby.appendChild(startArea);
+  startArea.appendChild(createElement(
     documentRef,
     "p",
     "xc-cc-lobby-note",
-    "Demo nur zum Testen ohne echtes Board · Pro Spielerplatz Mensch oder Bot-Stufe 1–11 auswählen · 2–8 Spieler, zwei Teams · lokale Bots"
+    "Simulation nur zum Ausprobieren ohne echtes Board."
   ));
   overlay.root.appendChild(lobby);
 
@@ -836,19 +944,25 @@ export function initializeCannonClash(context = {}) {
   function renderLobby() {
     boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");
     addPlayerButton.disabled=lobbyPlayers.length>=8;
+    if(!activationEvidence)refreshBoardSetup();
     const teams=lobbyTeams();
+    teamNote.textContent=`${lobbyPlayers.length} Spieler · ${teams.blue.length} : ${teams.red.length} · `+(teams.blue.length===teams.red.length?"Teams gleich groß. Mit „Teams mischen“ neu aufteilen.":"Gleiche Teamaufnahmen bedeuten unterschiedlich viele Würfe pro Person. Für gleiche persönliche Chancen gerade Spielerzahl wählen.");
+    teamScrollHint.textContent=" · Teamlisten scrollen";teamScrollHint.hidden=lobbyPlayers.length<=4;teamNote.appendChild(teamScrollHint);
     for(const [target,team] of [[lobbyBlue,"blue"],[lobbyRed,"red"]]){
       while(target.list.children.length)target.list.removeChild(target.list.children[0]);
       for(const playerId of teams[team]){
         const index=lobbyPlayers.findIndex(p=>p.id===playerId);if(index<0)continue;const player=lobbyPlayers[index],slot=index+1;
         const {row}=createPartyPlayerEditor({documentRef,player,slot,rowTag:"li",rowClass:"xc-cc-lobby-slot",nameClass:"xc-cc-lobby-rename",nameLabel:`Spielername Spielerplatz ${slot}`,kindLabel:`Teilnehmerart Spielerplatz ${slot}`,maxLength:16,
-          listen:(el,type,fn)=>el.addEventListener(type,fn,signal?{signal}:undefined),removeDisabled:lobbyPlayers.length<=2,onRemove(){if(lobbyPlayers.length>2){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==player.id);renderLobby();}},onChange(next){lobbyPlayers[index]=next;boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");}});
+          listen:(el,type,fn)=>el.addEventListener(type,fn,signal?{signal}:undefined),removeDisabled:lobbyPlayers.length<=2,onRemove(){if(lobbyPlayers.length>2){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==player.id);renderLobby();}},onChange(next){lobbyPlayers[index]=next;boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");refreshBoardSetup();renderXpPresets();}});
         target.list.appendChild(row);
       }
     }
+    renderXpPresets();
+    lockTournamentCannonLobby();
   }
 
   function showLobby() {
+    fullscreen.leave();paused=false;resumePending=false;
     audio.stop();music.stop();
     lobby.classList.remove("xc-cc-lobby--hidden");
     syncActivationLinks();
@@ -861,22 +975,23 @@ export function initializeCannonClash(context = {}) {
   }
 
   function getBotTurn() {
-    if (!botVisit || liveMode || boardFailed) return null;
+    if (!botVisit || liveMode || boardFailed || paused) return null;
     const state = controller.getState();
     if (!state || state.phase === "finished") return null;
     const visit = state.currentVisit;
     if (visit && visit.visitId !== botVisit.visitId) return null;
-    return { ...botVisit, kind: "bot", ended: !visit, dartIndex: visit?.darts.length ?? 3 };
+    return { ...botVisit, kind: "bot", ended: !visit || visit.darts.length>=state.dartsPerVisit,target:chooseCannonClashBotTargetR5(botVisit.level,state,{roster:lobbyPlayers,humanPpr:Number(skillMode.value)}), dartIndex: visit?.darts.length ?? 3 };
   }
   const botCoordinator = createBotTurnCoordinator({
     getTurn: getBotTurn,
     isAnimating: () => controller.queue.pendingCount > 0,
-    onDart(event) { submitDart(event.score); },
+    onDart(event) { submitDart(event.score,false,event.segment); },
     onEnd() {
-      if (boardMode) boardAwaitClear = true;
+      if (boardMode) boardHandoffAfterRequest = boardAdapter?.getRequestSequence() ?? Infinity;
       botVisit = null;
       pendingResultDarts = null;
       controller.nextTurn();
+      settleCompletedMatch();
       syncBotTurn();
       updateHud();
     },
@@ -885,14 +1000,34 @@ export function initializeCannonClash(context = {}) {
     botCoordinator.stop();
     botVisit = null;
   }
+  function lockTournamentCannonLobby(){if(!tournamentSession)return;
+    lockArcadeTournamentLobby(overlay.root,tournamentSession,{extra:[".xc-cc-lobby-select[aria-label='Punktewertung']",".xc-cc-lobby-select[aria-label='Spielabschluss']"],boardStart:boardButton,simulationStart:startBattleButton,labelHost:setupBody});
+    addPlayerButton.disabled=true;shuffleButton.disabled=true;nativeButton.disabled=true;gameMode.disabled=true;finishMode.disabled=true;
+  }
+  function closeTournamentCannon(){stopBotTurn();stopBoard();controller.cancelAll();liveAdapter.start();hideDemo();}
+  function settleCompletedMatch(){
+    if(controller.getState()?.phase!=="finished")return false;
+    stopBotTurn();music.stop();boardHandoffAfterRequest=null;if(boardMode){boardAdapter?.stop();setBoardNotice("Board (experimentell) · Partie beendet.");}
+    if(tournamentSession){const finished=controller.getState();tournamentSession.complete(rankingByWinners(finished.players,finished.winner?finished.teams[finished.winner].playerIds:[],{draw:finished.draw===true}));}return true;
+  }
+  function pauseLocal(){
+    paused=true;resumePending=false;stopBotTurn();controller.cancelAll();audio.stop();music.stop();closeCorrection();
+    if(boardMode)setBoardNotice("Pause. Board nicht berühren: beim Fortsetzen wird der unveränderte Zustand geprüft.");updateHud();
+  }
+  function resumeLocal(){paused=false;resumePending=false;updateHud();if(controller.getState()?.phase!=="finished"){void music.start();syncBotTurn();}}
   function syncBotTurn() {
+    if(paused||boardFailed||controller.getState()?.phase==="finished")return;
+    // Neither a human nor a consecutive bot may start on a stale empty GET.
+    if(boardMode&&boardHandoffAfterRequest!==null){
+      stopBotTurn();
+      setBoardNotice("Board (experimentell) · Warte auf leeres Board nach Bot-Aufnahme.");
+      return;
+    }
     const visit = controller.getState()?.currentVisit;
     const player = lobbyPlayers.find((entry) => entry.id === visit?.playerId);
     if (player?.kind !== "bot") {
       stopBotTurn();
-      if (boardMode && !boardFailed) setBoardNotice(boardAwaitClear
-        ? "Board (experimentell) · Warte auf leeres Board nach Bot-Aufnahme."
-        : "Board (experimentell) · Wirf und ziehe die Darts am Board ab.");
+      if (boardMode && !boardFailed) setBoardNotice("Board (experimentell) · Wirf und ziehe die Darts am Board ab.");
       return;
     }
     botVisit = { key: visit.visitId, playerId: player.id, visitId: visit.visitId, level: player.botLevel, speed: player.speed };
@@ -913,7 +1048,7 @@ export function initializeCannonClash(context = {}) {
     boardAdapter = null;
     boardMode = false;
     boardFailed = false;
-    boardAwaitClear = false;
+    boardHandoffAfterRequest = null;
     boardNotice = "";
     boardButton.disabled = false;
     startBattleButton.disabled = false;
@@ -927,13 +1062,14 @@ export function initializeCannonClash(context = {}) {
     demoInfo.textContent = message;
   }
 
-  function startBoard() {
+  function startBoard(event) {
+    if(!practice.beforeMatch())return;
     clearActivationLinks();
     if (liveMode || boardMode || !canStartLocal()) return;
     if (!lobbyPlayers.some((player) => player.kind === "human")) { boardStatus.textContent = "Board-Modus benötigt mindestens einen Menschen."; return; }
     stopBotTurn();
     boardFailed = false;
-    boardAwaitClear = false;
+    boardHandoffAfterRequest = null;
     if (!boardEndpoint(boardInput.value)) {
       boardStatus.textContent = "Bitte die private LAN-IPv4-Adresse des Board-Rechners eingeben (ohne URL, optional :3180). Keine Demo gestartet.";
       boardInput.focus?.();
@@ -943,6 +1079,7 @@ export function initializeCannonClash(context = {}) {
       boardStatus.textContent = "Tampermonkey-Netzwerkzugriff fehlt. Userscript und GM_xmlhttpRequest prüfen. Keine Demo gestartet.";
       return;
     }
+    fullscreen.enter(event);
     saveBoardPreference(windowRef, boardInput.value);
     liveAdapter.stop();
     boardMode = true;
@@ -959,14 +1096,14 @@ export function initializeCannonClash(context = {}) {
         ready = true;
         closeCorrection();
         pendingResultDarts = null;
-        controller.startMatch(lobbyPlayers.map((player) => ({ id: player.id, name: player.name })), lobbyTeams(), lobbyXpPerPlayer);
+        startConfiguredMatch();
         controller.startVisit();
         syncBotTurn();
         music.newSession();void music.start();hideLobby();
         updateHud();
       },
-      onSnapshot(snapshot) {
-        if ((botVisit || boardAwaitClear) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
+      onSnapshot(snapshot, metadata) {
+        if ((botVisit || boardHandoffAfterRequest!==null) && (snapshot.phase === "taking" || snapshot.darts.length > 0)) {
           boardFailed = true;music.stop();
           controller.cancelAll();
           boardAdapter?.stop();
@@ -975,11 +1112,17 @@ export function initializeCannonClash(context = {}) {
           updateHud();
           return false;
         }
-        if (boardAwaitClear && !botVisit) { boardAwaitClear = false; setBoardNotice("Board (experimentell) · Wirf und ziehe die Darts am Board ab."); }
+        if (boardHandoffAfterRequest!==null && Number.isInteger(metadata?.requestSequence) &&
+            metadata.requestSequence>boardHandoffAfterRequest &&
+            ["ready","cleared"].includes(snapshot.phase) && snapshot.darts.length===0) {
+          boardHandoffAfterRequest=null;
+          syncBotTurn();
+          updateHud();
+        }
         return true;
       },
-      onDart(score) {
-        if (botVisit || boardAwaitClear) {
+      onDart(score,entry) {
+        if (botVisit || boardHandoffAfterRequest!==null) {
           boardFailed = true;music.stop();
           controller.cancelAll();
           boardAdapter?.stop();
@@ -989,7 +1132,7 @@ export function initializeCannonClash(context = {}) {
           return false;
         }
         if (!controller.getState()?.currentVisit) throw new Error("Kein aktiver Wurf");
-        submitDart(score);
+        submitDart(score,false,entry?.segment??null);
         if (controller.getState()?.phase === "finished") {
           boardAdapter?.stop();
           setBoardNotice("Board (experimentell) · Partie beendet.");
@@ -997,6 +1140,13 @@ export function initializeCannonClash(context = {}) {
         }
         return true;
       },
+      onCorrection(before,after){
+        const visit=controller.getState()?.currentVisit;
+        if(paused||botVisit||boardHandoffAfterRequest!==null||!visit||visit.darts.length!==before.length||!before.every((dart,index)=>dart.score===visit.darts[index]&&dart.segment===visit.segments?.[index]))return false;
+        const corrected=controller.replaceAcceptedDarts(after);if(corrected)updateHud();return corrected;
+      },
+      onPause(){pauseLocal();return true;},
+      onResume(){resumeLocal();return true;},
       onTakeout() {
         pendingResultDarts = null;
         controller.nextTurn();
@@ -1004,7 +1154,7 @@ export function initializeCannonClash(context = {}) {
         updateHud();
       },
       onFault(message,code) {
-        boardFailed = true;music.stop();
+        boardFailed = true;boardHandoffAfterRequest=null;paused=false;resumePending=false;music.stop();
         controller.cancelAll();
         stopBotTurn();
         setBoardNotice("Board gestoppt: " + message + " Bitte Partie neu starten.");
@@ -1019,7 +1169,8 @@ export function initializeCannonClash(context = {}) {
     boardAdapter.start();
   }
 
-  function startBattle() {
+  function startBattle(event) {
+    if(!practice.beforeMatch())return;
     clearActivationLinks();
     if (liveMode || boardMode || !canStartLocal()) {
       return;
@@ -1027,8 +1178,8 @@ export function initializeCannonClash(context = {}) {
     pendingResultDarts = null;
     stopBotTurn();
     liveAdapter.stop();
-    const players = lobbyPlayers.map((player) => ({ id: player.id, name: player.name }));
-    controller.startMatch(players, lobbyTeams(), lobbyXpPerPlayer);
+    fullscreen.enter(event);
+    startConfiguredMatch();
     if (lobbyPlayers.some((player) => player.kind === "bot")) { controller.startVisit(); syncBotTurn(); }
     music.newSession();void music.start();hideLobby();
     updateHud();
@@ -1040,10 +1191,11 @@ export function initializeCannonClash(context = {}) {
     reducedMotion: () => Boolean(motionQuery?.matches),
     onSound: (event) => {
       if (event.type === "cancel" || !overlay.root.classList.contains("xc-cc-hidden")) audio.handle(event);
-      if(event.type==="impact"&&event.won)music.stop();
+      if((event.type==="impact"&&event.won)||event.type==="victory")music.stop();
     },
     onRender: (view) => {
       renderOverlay(overlay, view);
+      renderHighlights(!view.live&&view.sceneState?.phase==="finished"?arcadeHighlightEntries("cannon",view.sceneState,lobbyPlayers):[]);
       // The live adapter reports mode changes only once, but each snapshot
       // can carry new darts and XP.
       if (view.liveSnapshot && liveMode) updateHud(view.liveDartAdded);
@@ -1125,10 +1277,11 @@ export function initializeCannonClash(context = {}) {
       }
       const id = side.playerIds.includes(currentPlayerId) ? currentPlayerId : side.playerIds[side.nextPlayerIndex] ?? side.playerIds[0];
       const player = state.players?.find((entry) => entry.id === id);
-      const isActive = side.playerIds.includes(currentPlayerId);
+      const fairFinal=state.phase==="finished"&&state.play?.finish==="fair";
+      const isActive=fairFinal?state.winner===team:side.playerIds.includes(currentPlayerId);
       const kind = lobbyPlayers.find((entry) => entry.id === id)?.kind;
       const name = `${player?.name ?? id}${!liveMode && kind === "bot" ? " · BOT" : ""}`;
-      target.name.textContent = isActive ? `▶ ${name}` : name;
+      target.name.textContent = fairFinal ? (state.winner===team?"Sieger · ":"")+(team==="blue"?"Team Blau":"Team Rot") : isActive ? `▶ ${name}` : name;
       target.name.classList?.toggle("xc-cc-hud-team--active", isActive);
       target.panel.classList?.toggle("xc-cc-hud-panel--inactive", !isActive);
       const fraction = side.maxXp > 0 ? Math.max(0, Math.min(1, side.xp / side.maxXp)) : 0;
@@ -1161,10 +1314,21 @@ export function initializeCannonClash(context = {}) {
     });
     showTotal(darts.reduce((sum, value) => sum + value, 0), animate);
     renderVisitFeedback(overlay, darts);
-    startVisitButton.textContent = pending && state.phase === "awaitingVisit" ? "Pfeile abgezogen" : "Next";
-    startVisitButton.disabled = liveMode || boardMode || Boolean(botVisit) || state.phase === "finished";
-    undoButton.disabled = liveMode || boardMode || Boolean(botVisit) || !controller.canUndo?.();
-    if (liveMode || boardMode || botVisit) {
+    const visit=state.currentVisit;
+    let status="";
+    if(paused)status=resumePending?"Board wird geprüft …":"PAUSE";
+    else if(state.tieBreak)status=(state.phase==="finished"?"STECHEN ERGEBNIS":"STECHEN "+state.tieBreak.round+"/3")+" · Blau "+(state.tieBreak.scores.blue??"—")+" | Rot "+(state.tieBreak.scores.red??"—");
+    else if(state.provisionalWinner&&state.phase!=="finished")status="Vorläufig 0 XP · faire Antwortaufnahme";
+    else if(visit?.target!=null)status=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?"BONUS VOLL · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+" · Jetzt hohe Punkte werfen":"BONUSZIEL "+(visit.target===25?"BULL":visit.target)+" · +15 XP/Feld · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP;
+    tacticalHud.textContent=status;tacticalHud.hidden=!status;
+    if(visit?.target!=null&&!paused&&!state.tieBreak&&state.provisionalWinner&&state.phase!=="finished")tacticalHud.textContent+=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?" · BONUS VOLL "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP:" · BONUSZIEL "+(visit.target===25?"BULL":visit.target)+" (+"+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+")";
+    slotButtons.forEach((slot,index)=>{const segment=visit?.segments?.[index];slot.classList.toggle("xc-cc-hud-slot--segment",Boolean(state.play?.tactics&&segment&&segment!=="MISS"));if(state.play?.tactics&&segment)slot.textContent=segment==="MISS"?"0":segment+" "+visit.darts[index];});
+    startVisitButton.textContent=(pending&&state.phase==="awaitingVisit")||(state.play?.finish==="fair"&&visit?.darts.length===3)?"Pfeile abgezogen":"Next";
+    startVisitButton.disabled=liveMode||boardMode||Boolean(botVisit)||paused||state.phase==="finished";
+    startVisitButton.hidden=liveMode||boardMode;
+    pauseButton.textContent=paused?"Fortsetzen":"Pause";pauseButton.disabled=liveMode||boardFailed||resumePending||state.phase==="finished";pauseButton.hidden=liveMode;
+    undoButton.disabled=liveMode||boardMode||Boolean(botVisit)||paused||!controller.canUndo?.();undoButton.hidden=liveMode||boardMode;
+    if (liveMode || boardMode || botVisit || paused) {
       slotButtons.forEach((slot) => { slot.disabled = true; });
     }
   }
@@ -1188,13 +1352,24 @@ export function initializeCannonClash(context = {}) {
   }
   updateNativeLauncher();
   const nativeTimer = windowRef?.setInterval?.(updateNativeLauncher, 500) ?? null;
+  gameOptions.addEventListener("change",lockTournamentCannonLobby,signal?{signal}:undefined);
+  const stopTournament=registerArcadeTournamentGame(documentRef,windowRef,{key:"cannon-clash",root:overlay.root,open(session){
+    if(liveMode||boardMode||!overlay.root.classList.contains("xc-cc-hidden"))return false;
+    tournamentPrevious={roster:lobbyPlayers,points:gameMode.value,finish:finishMode.value,duration:durationMode.value,skill:skillMode.value,pace:paceMode.value,xp:lobbyXpPerPlayer,xpText:xpInput.value,starter:lastLocalStarter,rosterKey:lastRosterKey,advanced:advanced.open};
+    tournamentSession=session;nativeImportEpoch++;importPreview.replaceChildren();lobbyPlayers=session.players.map(player=>({...player}));gameMode.value="classic";finishMode.value="fair";durationMode.value="short";
+    if(!showDemo()){tournamentSession=null;restoreStandalone();return false;}
+    lockTournamentCannonLobby();return true;
+  },close:closeTournamentCannon});
+  const arcadeKeys=installArcadeKeys({documentRef,root:overlay.root,helpHost:actionOptions,isActive:()=>!overlay.root.classList.contains("xc-cc-hidden")&&lobby.classList.contains("xc-cc-lobby--hidden"),actions:{pause:()=>paused?null:pauseButton,resume:()=>paused?pauseButton:null,quit:()=>endBattleButton,correct:()=>!boardMode&&!liveMode&&!paused&&!botVisit?slotButtons[(controller.getState()?.currentVisit?.darts.length??0)-1]??null:null}});
 
   return () => {
     boardAdapter?.stop();
     stopBotTurn();
     liveAdapter.stop();
     unsubscribeBridge();
+    stopTournament();
     stopHelp();
+    practice.dispose();arcadeKeys.dispose();fullscreen.dispose();
     tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();

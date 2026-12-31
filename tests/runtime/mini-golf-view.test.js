@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { recommendationLabel, projectGolf } from "../../src/features/mini-golf/scene.js";
+import { createGolfDirectionHint } from "../../src/features/mini-golf/aim-hint.js";
 import { createMiniGolfView, targetDisplay } from "../../src/features/mini-golf/view.js";
 
 class FakeElement {
@@ -56,7 +57,7 @@ test("keeps the active golf ball visible during a cup animation and hides it aft
   f.data.scores[0].holed=true;
   f.view.render(f.data,{animationPosition:{x:705,y:487}});
   assert.match(f.course.innerHTML,/data-x="705" data-y="487"/);
-  assert.match(f.aim.innerHTML,/SB: äußerer Bull · kurz/);
+  assert.match(f.aim.innerHTML,/SB: Äußerer Bull · kurz/);
   assert.match(f.aim.innerHTML,/DB: Bullseye · sehr kurz/);
   f.view.render(f.data);
   assert.doesNotMatch(f.course.innerHTML,/data-x="705" data-y="487"/);
@@ -95,4 +96,36 @@ test("dedicated target badge uses explicit number and exact bed, including both 
  assert.equal(targetDisplay({number:25,bed:"double"}),null);assert.equal(targetDisplay({number:7,bed:"bad"}),null);
  f.view.render(f.data,{status:"waiting-takeout"});assert.equal(f.aim.attrs["data-target-kind"],"waiting");assert.equal(f.aim.attrs["data-target-segment"],"");assert.match(f.aim.innerHTML,/Pfeile entnehmen/);
  f.view.render(f.data,{actualShot:{number:18,bed:"triple"}});assert.equal(f.aim.attrs["data-target-kind"],"actual");assert.equal(f.aim.attrs["data-target-segment"],"T18");
+});
+
+test("full, coarse direction and no aim are independent of physics difficulty; no exact recommendation leaks",()=>{
+ const f=fixture(),rec={shot:{number:6,bed:"double"},path:[{x:120,y:300},{x:350,y:300}]};
+ for(const difficulty of ["easy","medium","hard"]) for(const aimHelp of ["full","direction","off"]){
+  const state={...f.data,difficulty,aimHelp,status:"active-visit"},hint=createGolfDirectionHint(state.courses[0],state.scores[0].position);
+  f.view.render(state,{recommendation:rec,cameraRecommendation:rec,directionHint:hint});
+  assert.equal(f.root.attrs["data-level"],difficulty);assert.equal(f.root.attrs["data-aim-help"],aimHelp);
+  assert.equal(f.aim.attrs["data-target-kind"],aimHelp==="full"?"recommendation":aimHelp);
+  assert.equal(f.aim.attrs["data-target-segment"],aimHelp==="full"?"D6":"");
+  if(aimHelp==="full"){assert.match(f.course.innerHTML,/data-mg-field-guide/);assert.match(f.aim.innerHTML,/EMPFOHLENER DART/);}
+  else{assert.doesNotMatch(f.course.innerHTML,/data-mg-field-guide|Ziel auf der Linie/);assert.doesNotMatch(f.aim.innerHTML,/D6|EMPFOHLENER DART|data-on="true"/);}
+  if(aimHelp==="direction")assert.match(f.aim.innerHTML,/RICHTUNG ZUM LOCH.*Rechts · Weit.*Hindernisse beachten/s);
+  if(aimHelp==="off")assert.match(f.aim.innerHTML,/ZIELHILFE AUS.*Frei zielen/s);
+  f.view.render(state,{actualShot:{number:18,bed:"triple"},recommendation:rec});
+  assert.equal(f.aim.attrs["data-target-kind"],"actual");assert.equal(f.aim.attrs["data-target-segment"],"T18");
+ }
+});
+test("coarse hint is an eight-way projected bearing, not a numbered solution",()=>{
+ const p={x:100,y:100},course={hole:{x:400,y:100},orientation:0};
+ assert.deepEqual(createGolfDirectionHint(course,p),{arrow:"→",label:"Rechts",power:"Weit"});
+ assert.deepEqual(createGolfDirectionHint({...course,orientation:5},p),{arrow:"↑",label:"Oben",power:"Weit"});
+ assert.deepEqual(createGolfDirectionHint({hole:{x:125,y:100}},p),{arrow:"→",label:"Rechts",power:"Kurz"});
+});
+test("result shows tied places, best hole, hole-in-one and accessible per-hole scorecard once",()=>{
+ const f=fixture(),state={...f.data,status:"series-over"};
+ state.scores[0]={...state.scores[0],history:[{strokes:4,holed:true}],total:4};
+ state.standings=[{index:0,place:1,name:"A",total:4,holesHoled:1,holeInOnes:0,best:4},{index:1,place:1,name:"B",total:4,holesHoled:1,holeInOnes:1,best:1}];
+ f.view.render(state);
+ assert.match(f.course.innerHTML,/1\. A.*1\. B/s);assert.match(f.course.innerHTML,/1 Hole-in-One · Beste Bahn: 1/);
+ assert.match(f.course.innerHTML,/Schläge je Bahn ansehen.*<th scope="col">1<\/th>.*<td>4<\/td>/s);
+ assert.equal(f.aim.innerHTML,"");assert.equal((f.status.innerHTML.match(/TURNIER BEENDET/g)??[]).length,1);
 });

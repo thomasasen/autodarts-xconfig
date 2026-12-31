@@ -18,7 +18,7 @@ import {
 import { BOARD_STYLE_DESIGN_FILES } from "../../src/shared/board-style-assets.manifest.js";
 import { DART_DESIGN_FILES } from "../../src/shared/feature-assets.manifest.js";
 import { THEME_PREVIEW_FILES } from "../../src/shared/theme-previews.manifest.js";
-import { TURN_DART_ASSET_FILES } from "../../src/shared/turn-dart-assets.manifest.js";
+import { TURN_DART_RUNTIME_FILES } from "../../src/shared/turn-dart-assets.manifest.js";
 import { XCONFIG_PREVIEW_ASSET_FILES } from "../../src/shared/xconfig-preview-assets.manifest.js";
 
 const bundlePath = path.resolve(
@@ -90,7 +90,7 @@ function buildAllowedBundledAssetSources() {
     ...Object.values(THEME_PREVIEW_FILES).map(
       (fileName) => `src/assets/theme-presets/previews/${fileName}`
     ),
-    ...Object.values(TURN_DART_ASSET_FILES).map(
+    ...Object.values(TURN_DART_RUNTIME_FILES).map(
       (fileName) => `src/assets/turn-darts/${fileName}`
     ),
     ...Object.values(XCONFIG_PREVIEW_ASSET_FILES).map(

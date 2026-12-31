@@ -1,4 +1,5 @@
 import { SEGMENT_ORDER } from "../shared/dartboard-geometry.js";
+import { redistributeRetroCombatTrait } from "./retro-combat-traits.js";
 
 export const RETRO_COMBAT_FIGHTERS = Object.freeze(["tidal", "quake", "volt", "tempest", "monolith", "inferno", "thorn", "wraith"]);
 export const RETRO_COMBAT_FIGHTER_PRESENTATION = Object.freeze({ tidal: "him", quake: "him", volt: "him", tempest: "her", monolith: "him", inferno: "him", thorn: "her", wraith: "her" });
@@ -13,6 +14,27 @@ export const RETRO_COMBAT_BALANCE = Object.freeze({
   perfectComboHealing: 10,
 });
 export const RETRO_COMBAT_DARTS = 3;
+export const RETRO_COMBAT_ROUND_MODES = Object.freeze(["classic","exchange"]);
+export const RETRO_COMBAT_BALANCE_MODES = Object.freeze(["classic","tactical"]);
+export const RETRO_COMBAT_PACE_MODES = Object.freeze(["standard","accelerated"]);
+export const RETRO_COMBAT_TACTICAL_BALANCE = Object.freeze({
+  ...RETRO_COMBAT_BALANCE, perfectComboDamage:12, perfectComboHealing:12, clutchHealing:2, clutchThreshold:30,
+});
+export const RETRO_COMBAT_SUDDEN_DEATH_HP = 15;
+
+/** Shared rule values for scoring, lobby and feedback; never infer bonus from artwork. */
+export function getRetroCombatBalance(state) {
+  return state.balanceMode==="tactical" ? RETRO_COMBAT_TACTICAL_BALANCE : RETRO_COMBAT_BALANCE;
+}
+
+/** Shared Fair round pressure: no damage from time, misses or takeout.
+ * Each member of a pair receives the same disclosed bonus on real target hits.
+ */
+export function getRetroCombatPaceBonus(state) {
+  const pair=state.exchange?.pairIndex??1;
+  return state.roundMode==="exchange"&&state.difficulty==="hard"&&state.paceMode==="accelerated"&&pair>=7
+    ? Math.min(28,7*(1+Math.floor((pair-7)/4))) : 0;
+}
 
 function randomStep(seed) {
   const next = (seed + 0x6d2b79f5) >>> 0;
@@ -38,20 +60,32 @@ function randomPicker(seed) {
   };
 }
 
-export function generateRetroCombatTargets(difficulty, seed) {
+function segmentDistance(first, second) {
+  const size = SEGMENT_ORDER.length;
+  const distance = Math.abs(SEGMENT_ORDER.indexOf(first) - SEGMENT_ORDER.indexOf(second));
+  return Math.min(distance, size - distance);
+}
+
+export function generateRetroCombatTargets(difficulty, seed, geometry = "classic") {
   if (!Object.hasOwn(RETRO_COMBAT_DIFFICULTIES, difficulty)) throw new RangeError("Invalid difficulty");
   const rng = randomPicker(seed);
   const available = new Set(SEGMENT_ORDER);
   function group() {
     const values = [];
     if (difficulty === "easy") {
-      const adjacent = SEGMENT_ORDER.map((number, i) => [number, SEGMENT_ORDER[(i + 1) % SEGMENT_ORDER.length]])
-        .filter((pair) => pair.every((number) => available.has(number)));
+      // A full contiguous triplet gives beginners a forgiving physical target
+      // region. After removing the first triplet, the remaining circle still
+      // contains a run of 17 segments, so the second pool cannot be empty.
+      const adjacent = SEGMENT_ORDER.map((number, i) => geometry === "classic" ? [number, SEGMENT_ORDER[(i + 1) % SEGMENT_ORDER.length]] : [number, SEGMENT_ORDER[(i + 1) % SEGMENT_ORDER.length], SEGMENT_ORDER[(i + 2) % SEGMENT_ORDER.length]])
+        .filter((triple) => triple.every((number) => available.has(number)));
       values.push(...rng.pick(adjacent));
       values.forEach((number) => available.delete(number));
     }
     while (values.length < RETRO_COMBAT_DIFFICULTIES[difficulty]) {
-      const pool = difficulty === "hard" ? [...available].filter(number => values.every(n => { const i = SEGMENT_ORDER.indexOf(n); return number !== SEGMENT_ORDER[(i + 1) % 20] && number !== SEGMENT_ORDER[(i + 19) % 20]; })) : [...available];
+      // Hard: at least two unselected physical segments between any two
+      // targets of a group. Three previously removed and at most ten excluded
+      // segments still leave a nonempty pool on a twenty-segment board.
+      const pool = difficulty === "hard" ? [...available].filter(number => values.every(n => segmentDistance(number, n) >= (geometry === "classic" ? 2 : 3))) : [...available];
       const number = rng.pick(pool);
       values.push(number);
       available.delete(number);
@@ -84,29 +118,54 @@ function normalizePlayers(players) {
   return roster;
 }
 
-export function createRetroCombatState({ players, difficulty = "easy", bestOf = 1, seed, generation = 1 }) {
-  if (!Object.hasOwn(RETRO_COMBAT_DIFFICULTIES, difficulty) || !RETRO_COMBAT_BEST_OF.includes(bestOf) ||
-    !Number.isSafeInteger(generation) || generation < 1) throw new RangeError("Invalid Retro Combat settings");
+export function createRetroCombatState({players,difficulty="easy",bestOf=1,seed,generation=1,roundMode="classic",balanceMode="classic",traits=false,paceMode="standard"}) {
+  if(!Object.hasOwn(RETRO_COMBAT_DIFFICULTIES,difficulty)||!RETRO_COMBAT_BEST_OF.includes(bestOf)||
+    !Number.isSafeInteger(generation)||generation<1||!RETRO_COMBAT_ROUND_MODES.includes(roundMode)||
+    !RETRO_COMBAT_BALANCE_MODES.includes(balanceMode)||!RETRO_COMBAT_PACE_MODES.includes(paceMode)||typeof traits!=="boolean"||((traits||paceMode==="accelerated")&&roundMode!=="exchange")||(paceMode==="accelerated"&&difficulty!=="hard"))throw new RangeError("Invalid Retro Combat settings");
   const initial = randomStep(validSeed(seed));
   const firstStarter = Math.floor(initial.value * 2);
-  return { players: normalizePlayers(players), difficulty, bestOf, seed, rngState: initial.seed, generation, firstStarter,
+  return {players:normalizePlayers(players),difficulty,bestOf,seed,rngState:initial.seed,generation,firstStarter,roundMode,balanceMode,traits,paceMode,exchange:null,
     status: "waiting-board-empty", round: 0, wins: [0, 0], health: [100, 100], activePlayerIndex: firstStarter,
-    stage: null, stagePool: [], visit: null, visitCounter: 0, roundWinner: null, matchWinner: null, finisherPending: false, finisherPlayed: false, finisherTarget: null, seen: [] };
+    perfectComboPlayers: [], stage: null, stagePool: [], visit: null, visitCounter: 0, roundWinner: null, matchWinner: null, finisherPending: false, finisherPlayed: false, finisherTarget: null, seen: [] };
 }
 
 function startVisit(state, activePlayerIndex) {
-  const { seed, ...targets } = generateRetroCombatTargets(state.difficulty, state.rngState);
-  const id = state.visitCounter + 1;
-  return { ...state, activePlayerIndex, rngState: seed, status: "active-visit", visitCounter: id, visit: {
-    id, targets, darts: [], streak: { kind: null, count: 0 }, before: { health: [...state.health], wins: [...state.wins] },
-  } };
+  const old=state.exchange;
+  const replying=state.roundMode==="exchange"&&old?.phase==="opening";
+  const generated=replying?{...old.targets,seed:state.rngState}:generateRetroCombatTargets(state.difficulty,state.rngState,state.roundMode==="classic"&&state.balanceMode==="classic"?"classic":"spread");
+  const {seed,...targets}=generated;
+  const health=old?.draw?[RETRO_COMBAT_SUDDEN_DEATH_HP,RETRO_COMBAT_SUDDEN_DEATH_HP]:[...state.health];
+  const exchange=state.roundMode!=="exchange"?null:replying?{...old,phase:"reply"}:{
+    phase:"opening",starter:activePlayerIndex,pairIndex:(old?.pairIndex??0)+1,startHealth:health,damage:[0,0],healing:[0,0],targets,draw:false,suddenDeath:!!old?.draw||!!old?.suddenDeath,
+  };
+  const id=state.visitCounter+1;
+  return {...state,activePlayerIndex,rngState:seed,status:"active-visit",visitCounter:id,health,exchange,visit:{
+    id,targets,darts:[],streak:{kind:null,count:0},before:{health:[...health],wins:[...state.wins],exchange},
+  }};
+}
+
+function exchangeRawHealth(exchange) {
+  return exchange.startHealth.map((hp,i)=>hp+exchange.healing[i]-exchange.damage[1-i]);
+}
+function clampHp(hp) {return Math.max(0,Math.min(100,hp));}
+
+/** A response gets the same scoring information as the opening visit.
+ * Its own recovery capacity ignores damage received in the same exchange,
+ * while an enemy's remaining target HP ignores their intervening recovery.
+ * This prevents a second-moving bot from exploiting knowledge unavailable
+ * to the opening bot; projected visual health still updates after each dart.
+ */
+export function getRetroCombatScoringHealth(state) {
+  if(!state.exchange)return [...state.health];
+  const p=state.activePlayerIndex,e=state.exchange;
+  return e.startHealth.map((hp,i)=>clampHp(i===p?hp+e.healing[i]:hp-e.damage[p]));
 }
 
 function startRound(state) {
   const rng = randomPicker(state.rngState);
   const pool = state.stagePool.length ? state.stagePool : [...RETRO_COMBAT_STAGES];
   const stage = rng.pick(pool.filter((entry) => entry !== state.stage));
-  return startVisit({ ...state, round: state.round + 1, health: [100, 100], roundWinner: null, matchWinner: null, finisherPending: false, finisherPlayed: false, finisherTarget: null,
+  return startVisit({ ...state, round: state.round + 1, health: [100, 100], exchange:null, roundWinner: null, matchWinner: null, finisherPending: false, finisherPlayed: false, finisherTarget: null,
     stage, stagePool: pool.filter((entry) => entry !== stage), rngState: rng.seed }, (state.firstStarter + state.round) % 2);
 }
 
@@ -152,47 +211,123 @@ function chooseMove(state) {
   const key = (state.seed ^ Math.imul(state.visit.id, 0x9e3779b9) ^ Math.imul(state.visit.darts.length + 1, 0x85ebca6b)) >>> 0;
   return BASIC_MOVES[Math.floor(randomStep(key).value * BASIC_MOVES.length)];
 }
+function finishRound(state,winner,events,allowFinisher=true) {
+  const wins=[...state.wins];wins[winner]+=1;
+  const matchWon=wins[winner]>=Math.floor(state.bestOf/2)+1;
+  const finished={...state,wins,roundWinner:winner,matchWinner:matchWon?winner:null,finisherPending:false,finisherPlayed:false,finisherTarget:null,status:"waiting-takeout"};
+  const darts=state.visit.darts,targets=state.visit.targets.attack;
+  const pending=allowFinisher&&winner===state.activePlayerIndex&&darts.length<RETRO_COMBAT_DARTS;
+  const endEvents=[...events,{type:"round-ko",playerIndex:winner,round:state.round}];
+  if(matchWon)endEvents.push({type:"match-won",playerIndex:winner});
+  if(pending){
+    finished.status="waiting-finisher";finished.finisherPending=true;
+    finished.finisherTarget=targets.find(number=>!darts.some(d=>d.kind==="attack"&&d.number===number))??targets[0];
+    endEvents.push(finisherAvailable(finished));
+  }else endEvents.push({type:"finisher-skipped",playerIndex:winner},{type:"takeout-required",visitId:state.visit.id});
+  return result(finished,endEvents);
+}
+
+function exchangeWinner(state,complete) {
+  const e=state.exchange;
+  if(!e||e.phase!=="reply")return null;
+  const p=state.activePlayerIndex,rival=1-p;
+  const raw=exchangeRawHealth(e);
+  // A response KO is terminal early only if the responder is alive: no
+  // later dart could reverse that win, leaving a valid cosmetic FINISH dart.
+  // Mutual zero HP may still be resolved by a later physical scoring dart.
+  if(raw[p]>0&&raw[rival]<=0)return p;
+  if(!complete||Math.min(...raw)>0)return null;
+  return raw[0]===raw[1]?"draw":raw[0]>raw[1]?0:1;
+}
+
+function completeExchange(state,events,allowFinisher=true) {
+  const outcome=exchangeWinner(state,true);
+  if(outcome==="draw")return result({...state,exchange:{...state.exchange,draw:true},status:"waiting-takeout"},
+    [...events,{type:"round-draw",round:state.round},{type:"takeout-required",visitId:state.visit.id}]);
+  if(outcome!==null)return finishRound(state,outcome,events,allowFinisher);
+  return result({...state,status:"waiting-takeout"},[...events,{type:"takeout-required",visitId:state.visit.id}]);
+}
+
+function scoringLevel(state,kind,duplicate,ringTier) {
+  const streak=state.visit.streak;
+  const tactical=state.balanceMode==="tactical";
+  const count=kind==="blocked"?0:streak.kind===kind?streak.count+(tactical&&duplicate?0:1):1;
+  if(!count)return {count,level:0};
+  if(state.difficulty==="hard"||(tactical&&duplicate))return {count,level:ringTier};
+  const cap=tactical&&state.difficulty==="medium"?2:3;
+  return {count,level:Math.max(ringTier,Math.min(cap,count))};
+}
+
+/** Pure score preview shared by the authoritative reducer and deterministic bot planning. */
+export function previewRetroCombatImpact(state, parsed) {
+  const player=state.activePlayerIndex;
+  const {targets}=state.visit;
+  const rules=getRetroCombatBalance(state);
+  const kind=targets.attack.includes(parsed.number)?"attack":targets.recovery.includes(parsed.number)?"recovery":"blocked";
+  const duplicate=kind!=="blocked"&&state.visit.darts.some(d=>d.kind===kind&&d.number===parsed.number);
+  const ringTier=rules.ringTier[parsed.ring]??0;
+  const {count,level}=scoringLevel(state,kind,duplicate,ringTier);
+  const bonus=level===3?"triple":level===2?"double":null;
+  const scoringHp=getRetroCombatScoringHealth(state)[player];
+  const fullRecovery=kind==="recovery"&&scoringHp===100;
+  const clutchHealing=kind==="recovery"&&scoringHp>0&&scoringHp<=(rules.clutchThreshold??0)?rules.clutchHealing:0;
+  const effect=level===0?0:rules[kind][level-1];
+  const combo=getRetroCombatComboProgress(state,kind);
+  const qualifies=kind!=="blocked"&&state.visit.darts.length===RETRO_COMBAT_DARTS-1&&combo.possible&&combo.missingTargets.length===1&&combo.missingTargets[0]===parsed.number;
+  const perfectCombo=qualifies&&kind==="attack",perfectRecovery=qualifies&&kind==="recovery";
+  const capacity=100-scoringHp;
+  const paceBonus=kind==="attack"?getRetroCombatPaceBonus(state):0;
+  const ordinaryHealing=Math.min(capacity,kind==="recovery"?effect+clutchHealing:0);
+  // Reserve the ordinary/Perfect healing first. A trait uses only remaining
+  // capacity and never diminishes the already-earned Perfect bonus.
+  const rawBonusHealing=perfectRecovery?Math.min(capacity-ordinaryHealing,rules.perfectComboHealing):0;
+  const redistributed=redistributeRetroCombatTrait(state,{kind,parsed,scoringHp,perfectCombo,perfectRecovery,
+    damage:kind==="attack"?effect+paceBonus:0,healing:ordinaryHealing,bonusHealing:rawBonusHealing});
+  const potentialDamage=redistributed.damage,rawBaseHealing=redistributed.healing;
+  const rawBonusDamage=perfectCombo?rules.perfectComboDamage:0;
+  const rawDamage=potentialDamage+rawBonusDamage,rawHealing=rawBaseHealing+rawBonusHealing;
+  return {kind,duplicate,ringTier,count,level,bonus,fullRecovery,clutchHealing,perfectCombo,perfectRecovery,paceBonus,redistributed,potentialDamage,rawBaseHealing,rawBonusHealing,rawBonusDamage,rawDamage,rawHealing};
+}
+
 function applyDart(state, parsed) {
-  const player = state.activePlayerIndex, rival = 1 - player;
-  const { targets, streak } = state.visit;
-  const matched = targets.attack.includes(parsed.number) ? "attack" : targets.recovery.includes(parsed.number) ? "recovery" : "neutral";
-  const duplicate = matched !== "neutral" && state.visit.darts.some(dart => dart.kind === matched && dart.number === parsed.number);
-  const kind = matched === "neutral" ? "blocked" : matched;
-  const ringTier = RETRO_COMBAT_BALANCE.ringTier[parsed.ring] ?? 0;
-  const fullRecovery = kind === "recovery" && state.health[player] === 100;
-  const count = kind === "blocked" ? 0 : streak.kind === kind ? streak.count + 1 : 1;
-  const level = count === 0 ? 0 : state.difficulty === "hard" ? ringTier : Math.max(ringTier, count);
-  const bonus = level === 3 ? "triple" : level === 2 ? "double" : null;
-  const health = [...state.health], wins = [...state.wins];
-  const effect = level === 0 ? 0 : RETRO_COMBAT_BALANCE[kind][level - 1];
-  const baseDamage = Math.min(health[rival], kind === "attack" ? effect : 0);
-  const baseHealing = Math.min(100 - health[player], kind === "recovery" ? effect : 0);
-  const combo = getRetroCombatComboProgress(state, kind);
-  const qualifies = kind !== "blocked" && state.visit.darts.length === RETRO_COMBAT_DARTS - 1 &&
-    combo.possible && combo.missingTargets.length === 1 && combo.missingTargets[0] === parsed.number;
-  const perfectCombo = qualifies && kind === "attack", perfectRecovery = qualifies && kind === "recovery";
-  const perfectComboDamage = perfectCombo ? Math.min(health[rival] - baseDamage, RETRO_COMBAT_BALANCE.perfectComboDamage) : 0;
-  const perfectRecoveryHealing = perfectRecovery ? Math.min(100 - health[player] - baseHealing, RETRO_COMBAT_BALANCE.perfectComboHealing) : 0;
-  const damage = baseDamage + perfectComboDamage, healing = baseHealing + perfectRecoveryHealing;
-  health[rival] -= damage; health[player] += healing;
-  const dart = { ...parsed, kind, duplicate, move: chooseMove(state), level, delta: kind === "recovery" ? healing : damage, damage, baseDamage, perfectCombo, perfectComboDamage,
-    healing, baseHealing, perfectRecovery, perfectRecoveryHealing, bonus, fullRecovery, ringTier, streakCount: count, actionCause: level === 0 ? null : ringTier >= count ? "ring" : "combo" };
-  const events = [{ type: "dart", ...dart, playerIndex: player }];
-  if (bonus) events.push({ type: "big-hit", ...dart, playerIndex: player });
-  const darts = [...state.visit.darts, dart], ko = health[rival] === 0;
-  if (ko) { wins[player] += 1; events.push({ type: "round-ko", playerIndex: player, round: state.round }); }
-  const matchWon = ko && wins[player] >= Math.floor(state.bestOf / 2) + 1;
-  if (matchWon) events.push({ type: "match-won", playerIndex: player });
-  const finisherPending = ko && darts.length < RETRO_COMBAT_DARTS;
-  const finisherTarget = finisherPending ? targets.attack.find(number => !darts.some(d => d.kind === "attack" && d.number === number)) ?? targets.attack[0] : null;
-  const ended = ko || darts.length === RETRO_COMBAT_DARTS;
-  const next = { ...state, health, wins, visit: { ...state.visit, darts, streak: { kind: count ? kind : null, count } },
-    roundWinner: ko ? player : null, matchWinner: matchWon ? player : null, finisherPending, finisherPlayed: false, finisherTarget,
-    status: finisherPending ? "waiting-finisher" : ended ? "waiting-takeout" : "active-visit" };
-  if (finisherPending) events.push(finisherAvailable(next));
-  if (ko && !finisherPending) events.push({type:"finisher-skipped", playerIndex:player});
-  if (ended && !finisherPending) events.push({ type: "takeout-required", visitId: state.visit.id });
-  return result(next, events);
+  const player=state.activePlayerIndex,rival=1-player;
+  const {kind,duplicate,ringTier,count,level,bonus,fullRecovery,clutchHealing,perfectCombo,perfectRecovery,paceBonus,redistributed,potentialDamage,rawBaseHealing,rawBonusHealing,rawBonusDamage,rawDamage,rawHealing}=previewRetroCombatImpact(state,parsed);
+  const health=[...state.health];
+  let exchange=state.exchange;
+  let baseDamage=Math.min(health[rival],potentialDamage);
+  let baseHealing=rawBaseHealing,perfectRecoveryHealing=rawBonusHealing;
+  let perfectComboDamage=Math.min(health[rival]-baseDamage,rawBonusDamage);
+  if(exchange){
+    const damage=[...exchange.damage],healing=[...exchange.healing];
+    damage[player]+=potentialDamage;healing[player]+=rawBaseHealing;
+    const base=exchangeRawHealth({...exchange,damage,healing}).map(clampHp);
+    baseDamage=health[rival]-base[rival];baseHealing=base[player]-health[player];
+    damage[player]+=rawBonusDamage;healing[player]+=rawBonusHealing;
+    exchange={...exchange,damage,healing};
+    const final=exchangeRawHealth(exchange).map(clampHp);
+    perfectComboDamage=base[rival]-final[rival];perfectRecoveryHealing=final[player]-base[player];
+  }
+  const damage=baseDamage+perfectComboDamage,healing=baseHealing+perfectRecoveryHealing;
+  health[rival]-=damage;health[player]+=healing;
+  const dart={...parsed,kind,duplicate,move:chooseMove(state),level,delta:kind==="recovery"?healing:damage,damage,baseDamage,perfectCombo,perfectComboDamage,
+    healing,baseHealing,perfectRecovery,perfectRecoveryHealing,bonus,fullRecovery,ringTier,streakCount:count,actionCause:level===0?null:ringTier>=level?"ring":"combo",
+    ...(state.balanceMode==="tactical"?{clutchHealing}:{}),...(exchange?{rawDamage,rawHealing,rawBaseDamage:potentialDamage,rawPerfectComboDamage:rawBonusDamage,provisional:true}:{}),
+    ...(redistributed.trait?{trait:redistributed.trait}:{}),...(paceBonus?{paceBonus}:{}),
+  };
+  const events=[{type:"dart",...dart,playerIndex:player}];
+  if(bonus)events.push({type:"big-hit",...dart,playerIndex:player});
+  const darts=[...state.visit.darts,dart],completed=darts.length===RETRO_COMBAT_DARTS;
+  const next={...state,health,exchange,visit:{...state.visit,darts,streak:{kind:count?kind:null,count}}};
+  if(exchange){
+    if(completed&&exchange.phase==="reply")return completeExchange(next,events);
+    const winner=exchangeWinner(next,false);
+    if(winner!==null)return finishRound(next,winner,events);
+    if(completed)return result({...next,status:"waiting-takeout"},[...events,{type:"takeout-required",visitId:state.visit.id}]);
+  }else{
+    if(health[rival]===0)return finishRound(next,player,events);
+    if(completed)return result({...next,status:"waiting-takeout"},[...events,{type:"takeout-required",visitId:state.visit.id}]);
+  }
+  return result(next,events);
 }
 function applyFinisher(state, parsed) {
   const success = parsed.number === state.finisherTarget;
@@ -222,12 +357,26 @@ export function reduceRetroCombat(state, event) {
   if (event.type === "takeout") {
     const earlyTakeout = state.status === "active-visit" && state.visit.darts.length > 0 && event.confirmed === true;
     if ((!earlyTakeout && !["waiting-takeout", "waiting-finisher"].includes(state.status)) || event.empty !== true || !playerMatches(state, event)) return result(state);
-    const accepted = recorded({ ...state, finisherPending: false, finisherTarget: null }, event);
-    const events = state.finisherPending ? [{type:"finisher-skipped",playerIndex:state.activePlayerIndex}, { type: "takeout-required", visitId: state.visit.id }] : [];
-    events.push({ type: "takeout-confirmed", visitId: state.visit.id, early: earlyTakeout });
-    if (state.matchWinner !== null) return result({ ...accepted, status: "series-over" }, events);
-    const next = state.roundWinner === null ? startVisit(accepted, 1 - state.activePlayerIndex) : startRound(accepted);
-    if (state.roundWinner !== null) events.push({ type: "round-start", round: next.round });
+    let settled=state;
+    let events=state.finisherPending?[{type:"finisher-skipped",playerIndex:state.activePlayerIndex},{type:"takeout-required",visitId:state.visit.id}]:[];
+    // A confirmed early removal is also the completion of a response. Never
+    // grant an extra scoring visit or replay an already confirmed result.
+    if(earlyTakeout&&state.exchange?.phase==="reply"){
+      const outcome=completeExchange(state,[],false);settled=outcome.state;
+      const roundResult={health:settled.health,wins:settled.wins,roundWinner:settled.roundWinner,matchWinner:settled.matchWinner,finisherPending:false};
+      events=outcome.events.filter(e=>e.type!=="takeout-required").map(e=>({...e,roundResult}));
+    }
+    // Only confirmed visits count: correction/undo may remove a combo before takeout.
+    const comboPlayers=state.perfectComboPlayers??[], playerId=state.players[state.activePlayerIndex].id;
+    const perfectComboPlayers=state.visit.darts.some(dart=>dart.perfectCombo)&&!comboPlayers.includes(playerId)?[...comboPlayers,playerId]:comboPlayers;
+    const accepted=recorded({...settled,perfectComboPlayers,finisherPending:false,finisherTarget:null},event);
+    events.push({type:"takeout-confirmed",visitId:state.visit.id,early:earlyTakeout});
+    if(settled.matchWinner!==null)return result({...accepted,status:"series-over"},events);
+    // Alternate the opener of every completed pair. The respondent may start
+    // the next pair, but only after confirmed physical removal.
+    const nextPlayer=settled.exchange?.phase==="reply"?state.activePlayerIndex:1-state.activePlayerIndex;
+    const next=settled.roundWinner===null?startVisit(accepted,nextPlayer):startRound(accepted);
+    if(settled.roundWinner!==null||settled.exchange?.draw)events.push({type:"round-start",round:next.round,suddenDeath:!!settled.exchange?.draw});
     return result(next, [...events, { type: "visit-start", visitId: next.visit.id }]);
   }
   if (event.type === "correct-physical-visit") {
@@ -277,7 +426,7 @@ export function reduceRetroCombat(state, event) {
   if (event.type === "rematch" || event.type === "reset") {
     if (event.confirmed !== true || (event.type === "rematch" && state.status !== "series-over")) return result(state);
     return result(createRetroCombatState({ players: state.players, difficulty: state.difficulty, bestOf: state.bestOf,
-      seed: randomStep(state.rngState).seed, generation: state.generation + 1 }), [{ type: "reset" }]);
+      seed: randomStep(state.rngState).seed, generation: state.generation + 1,roundMode:state.roundMode,balanceMode:state.balanceMode,traits:state.traits,paceMode:state.paceMode }), [{ type: "reset" }]);
   }
   return result(state);
 }

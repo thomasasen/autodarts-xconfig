@@ -194,7 +194,7 @@ function debrisGroup(documentRef, x) {
 }
 
 function addLakeDetails(documentRef, svg) {
-  const water = svgEl(documentRef, "g", { fill: "none", stroke: "#ffedbb", "stroke-linecap": "round", "stroke-width": 1.8 });
+  const water = svgEl(documentRef, "g", { class: "xc-cc-lake-water", fill: "none", stroke: "#ffedbb", "stroke-linecap": "round", "stroke-width": 1.8 });
   ["M386 369h35m8 0h8M522 430h48", "M484 391h37m7 0h9M361 479h46", "M422 449h28m7 0h9M513 504h55"].forEach((d, index) => {
     water.appendChild(svgEl(documentRef, "path", { d, class: "xc-cc-ripple", style: `animation-delay:-${index * 2.4}s` }));
   });
@@ -267,7 +267,7 @@ export function buildCannonClashOverlay(documentRef) {
   svg.appendChild(defs);
 
   // Arena backdrop (1600x900 artwork scaled to the 960x540 scene).
-  const arena = svgEl(documentRef, "g", { transform: "scale(0.6)" });
+  const arena = svgEl(documentRef, "g", { class:"xc-cc-arena-background", transform: "scale(0.6)" });
   mountFragment(documentRef, arena, "arena-background");
   svg.appendChild(arena);
 
@@ -601,6 +601,7 @@ export function renderOverlay(overlay, view = {}) {
   }
 
   if (!state) {
+    elements.explosionInner?.classList?.remove("xc-cc-explosion--bonus");
     setText(elements.banner, "");
     setDisplay(elements.bannerPill, "none");
     setDisplay(elements.bigBadge, "none");
@@ -670,13 +671,16 @@ export function renderOverlay(overlay, view = {}) {
         path.setAttribute("stroke-dashoffset", String(100 * (1 - length)));
       });
       if (reducedMotion || fraction > 0) clearChildren(falling);
-      const stage = castleStage(teamState.xp, teamState.maxXp);
+      const provisional = state.play?.finish==="fair"&&teamState.xp===0&&
+        (state.phase!=="finished"||state.winner===team||state.draw);
+      const stage = provisional?"damage-90":castleStage(teamState.xp, teamState.maxXp);
       const previous = overlay.lastStages?.[team];
       if (previous !== stage) {
         overlay.lastStages = { ...(overlay.lastStages || {}), [team]: stage };
         // Drop the previous masonry over the new ruin. The positioned
         // castle, hit shake and independently pivoted barrel stay untouched.
-        const collapse = animate && stage === "ruin" && state.phase === "finished" && state.winner && state.winner !== team;
+        const collapse = (animate||view.outcomeConfirmed&&!reducedMotion&&!view.undo) &&
+          stage === "ruin" && state.phase === "finished" && state.winner && state.winner !== team;
         if (collapse && castleArtHolder.children.length) {
           mountCastleCollapse(overlay.documentRef, falling, castleArtHolder.children[0], team);
           collapsedThisRender = true;
@@ -737,7 +741,11 @@ export function renderOverlay(overlay, view = {}) {
       overlay.root.classList.remove("xc-cc-win-delayed");
       setDisplay(elements.crown, "none");
       setDisplay(elements.defeat, "none");
-      if (view.announcement) {
+      if(state.draw&&state.phase==="finished"){
+        setText(elements.banner,"UNENTSCHIEDEN · REMIS");
+        elements.banner.classList.remove("xc-cc-banner--win","xc-cc-banner--hit");
+        clearConfetti(elements.confetti);
+      } else if (view.announcement) {
         // Take-out / next-player announcement in the hit-banner area.
         setText(elements.banner, view.announcement);
         elements.banner.classList?.remove("xc-cc-banner--win");
@@ -762,7 +770,15 @@ export function renderOverlay(overlay, view = {}) {
   if (state && state.phase !== "finished" && state.currentVisit) {
     if (view.explosion) {
       const bigHit = Boolean(bigHitSegment(view.explosion.score));
-      setText(elements.banner, bigHit ? `★ BIG HIT · ${view.explosion.score}! ★` : `TREFFER · ${view.explosion.score}`);
+      if(view.explosion.bonus){
+        setText(elements.banner,"ZIELBONUS +"+view.explosion.bonus+" · "+(view.explosion.segment??view.explosion.score));
+      }else if(view.explosion.segment){
+        setText(elements.banner, (bigHit?"BIG HIT · ":"TREFFER · ")+view.explosion.segment+" / "+view.explosion.score);
+      }else{
+        setText(elements.banner, bigHit ? `★ BIG HIT · ${view.explosion.score}! ★` : `TREFFER · ${view.explosion.score}`);
+      }
+    } else if(view.tieBreakScore){
+      setText(elements.banner,"STECHEN · "+view.tieBreakScore.score+" PUNKTE");
     } else if (view.flight) {
       setText(elements.banner, "");
     }
@@ -771,7 +787,7 @@ export function renderOverlay(overlay, view = {}) {
   }
   // Notices are mirrored to the HUD's aria-live region by index.js.
   // The dark banner pill is only shown while banner text is visible.
-  const dedicatedBigHit = state.phase !== "finished" && Boolean((view.explosion && bigHitSegment(view.explosion.score)) || elements.banner.textContent.includes("BIG HIT"));
+  const dedicatedBigHit = state.phase !== "finished" && !view.explosion?.bonus && Boolean((view.explosion && bigHitSegment(view.explosion.score)) || elements.banner.textContent.includes("BIG HIT"));
   setDisplay(elements.banner, dedicatedBigHit ? "none" : "inline");
   setDisplay(elements.bannerPill, !dedicatedBigHit && elements.banner?.textContent ? "inline" : "none");
 
@@ -871,7 +887,7 @@ export function renderOverlay(overlay, view = {}) {
     elements.ball.classList.remove("xc-cc-ball--big");
   }
 
-  const specialHit = view.explosion && bigHitSegment(view.explosion.score);
+  const specialHit = view.explosion && !view.explosion.bonus && bigHitSegment(view.explosion.score);
   if (specialHit) {
     setText(elements.bigDetail, `${specialHit} · ${view.explosion.score} PUNKTE`);
     setDisplay(elements.bigBadge, "block");
@@ -905,6 +921,7 @@ export function renderOverlay(overlay, view = {}) {
     missArt.classList.remove("xc-cc-miss--active");
   }
 
+  if(!view.explosion)elements.explosionInner.classList.remove("xc-cc-explosion--bonus");
   if (view.explosion) {
     const position = ballPositionAt(view.explosion.from, view.explosion.to, 1, view.explosion.lift);
     setDisplay(elements.explosion, "inline");
@@ -915,7 +932,8 @@ export function renderOverlay(overlay, view = {}) {
     }
     const tier = view.explosion.score >= 40 ? "large" : view.explosion.score >= 20 ? "medium" : "small";
     const tierScale = { large: 1.3, medium: 1, small: 0.75 };
-    const effectScale = specialHit ? 1.8 : tierScale[tier];
+    const effectScale = specialHit ? 1.8 : view.explosion.bonus ? 1.25:tierScale[tier];
+    elements.explosionInner.classList.toggle("xc-cc-explosion--bonus",Boolean(view.explosion.bonus));
     const placeEffect = (node, key, scale) => {
       if (!node) return;
       node.setAttribute("transform", `translate(${position.x - 80 * scale} ${position.y - 80 * scale}) scale(${scale})`);

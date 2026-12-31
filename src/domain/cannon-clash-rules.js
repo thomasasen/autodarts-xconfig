@@ -1,3 +1,5 @@
+import { cannonClashStarter, cannonClashTacticTarget, cannonClashVisitDamage, normalizeCannonClashPlay } from "./cannon-clash-match.js";
+
 export const CANNON_CLASH_MIN_PLAYERS = 2;
 export const CANNON_CLASH_MAX_PLAYERS = 8;
 export const CANNON_CLASH_DARTS_PER_VISIT = 3;
@@ -77,7 +79,9 @@ export function normalizeCannonClashConfig(config = {}) {
     }
   }
 
-  return { dartsPerVisit, xpPerPlayer, ammoClasses: normalizedAmmoClasses };
+  const play = config.play == null ? null : normalizeCannonClashPlay(config.play);
+  if (play?.tactics && play.finish !== "fair") fail("Tactics requires fair takeout");
+  return { dartsPerVisit, xpPerPlayer, ammoClasses: normalizedAmmoClasses, ...(play ? {play} : {}) };
 }
 
 export function classifyAmmoClass(score, ammoClasses = []) {
@@ -170,7 +174,8 @@ export function createInitialState(input = {}) {
   const generation = Number.isInteger(input.generation) && input.generation >= 1
     ? input.generation
     : 1;
-  const maxXp = players.length * config.xpPerPlayer;
+  const maxXp = config.play?.maxXp ?? players.length * config.xpPerPlayer;
+  const startingTeam = config.play?.finish === "fair" ? cannonClashStarter(config.play) : "blue";
 
   const state = {
     gameId: typeof input.gameId === "string" && input.gameId.trim()
@@ -190,12 +195,14 @@ export function createInitialState(input = {}) {
       blue: { playerIds: teamIds.blue.slice(), xp: maxXp, maxXp, nextPlayerIndex: 0 },
       red: { playerIds: teamIds.red.slice(), xp: maxXp, maxXp, nextPlayerIndex: 0 },
     },
-    activeTeam: "blue",
+    activeTeam: startingTeam,
     visitSequence: 0,
     dartSequence: 0,
     eventSequence: 0,
     currentVisit: null,
+    highlightHits: [],
     winner: null,
+    ...(config.play ? {play: config.play, startingTeam, tieBreak: null, provisionalWinner: null, draw: false} : {}),
   };
 
   const events = [withSequence(state, {
@@ -203,7 +210,7 @@ export function createInitialState(input = {}) {
     playerCount: state.playerCount,
     teams: { blue: teamIds.blue.slice(), red: teamIds.red.slice() },
     maxXp,
-    startingTeam: "blue",
+    startingTeam,
   })];
 
   return { state, events };
@@ -228,6 +235,10 @@ export function startVisit(state) {
     darts: [],
     visitTotal: 0,
     endedReason: null,
+    ...(nextState.play?.finish === "fair" ? {
+      target: nextState.tieBreak ? null : cannonClashTacticTarget(nextState.play, nextState.visitSequence),
+      segments: [], bonus: 0, damageTotal: 0, startXp: nextState.teams[getOpponentTeam(team)].xp
+    } : {}),
   };
   nextState.phase = "visit";
 
@@ -239,13 +250,20 @@ export function startVisit(state) {
     playerId,
     playerName: player?.name ?? "",
     dartsRemaining: nextState.dartsPerVisit,
+    ...(nextState.play?.finish === "fair" ? {target: nextState.currentVisit.target} : {}),
   })];
   return { state: nextState, events };
 }
 
 function closeVisit(nextState, events, reason, extra = {}) {
   const visit = nextState.currentVisit;
-  nextState.phase = reason === "win" ? "finished" : "awaitingVisit";
+  // Record only accepted scoring visits, never a provisional dart or tie-break point.
+  if (!nextState.tieBreak) {
+    const score=Math.max(0,...visit.darts.filter(value=>[50,54,57,60].includes(value)));
+    if(score>0){const hits=nextState.highlightHits??[],previous=hits.find(x=>x.playerId===visit.playerId);
+      if(!previous||score>previous.score)nextState.highlightHits=[...hits.filter(x=>x.playerId!==visit.playerId),{playerId:visit.playerId,score}];}
+  }
+  nextState.phase = reason === "win" || reason === "draw" ? "finished" : "awaitingVisit";
   nextState.currentVisit = null;
   events.push(withSequence(nextState, {
     type: "visitEnded",
@@ -266,13 +284,14 @@ function validateScore(score) {
   }
 }
 
-export function applyDart(state, score) {
+export function applyDart(state, score, segment = null) {
   validateScore(score);
   if (!state || state.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length >= state.dartsPerVisit) {
     return noOp(state);
   }
 
+  if (state.play?.finish === "fair") return applyFairDart(state, score, segment);
   const nextState = cloneJson(state);
   const visit = nextState.currentVisit;
   const dartIndex = visit.darts.length + 1;
@@ -360,10 +379,120 @@ export function applyDart(state, score) {
   return { state: nextState, events };
 }
 
+// Fair local play deliberately retains the current visit until the confirmed
+// takeout, including when both bars reach zero. This also permits correction.
+function applyFairDart(state, score, segment) {
+  const next = cloneJson(state), visit = next.currentVisit;
+  if (next.play.tactics && score > 0 && segment == null) fail("Tactic mode needs exact segment");
+  const strike = cannonClashVisitDamage(score, segment, visit.target, visit.bonus);
+  const dartIndex = visit.darts.length + 1;
+  next.dartSequence += 1;
+  visit.darts.push(score);
+  visit.segments.push(segment);
+  visit.visitTotal += score;
+  visit.bonus += strike.bonus;
+  visit.damageTotal += strike.damage;
+  const events = [withSequence(next, {
+    type:"dartFired", visitId:visit.visitId, dartIndex, playerId:visit.playerId, team:visit.team, score,
+    segment, bonus:strike.bonus, visitTotalSoFar:visit.visitTotal,
+    dartsRemainingAfter:next.dartsPerVisit-visit.darts.length
+  })];
+  if (!score) {
+    events.push(withSequence(next,{type:"dartNoDamage", visitId:visit.visitId, dartIndex, team:visit.team, playerId:visit.playerId}));
+  } else if (next.tieBreak) {
+    events.push(withSequence(next,{type:"tieBreakScored",team:visit.team,score,visitTotal:visit.visitTotal}));
+  } else {
+    const targetTeam = getOpponentTeam(visit.team), target = next.teams[targetTeam], xpBefore = target.xp;
+    target.xp = Math.max(0, xpBefore-strike.damage);
+    const appliedDamage = xpBefore-target.xp;
+    next.provisionalWinner = target.xp === 0 ? visit.team : next.teams[visit.team].xp === 0 ? targetTeam : null;
+    events.push(withSequence(next,{type:"castleDamaged",visitId:visit.visitId,dartIndex,team:visit.team,playerId:visit.playerId,
+      targetTeam,score,bonus:strike.bonus,damage:strike.damage,appliedDamage,xpBefore,xpAfter:target.xp,
+      overkill:strike.damage-appliedDamage,destroyed:false}));
+  }
+  return {state:next,events};
+}
+
+function finishFairGame(next, events, winner) {
+  next.winner = winner;
+  next.provisionalWinner = null;
+  next.draw = !winner;
+  events.push(withSequence(next,winner
+    ? {type:"gameWon",visitId:next.currentVisit.visitId,winnerTeam:winner,loserTeam:getOpponentTeam(winner),finalXp:0}
+    : {type:"gameDrawn",visitId:next.currentVisit.visitId}));
+  closeVisit(next,events,winner?"win":"draw");
+}
+
+function startTieBreak(next, events, round, starter) {
+  next.activeTeam = starter;
+  next.tieBreak = {round,starter,scores:{blue:null,red:null}};
+  next.provisionalWinner = null;
+  events.push(withSequence(next,{type:"tieBreakStarted",round,starter}));
+}
+
+function closeFairVisit(state) {
+  const next = cloneJson(state), events = [], visit = next.currentVisit, team = visit.team;
+  const reason = visit.darts.length === next.dartsPerVisit ? "completed" : "earlyTakeout";
+  if (next.tieBreak) {
+    const tie = next.tieBreak;
+    tie.scores[team] = visit.visitTotal;
+    if (tie.scores.blue !== null && tie.scores.red !== null) {
+      if (tie.scores.blue !== tie.scores.red) finishFairGame(next,events,tie.scores.blue>tie.scores.red?"blue":"red");
+      else if (tie.round >= 3) finishFairGame(next,events,null);
+      else {
+        closeVisit(next,events,reason);
+        startTieBreak(next,events,tie.round+1,getOpponentTeam(tie.starter));
+      }
+      return {state:next,events};
+    }
+  } else if (next.visitSequence % 2 === 0) {
+    const {blue,red} = next.teams;
+    if (blue.xp === 0 && red.xp === 0) {
+      closeVisit(next,events,reason);
+      startTieBreak(next,events,1,getOpponentTeam(next.startingTeam));
+      return {state:next,events};
+    }
+    if (blue.xp === 0 || red.xp === 0) {
+      finishFairGame(next,events,red.xp===0?"blue":"red");
+      return {state:next,events};
+    }
+    next.provisionalWinner = null;
+  }
+  closeVisit(next,events,reason);
+  return {state:next,events};
+}
+
+export function replaceFairVisitDarts(state, darts) {
+  if (!state?.currentVisit || state.phase !== "visit" || state.play?.finish !== "fair" ||
+      !Array.isArray(darts) || darts.length !== state.currentVisit.darts.length) return noOp(state);
+  const next = cloneJson(state), visit = next.currentVisit;
+  let bonus = 0, damageTotal = 0, total = 0;
+  const segments = [], scores = [];
+  for (const dart of darts) {
+    validateScore(dart.score);
+    if (next.play.tactics && dart.score > 0 && dart.segment == null) fail("Tactic mode needs exact segment");
+    const result = cannonClashVisitDamage(dart.score,dart.segment,visit.target,bonus);
+    bonus += result.bonus; damageTotal += result.damage; total += dart.score;
+    scores.push(dart.score); segments.push(dart.segment ?? null);
+  }
+  if (scores.every((score,index)=>score===visit.darts[index]&&segments[index]===visit.segments[index])) return noOp(state);
+  Object.assign(visit,{darts:scores,segments,bonus,damageTotal,visitTotal:total});
+  if (!next.tieBreak) {
+    const target=next.teams[getOpponentTeam(visit.team)];
+    target.xp=Math.max(0,visit.startXp-damageTotal);
+    // Previous first-team KO remains provisional during the second reply.
+    const ownXp=next.teams[visit.team].xp;
+    next.provisionalWinner=target.xp===0?visit.team:ownXp===0?getOpponentTeam(visit.team):null;
+  }
+  return {state:next,events:[withSequence(next,{type:"dartCorrected",visitId:visit.visitId,team:visit.team,
+    playerId:visit.playerId,visitTotal:total,bonus,damageTotal})]};
+}
+
 export function endVisit(state, reason = "earlyTakeout") {
   if (reason !== "earlyTakeout") {
     fail(`cannon-clash endVisit only supports earlyTakeout, got: ${String(reason)}`);
   }
+  if (state?.phase === "visit" && state.currentVisit && state.play?.finish === "fair") return state.currentVisit.darts.length ? closeFairVisit(state) : noOp(state);
   if (!state || state.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length >= state.dartsPerVisit) {
     return noOp(state);
@@ -376,13 +505,18 @@ export function endVisit(state, reason = "earlyTakeout") {
   return { state: nextState, events };
 }
 
-export function replaceLastDart(state, score) {
+export function replaceLastDart(state, score, segment = null) {
   validateScore(score);
   if (!state || state.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length === 0) {
     return noOp(state);
   }
 
+  if (state.play?.finish === "fair") {
+    const visit = state.currentVisit;
+    return replaceFairVisitDarts(state,visit.darts.map((old,index)=>index===visit.darts.length-1
+      ? {score,segment} : {score:old,segment:visit.segments[index]}));
+  }
   const nextState = cloneJson(state);
   const visit = nextState.currentVisit;
   const dartIndex = visit.darts.length;
@@ -453,6 +587,7 @@ export function resetGame(state) {
       dartsPerVisit: state.dartsPerVisit,
       xpPerPlayer: state.xpPerPlayer,
       ammoClasses: cloneJson(state.ammoClasses ?? []),
+      ...(state.play ? {play:{...state.play,starter:state.play.finish === "fair" ? getOpponentTeam(state.startingTeam) : "blue"}} : {}),
     },
     generation,
     gameId: `game-${generation}`,

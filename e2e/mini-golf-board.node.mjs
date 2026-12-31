@@ -18,10 +18,10 @@ const oldD=(number,bed,prefix="S",x=.1)=>({segment:{bed,multiplier:{S:1,D:2,T:3}
 const flatD=(number,bed,prefix="S",x=.1)=>({bed,segmentName:prefix+number,segmentNumber:number,multiplier:{S:1,D:2,T:3}[prefix],points:number*{S:1,D:2,T:3}[prefix],coordsX:x,coordsY:.5,cheated:false,failed:false});
 const executablePath=["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(existsSync);
 let bundle;
-async function harness(reducedMotion="reduce"){
+async function harness(reducedMotion="reduce",viewport={width:1366,height:768},graphicsMode="quality"){
   bundle??=await build({entryPoints:["src/features/mini-golf/index.js"], plugins:userscriptScopedPlugins(),bundle:true,write:false,format:"iife",globalName:"MiniGolfProduction",platform:"browser"});
   const browser=await chromium.launch({headless:true,executablePath,args:["--mute-audio"]});
-  const page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion});
+  const page=await browser.newPage({viewport,reducedMotion});
   const errors=[],unexpected=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",route=>{
@@ -44,7 +44,7 @@ async function harness(reducedMotion="reduce"){
   const tile=page.locator("[data-xc-mg-local-tile]");
   assert.equal(await tile.count(),1);
   const shell=page.locator(".mg-shell");
-  await tile.click();assert.equal(await shell.isVisible(),true);await shell.locator(field("layout")).selectOption("standard");
+  await tile.click();assert.equal(await shell.isVisible(),true);await shell.locator('[data-mg="advanced"]>summary').click();await shell.locator(field("layout")).selectOption("standard");if(graphicsMode!=="quality")await shell.locator(field("graphics")).selectOption(graphicsMode);
   const requests=()=>page.evaluate(()=>window.requests.length);
   const waitReq=n=>page.waitForFunction(count=>window.requests.length>=count,n);
   const respond=raw=>page.evaluate(raw=>{const r=window.requests.at(-1);r.onload({status:200,responseText:JSON.stringify(raw),finalUrl:r.url});},raw);
@@ -64,10 +64,11 @@ async function harness(reducedMotion="reduce"){
   }
   return{page,shell,requests,waitReq,respond,cycle,turn,status,players,start,close};
 }
-test("mount entry: waits for clearance, legacy/flat bed correction uses fresh read, early hole ignores tail and changes owner only on clear",{timeout:30000},async()=>{
-  const h=await harness();
+for(const graphicsMode of ["quality","performance"])test("mount entry: waits for clearance, legacy/flat bed correction uses fresh read, early hole ignores tail and changes owner only on clear"+(graphicsMode==="performance"?" [performance]":""),{timeout:30000},async()=>{
+  const h=await harness(undefined,undefined,graphicsMode);
   try{
     await h.start();
+    assert.equal(await h.shell.locator(".mg-game").getAttribute("data-mg-graphics"),graphicsMode);
     await h.cycle(legacy([oldD(6,"SingleInner")]));
     assert.match(await h.status(),/WARTE AUF LEERES BOARD/);
     assert.deepEqual(await h.players(),["0","0"]);
@@ -132,8 +133,27 @@ test("mount entry: human-to-bot requires clear, physical darts during bot are re
 });
 
 
+// A taking/empty snapshot is not throw-ready even though it contains no darts.
+// A queued virtual bot throw must fail closed, not count after this snapshot.
+test("mount entry: unexpected empty taking snapshot stops a pending bot throw",{timeout:15000},async()=>{
+  const h=await harness("reduce",{width:1024,height:600});
+  try{
+    await h.shell.locator(".xc-party-player-kind").last().selectOption("6");
+    await h.shell.locator(".xc-party-player-speed").last().selectOption("realistic");
+    await h.start();await h.cycle(modern());
+    await h.cycle(modern([flatD(6,"singleInner"),flatD(8,"singleInner","S",.2),flatD(11,"singleInner","S",.3)]));
+    await h.cycle(modern([],"takeoutFinished"));
+    assert.match(await h.turn(),/Bot 6/);
+    const strokes=h.shell.locator(".mg-strokes");assert.match(await strokes.innerText(),/0\/9/);
+    await h.respond(modern([],"takeoutStarted","takeoutInProgress"));
+    await h.page.waitForFunction(()=>document.querySelector(".mg-status-message")?.textContent.includes("VERBINDUNG UNTERBROCHEN"));
+    assert.match(await h.shell.locator(field("game-notice")).innerText(),/Unerwartete physische Board-Entnahme/);
+    await h.page.waitForTimeout(1200);
+    assert.match(await strokes.innerText(),/0\/9/);assert.match(await h.turn(),/Bot 6/);
+  }finally{await h.close();}
+});
 test("mount entry: bot completion waits for a new empty read before handing back to human",{timeout:15000},async()=>{
-  const h=await harness();
+  const h=await harness("reduce",{width:1024,height:600});
   try{
     await h.shell.locator(".xc-party-player-kind").last().selectOption("11");
     await h.shell.locator(".xc-party-player-speed").last().selectOption("fast");

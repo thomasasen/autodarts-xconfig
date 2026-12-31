@@ -2,8 +2,9 @@
 export const GOLF_AIM_CATALOG_VERSION=1;
 export const GOLF_AIM_CATALOG_PITCH=0.42;
 export const GOLF_AIM_CATALOG_PHYSICS_SHA="26cd181e4f57af45fef947b5aa4fbf99b75349cba45a16011c183f1fc05e1e8e";
-export const GOLF_AIM_CATALOG_GEOMETRY_SHA="884bdd1e2b5052f30ab07e942704eea6f9a769741813a267d1b290ab0b40e268";
-export const GOLF_AIM_CATALOG_ROWS=Object.freeze(["554320ihgfffedca8765","6554431jhggffeedb976","6554431jhhgffeedb977","534320ihghfdedca8767","54320ihggffedca87665","5544320ijgffeedca896","5544320igiffeedca868","564432jhgifgeedc9768","5544320iggffeedca866","5544320igjffeedca869","554432jhggffeedc9766","544432jhgjfeeedc9769","6554320iiggffedca886","5544320ijhffeedca897","564432j1jhfgeedc9b97","eedca8766544320ihggf","febca8766554120ihggf","eedb9766554431jhggff","eecb8766554421ihggff","eeca8866554420iiggff","fedca8766554320ihggf","feaca8766554020ihggf","4320ihgfffedca876555","4320ihgffeedca876554","4431jhggffeedb976655","6554321ihggffedcb876","6554421ihggffeecb876","554320ihggffedca8766","4431ihggffeedb876655","554410jggfffeeba9665","554432hggfffeedc7665","5544020ggfffeeaca665","fgefcedc9856452432ji","hgefce7ca8764524h20i","hgdfbe7ca8763514h20i","fgefcedb9756452431jh","hgefcedb9776452431jh","hgdfbedc9876351432ji","fgefca8d68564520i3gi","heedb97db974431jh31j","eeddb97db944331jh31j","54320ihgfffedca87655","554431jhgiffeedb9768","564531jhgifgefdb9768","564521jhgifgefcb9768","5534020ghfffdeaca675","4534020ghfgfdeaca675","5532030ihfffdca7a875","4532030ihfgfdca7a875","5431j31jhgfedb97b976","4431j31jhggedb97b976","4432jihgffeedc987655","554420ihggffeeca8766","44220ihgffeecca87655","44220ihggfeecca87665","665333j31jggfddd9db9","665331j31jggfddb9db9","44320ihgffeedca87655","6554320ihggffedca876","4331jhggffeddb976655","4321jhggffedcb976655","--------------------","43211hhhfeedcbb77754","43230ihgffedcda87655","43231ihgffedcdb87655","4331jhhhfeeddb977754","4331jhghfeeddb976754","4321jhghfeedcb976754"]);
+export const GOLF_AIM_CATALOG_GEOMETRY_SHA="6459f45c396caec1214195685d601020457ab23077e95a534f9bfc7d7d50e055";
+export const GOLF_AIM_CATALOG_LEGACY_GEOMETRY_SHA="884bdd1e2b5052f30ab07e942704eea6f9a769741813a267d1b290ab0b40e268";
+export const GOLF_AIM_CATALOG_ROWS=Object.freeze(["554320ihgfffedca8765","6554431jhggffeedb976","6554431jhhgffeedb977","534320ihghfdedca8767","54320ihggffedca87665","5544320ijgffeedca896","5544320igiffeedca868","564432jhgifgeedc9768","5544320iggffeedca866","5544320igjffeedca869","554432jhggffeedc9766","544432jhgjfeeedc9769","6554320iiggffedca886","5544320ijhffeedca897","564432j1jhfgeedc9b97","eedca8766544320ihggf","febca8766554120ihggf","eedb9766554431jhggff","eecb8766554421ihggff","eeca8866554420iiggff","fedca8766554320ihggf","feaca8766554020ihggf","4320ihgfffedca876555","4320ihgffeedca876554","4431jhggffeedb976655","6554321ihggffedcb876","6554421ihggffeecb876","554320ihggffedca8766","4431ihggffeedb876655","554410jggfffeeba9665","554432hggfffeedc7665","5544020ggfffeeaca665","fgefcedc9856452432ji","hgefce7ca8764524h20i","hgdfbe7ca8763514h20i","fgefcedb9756452431jh","hgefcedb9776452431jh","hgdfbedc9876351432ji","fgefca8d68564520i3gi","heedb97db974431jh31j","eeddb97db944331jh31j","54320ihgfffedca87655","554431jhgiffeedb9768","564531jhgifgefdb9768","564521jhgifgefcb9768","5534020ghfffdeaca675","4534020ghfgfdeaca675","5532030ihfffdca7a875","4532030ihfgfdca7a875","5431j31jhgfedb97b976","4431j31jhggedb97b976","4432jihgffeedc987655","554420ihggffeeca8766","44220ihgffeecca87655","44220ihggfeecca87665","665333j31jggfddd9db9","665331j31jggfddb9db9","44320ihgffeedca87655","6554320ihggffedca876","4331jhggffeddb976655","4321jhggffedcb976655","--------------------","43211hhhfeedcbb77754","43230ihgffedcda87655","43231ihgffedcdb87655","4331jhhhfeeddb977754","4331jhghfeeddb976754","4321jhghfeedcb976754","321jhgjfhedcb9769574","320ihg0ffedca876a554","320ihg0fhedca876a574","32jihggffedc98766554","32jihgffeedc98765544","555430ihggfffeda8766","65543220ihgffedcca87","554432j1jhffeedc9b97","554431jhjgffeedb9796","544320ihgffeedca8765","6554420iiggffeeca886","65544200ihgffeecaa87"]);
 export const GOLF_AIM_CATALOG=Object.freeze({
  "emerald-straight": "000000000000",
  "emerald-corner": "010101010202",
@@ -49,5 +50,10 @@ export const GOLF_AIM_CATALOG=Object.freeze({
  "scenic-clockwork-ramp1": "0p0p0p0p0p0p",
  "scenic-neon-pinball": "1q1q1q1q1q1q",
  "scenic-neon-pinball-1": "1r1r1s1s1s1s",
- "scenic-neon-pinball1": "1t1t1u1u1v1v"
+ "scenic-neon-pinball1": "1t1t1u1u1v1v",
+ "emerald-switchback": "1w1w1x1y1z20",
+ "bay-twin-pools": "0r0r1g1g2121",
+ "canyon-crossing": "222223232424",
+ "clockwork-shortcut": "252525252525",
+ "neon-carousel": "262627272222"
 });

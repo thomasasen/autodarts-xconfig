@@ -1,5 +1,5 @@
 import {createRequire} from "node:module";
-/* global window, document, MiniGolf, process */
+/* global window, document, MiniGolf, process, MutationObserver */
 import test from "node:test";
 import assert from "node:assert/strict";
 import {build} from "esbuild";
@@ -11,7 +11,7 @@ const fixture="https://play.autodarts.com/fixture",cover="https://experiences.au
 async function open(page,layout="standard"){
  const errors=[],requests=[];page.on("pageerror",e=>errors.push(e.message));await page.route("**/*",route=>route.request().url()===fixture?route.fulfill({contentType:"text/html",body:'<html><body style="margin:0"><main><button><img src="'+cover+'" alt="Mini Golf"></button></main></body></html>'}):route.request().url()===cover?route.fulfill({contentType:"image/svg+xml",body:"<svg/>"}):(requests.push(route.request().url()),route.abort()));
  const bundle=await build({entryPoints:["src/features/mini-golf/index.js"], plugins:userscriptScopedPlugins(),bundle:true,write:false,format:"iife",globalName:"MiniGolf",platform:"browser"});await page.goto(fixture);await page.addScriptTag({content:bundle.outputFiles[0].text});
- await page.evaluate(()=>{Math.random=()=>0;window.stop=MiniGolf.mountMiniGolf({documentRef:document,windowRef:window,config:{getFeatureConfig:()=>({enabled:true})},gmRequest(){throw Error("No board in simulation");}});});await page.locator("[data-xc-mg-local-tile]").click();const el=k=>page.locator('[data-mg="'+k+'"]');if(layout){await el("layout").selectOption(layout);}return {el,errors,requests};
+ await page.evaluate(()=>{Math.random=()=>0;window.stop=MiniGolf.mountMiniGolf({documentRef:document,windowRef:window,config:{getFeatureConfig:()=>({enabled:true})},gmRequest(){throw Error("No board in simulation");}});});await page.locator("[data-xc-mg-local-tile]").click();await page.locator('[data-mg="advanced"]>summary').click();const el=k=>page.locator('[data-mg="'+k+'"]');if(layout){await el("layout").selectOption(layout);}return {el,errors,requests};
 }
 test("actual Mini Golf tile, solo five hole completion and deterministic pinball, correction and confirmed takeout",{timeout:60000},async()=>{
  const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"});try{
@@ -85,7 +85,7 @@ test("canonical full userscript enables the real Mini Golf tile, launches and re
  const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"});try{
  const errors=[];page.on("pageerror",e=>errors.push(e.message));await page.route("**/*",route=>route.request().url()===fixture?route.fulfill({contentType:"text/html",body:'<html><body><main><button><img src="'+cover+'" alt="Mini Golf"></button></main></body></html>'}):route.request().url()===cover?route.fulfill({contentType:"image/svg+xml",body:"<svg/>"}):route.abort());await page.goto(fixture);await page.addScriptTag({content:bundle.outputFiles[0].text});
  await page.waitForFunction(()=>typeof window.__adXConfig?.setFeatureEnabled==="function");assert.equal(await page.locator("[data-xc-mg-local-tile]").count(),0);
- await page.evaluate(()=>window.__adXConfig.setFeatureEnabled("mini-golf",true));await page.locator("[data-xc-mg-local-tile]").click();
+ await page.evaluate(()=>window.__adXConfig.setFeatureEnabled("mini-golf",true));await page.locator("[data-xc-mg-local-tile]").click();await page.locator('[data-mg="advanced"]>summary').click();
  await page.locator('[data-mg="difficulty"]').selectOption("hard");await page.locator('[data-mg="start"]').click();await page.locator("[data-mg-golfer]").waitFor({state:"attached"});
  await page.locator('[data-mg="fire"]').click();assert.match(await page.locator(".mg-strokes").textContent(),/BAHN 1\/9/);
  await page.evaluate(()=>window.__adXConfig.setFeatureEnabled("mini-golf",false));await page.waitForFunction(()=>!document.querySelector(".mg-shell")&&!document.querySelector("[data-xc-mg-local-tile]"));assert.deepEqual(errors,[]);
@@ -121,13 +121,13 @@ test("actual Mini Golf optional Foley follows visible contact and cancels on pau
 // the existing all-level eight-player target-HUD fixture.
 test("actual compatibility target HUD labels single, triple and both bull rings without inventing field guidance",{timeout:25000},async()=>{
  const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),page=await browser.newPage({viewport:{width:1024,height:600},reducedMotion:"reduce"});try{
-  const {el,errors,requests}=await open(page);await el("difficulty").selectOption("hard");await el("compat").selectOption("compat");await el("start").click();const aim=page.locator(".mg-aim"),initial=await aim.getAttribute("data-target-segment");assert.ok(initial);assert.equal(await aim.getAttribute("data-target-kind"),"recommendation");assert.equal(await page.locator("[data-mg-field-guide]").count(),0);
+  const {el,errors,requests}=await open(page);await el("difficulty").selectOption("hard");await el("compat").selectOption("compat");await el("start").click();const aim=page.locator(".mg-aim"),initial=await aim.getAttribute("data-target-segment");assert.ok(initial);assert.equal(await aim.getAttribute("data-target-kind"),"recommendation");assert.equal(await page.locator("[data-mg-field-guide]").count(),1);
   for(const [number,bed,text,ring] of [[6,"single","S6","Single"],[20,"triple","T20","Triple"],[25,"sb","SB","Äußerer Bull · kurz"],[25,"db","DB","Bullseye · sehr kurz"]]){
    await el("number").fill(String(number));await el("bed").selectOption(bed);
    // Click the real form control and read the synchronous rendered target before
    // the short reduced-motion presentation settles to the next recommendation.
    const exact=await page.evaluate(()=>{document.querySelector('[data-mg="fire"]').click();const a=document.querySelector(".mg-aim");return {kind:a.dataset.targetKind,text:a.dataset.targetSegment,ring:a.querySelector(".mg-target-zone").textContent,guide:document.querySelectorAll("[data-mg-field-guide]").length};});
-   assert.deepEqual(exact,{kind:"actual",text,ring,guide:0});await el("undo").click();await page.waitForFunction(text=>document.querySelector(".mg-aim")?.dataset.targetKind==="recommendation"&&document.querySelector(".mg-aim")?.dataset.targetSegment===text,initial);assert.equal(await page.locator("[data-mg-field-guide]").count(),0);
+   assert.deepEqual(exact,{kind:"actual",text,ring,guide:0});await el("undo").click();await page.waitForFunction(text=>document.querySelector(".mg-aim")?.dataset.targetKind==="recommendation"&&document.querySelector(".mg-aim")?.dataset.targetSegment===text,initial);assert.equal(await page.locator("[data-mg-field-guide]").count(),1);
   }assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);await page.evaluate(()=>window.stop());
  }finally{await browser.close();}
 });

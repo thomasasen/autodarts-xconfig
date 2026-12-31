@@ -1,7 +1,8 @@
 import {GOLF_BALL_RADIUS,golfBoundaryClearance} from "../../domain/mini-golf-physics.js";
 import {FALLBACK_ART,getMiniGolfArt} from "./art-loader.js";
 import {navigationCamera,blendGolfCamera,ROSE_RADIUS} from "./navigation.js";
-const W=1600,H=900, TAU=2*Math.PI,WALL_HEIGHT=28;let activeCamera=null;
+const W=1600,H=900, TAU=2*Math.PI,WALL_HEIGHT=28,PERFORMANCE_SCALE=.6;let activeCamera=null;
+export const isGolfGraphicsMode=mode=>mode==="quality"||mode==="performance";
 const numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 export function projectGolf(p,z=0,camera=activeCamera){if(camera){return camera.project(p,z);}const t=p.y/600,s=.77+.39*t;return{x:800+(p.x-500)*s-52*(t-.5),y:170+t*505-(p.x-500)*.12-z*s,s};}
 // Rail width is wholly outside the exact physical boundary (interior line).
@@ -55,15 +56,20 @@ function drawCliff(ctx,edge,boundary,cliff,theme,mats,r){
    else{ctx.save();clipPoly(ctx,face);for(let n=0;n<Math.max(3,Math.round(Math.hypot(edge[j].x-edge[i].x,edge[j].y-edge[i].y)/8));n++){const u=r(),v=r(),x=edge[i].x+(edge[j].x-edge[i].x)*u+(mass[i].x-edge[i].x)*v,y=edge[i].y+(edge[j].y-edge[i].y)*u+(mass[i].y-edge[i].y)*v,w=18+r()*50,h=18+r()*46;poly(ctx,[{x:x-w*.6,y:y-h*.24},{x:x+w*.3,y:y-h*.42},{x:x+w*.58,y:y+h*.12},{x:x+w*.08,y:y+h*.52},{x:x-w*.5,y:y+h*.34}],["#64717a","#8b9290","#4b5660","#716d5f","#9a9282","#444c51"][n%6],"#293f4844",1);}ctx.restore();}
  }
 }
-function drawTurf(ctx,edge,p,b,theme,mats,r){
+// Integer-padded bounding rectangle covers the existing polygon clip.
+function fillGroundBounds(ctx,points){let left=W,right=0,top=H,bottom=0;for(const p of points){left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);}left=Math.max(0,Math.floor(left)-1);top=Math.max(0,Math.floor(top)-1);right=Math.min(W,Math.ceil(right)+1);bottom=Math.min(H,Math.ceil(bottom)+1);if(right>left&&bottom>top)ctx.fillRect(left,top,right-left,bottom-top);}
+function drawTurf(ctx,edge,p,b,theme,mats,r,performanceMode){
  const a=p({x:b.x,y:b.y}),d=p({x:b.x,y:b.y+b.h});
  poly(ctx,edge,"#344b2e","#283f28",10);ctx.save();clipPoly(ctx,edge);
- const g=ctx.createLinearGradient(0,a.y,0,d.y);g.addColorStop(0,theme==="neon"?"#2c6277":"#81bd41");g.addColorStop(.55,theme==="neon"?"#377f79":"#80b935");g.addColorStop(1,theme==="neon"?"#204558":"#4d8c28");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- if(ready(mats.grass)){for(let y=b.y;y<b.y+b.h;y+=46){const y2=Math.min(b.y+b.h,y+46),z1=p({x:b.x,y}),z2=p({x:b.x+b.w,y}),z3=p({x:b.x+b.w,y:y2}),z4=p({x:b.x,y:y2});ctx.save();clipPoly(ctx,[z1,z2,z3,z4]);const pat=ctx.createPattern(mats.grass,"repeat");if(pat){pat.setTransform(new DOMMatrix().translate(z1.x,z1.y).scale(Math.min(1,z1.s*.7),Math.min(.7,z1.s*.48)));ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}ctx.restore();}ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();}
+ const g=ctx.createLinearGradient(0,a.y,0,d.y);g.addColorStop(0,theme==="neon"?"#2c6277":"#81bd41");g.addColorStop(.55,theme==="neon"?"#377f79":"#80b935");g.addColorStop(1,theme==="neon"?"#204558":"#4d8c28");ctx.fillStyle=g;fillGroundBounds(ctx,edge);
+ if(ready(mats.grass)){const pat=ctx.createPattern(mats.grass,"repeat");for(let y=b.y;y<b.y+b.h;y+=46){const y2=Math.min(b.y+b.h,y+46),z1=p({x:b.x,y}),z2=p({x:b.x+b.w,y}),z3=p({x:b.x+b.w,y:y2}),z4=p({x:b.x,y:y2});const stripe=[z1,z2,z3,z4];ctx.save();clipPoly(ctx,stripe);if(pat){pat.setTransform(new DOMMatrix().translate(z1.x,z1.y).scale(Math.min(1,z1.s*.7),Math.min(.7,z1.s*.48)));ctx.fillStyle=pat;fillGroundBounds(ctx,stripe);}ctx.restore();}ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=g;fillGroundBounds(ctx,edge);ctx.restore();}
  for(let i=0;i<7;i++){const v=p({x:b.x+r()*b.w,y:b.y+r()*b.h}),rad=65+r()*150,g=ctx.createRadialGradient(v.x,v.y,0,v.x,v.y,rad);g.addColorStop(0,i%2?"#fbe99518":"#23452220");g.addColorStop(1,"#00000000");ctx.fillStyle=g;ctx.fillRect(v.x-rad,v.y-rad,rad*2,rad*2);}for(let i=0;i<12;i++){const yy=b.y+b.h*i/12,yy2=yy+b.h/24;poly(ctx,[p({x:b.x,y:yy}),p({x:b.x+b.w,y:yy}),p({x:b.x+b.w,y:yy2}),p({x:b.x,y:yy2})],"#f2f6d20c");}
  const textured=ready(mats.grass),fast=activeCamera?.fast,detail=fast?[3000,950]:[10000,3500];
- for(let i=0;i<detail[Number(textured)];i++){const xx=b.x+r()*b.w,yy=b.y+r()*b.h,s=p({x:xx,y:yy});if(s.x<0||s.x>W||s.y<0||s.y>H){continue;}ctx.fillStyle=["#1d501d45","#d1eb765c","#5680207a"][i%3];ctx.fillRect(s.x,s.y,Math.min(2.8,1.3+s.s*r()*1.7),Math.min(2.2,.6+s.s*r()*2));}
- if(theme==="neon"){ctx.fillStyle="#2637978a";ctx.fillRect(0,0,W,H);}else if(theme==="canyon"){ctx.fillStyle="#dcc4812b";ctx.fillRect(0,0,W,H);}else if(theme==="tropical"){ctx.fillStyle="#00c88a12";ctx.fillRect(0,0,W,H);}
+ for(let i=0;i<detail[Number(textured)];i++){const xx=b.x+r()*b.w,yy=b.y+r()*b.h,s=p({x:xx,y:yy});if(s.x<0||s.x>W||s.y<0||s.y>H){continue;}const w=Math.min(2.8,1.3+s.s*r()*1.7),h=Math.min(2.2,.6+s.s*r()*2);
+ // Cosmetic speckles only: preserve the random stream and geometry, but
+ // paint one in four in the explicit performance mode (all colors cycle).
+ if(!performanceMode||i%4===0){ctx.fillStyle=["#1d501d45","#d1eb765c","#5680207a"][i%3];ctx.fillRect(s.x,s.y,w,h);}}
+ if(theme==="neon"){ctx.fillStyle="#2637978a";fillGroundBounds(ctx,edge);}else if(theme==="canyon"){ctx.fillStyle="#dcc4812b";fillGroundBounds(ctx,edge);}else if(theme==="tropical"){ctx.fillStyle="#00c88a12";fillGroundBounds(ctx,edge);}
  ctx.restore();
 }
 function drawRails(ctx,course,boundary,p,theme,mats){
@@ -220,11 +226,11 @@ function drawCliffPlants(ctx,edge,r,theme){
   }
  }ctx.restore();
 }
-function ground(ctx,course,mats={}){
+function ground(ctx,course,mats={},performanceMode=false){
  const p=projectGolf,r=seedRandom(208),b=course.bounds??{x:28,y:28,w:944,h:544},theme=course.theme;
  const boundary=course.boundary?.length>=3?course.boundary:[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y},{x:b.x+b.w,y:b.y+b.h},{x:b.x,y:b.y+b.h}],edge=boundary.map(v=>p(v)),cliff=theme==="canyon"?"#8b613d":"#53606c";
  drawCliff(ctx,edge,boundary,cliff,theme,mats,r);
- drawTurf(ctx,edge,p,b,theme,mats,r);
+ drawTurf(ctx,edge,p,b,theme,mats,r,performanceMode);
  drawRails(ctx,course,boundary,p,theme,mats);
  drawWater(ctx,course,p,r);
  drawWalls(ctx,course,p,theme,mats);
@@ -280,8 +286,9 @@ function ball(ctx,position,col="#fff",active=true,haloAllowed=true){const {cente
 }
 // Depth masking only where a raised, physically solid face is genuinely in
 // front of the sphere. The cached scene supplies its original material pixels.
+function drawGroundLayer(ctx,layer){if(layer.width===W&&layer.height===H)ctx.drawImage(layer,0,0);else ctx.drawImage(layer,0,0,W,H);}
 function occludeBall(ctx,back,course,position){const {ground,center,r}=golfBallGeometry(position),p=projectGolf;
- const mask=pts=>{const left=Math.min(...pts.map(v=>v.x)),right=Math.max(...pts.map(v=>v.x)),top=Math.min(...pts.map(v=>v.y)),bottom=Math.max(...pts.map(v=>v.y));if(left>center.x+r||right<center.x-r||top>center.y+r||bottom<center.y-r){return;}ctx.save();ctx.beginPath();ctx.rect(center.x-r-1,center.y-r-1,2*r+2,2*r+2);ctx.clip();clipPoly(ctx,pts);ctx.drawImage(back,0,0);ctx.restore();};
+ const mask=pts=>{const left=Math.min(...pts.map(v=>v.x)),right=Math.max(...pts.map(v=>v.x)),top=Math.min(...pts.map(v=>v.y)),bottom=Math.max(...pts.map(v=>v.y));if(left>center.x+r||right<center.x-r||top>center.y+r||bottom<center.y-r){return;}ctx.save();ctx.beginPath();ctx.rect(center.x-r-1,center.y-r-1,2*r+2,2*r+2);ctx.clip();clipPoly(ctx,pts);drawGroundLayer(ctx,back);ctx.restore();};
  const edgeFront=(a,b)=>{const u=p(a),v=p(b),dx=v.x-u.x,dy=v.y-u.y,t=Math.max(0,Math.min(1,((ground.x-u.x)*dx+(ground.y-u.y)*dy)/(dx*dx+dy*dy||1)));return u.y+t*dy>ground.y+1;};
  const b=course.bounds??{x:28,y:28,w:944,h:544},boundary=course.boundary?.length>=3?course.boundary:[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y},{x:b.x+b.w,y:b.y+b.h},{x:b.x,y:b.y+b.h}],outside=golfRailOutline(boundary);
  if(!course.openEdges){for(let i=0;i<boundary.length;i++){const j=(i+1)%boundary.length,a=boundary[i],b=boundary[j];if(!edgeFront(a,b)){continue;}mask([p(a),p(b),p(b,12),p(a,12)]);mask([p(a,12),p(b,12),p(outside[j],12),p(outside[i],12)]);}}
@@ -310,12 +317,24 @@ function golfer(ctx,origin,dir,{phase,progress=0,shot},color,frames){
 // Camera is presentation only. The same transform covers scenery, colliders,
 // physical samples, guide, ball and contact masks. Reduced motion keeps overview.
 export function golfCamera(course,pos,rec,reduced,swing){return navigationCamera(course,pos,rec,{reduced,swing});}
+// Prefer keeping numeric labels off visible obstacle footprints. Preserve
+// the exact physical ray even if a crowded course has no fully clear label spot.
+function compassObstacles(course,camera){
+ if(!course)return [];
+ const bounds=pts=>({x1:Math.min(...pts.map(v=>v.x)),x2:Math.max(...pts.map(v=>v.x)),y1:Math.min(...pts.map(v=>v.y)),y2:Math.max(...pts.map(v=>v.y))});
+ return [[course.walls,28],[course.water,0],[course.bumpers,10],[course.ramps,0],[course.spinners,0],[course.slingshots,9],[course.tunnels,0]].flatMap(([items,height])=>(items??[]).map(o=>{
+  if(o.r)return bounds([...projectGolfDisc(o,o.r,0,camera),...projectGolfDisc(o,o.r,height,camera)]);
+  const corners=[o,{x:o.x+o.w,y:o.y},{x:o.x+o.w,y:o.y+o.h},{x:o.x,y:o.y+o.h}];return bounds(corners.flatMap(v=>[camera.project(v),camera.project(v,height)]));
+ }));
+}
+const avoidsCompassBox=(v,b)=>v.x+31<b.x1||v.x-31>b.x2||v.y+24<b.y1||v.y-24>b.y2;
 export function golfCompassLayout(pos,orientation,camera,course){
  const p=camera.project??projectGolf,ball=p(pos),center=ball,r=ROSE_RADIUS,cup=course&&p(course.hole),flag=course&&flagGeometry(course.hole,camera),labels=[];
- const cupBox=course&&projectGolfDisc(course.hole,course.hole.r??23,0,camera),box=cupBox&&{x1:Math.min(...cupBox.map(v=>v.x)),x2:Math.max(...cupBox.map(v=>v.x)),y1:Math.min(...cupBox.map(v=>v.y)),y2:Math.max(...cupBox.map(v=>v.y))};
+ const obstacles=compassObstacles(course,camera),cupBox=course&&projectGolfDisc(course.hole,course.hole.r??23,0,camera),box=cupBox&&{x1:Math.min(...cupBox.map(v=>v.x)),x2:Math.max(...cupBox.map(v=>v.x)),y1:Math.min(...cupBox.map(v=>v.y)),y2:Math.max(...cupBox.map(v=>v.y))};
  for(const [i,number] of numbers.entries()){const a=i*Math.PI/10,at=d=>({number,x:center.x+Math.sin(a)*d,y:center.y-Math.cos(a)*d}),normal=at(r);let best=normal;
   if(course){const inside=v=>v.x>=275&&v.x<=1285&&v.y>=115&&v.y<=785;const clear=v=>{const cupClear=v.x+31<box.x1||v.x-31>box.x2||v.y+24<box.y1||v.y-24>box.y2;const flagClear=v.x+31<flag.top.x||v.x-31>flag.top.x+flag.w||v.y+24<flag.top.y||v.y-24>flag.top.y+flag.h;const poleClear=Math.abs(v.x-cup.x)>32||v.y+24<flag.top.y||v.y-24>cup.y;return cupClear&&flagClear&&poleClear&&labels.every(q=>Math.abs(v.x-q.x)>48||Math.abs(v.y-q.y)>38);};
-   for(const d of [r,r+28,r+56,r+84,r+112,r+140,r-28,r-52]){const v=at(d);if(inside(v)&&clear(v)){best=v;break;}}}
+   const candidates=[r,r+28,r+56,r+84,r+112,r+140,r-28,r-52].map(at).filter(v=>inside(v)&&clear(v));
+   best=candidates.find(v=>obstacles.every(b=>avoidsCompassBox(v,b)))??candidates[0]??normal;}
   labels.push(best);
  }
  return{ball,center,labels};
@@ -328,9 +347,13 @@ function golfTrail(ctx,swing,course){const path=swing?.trail,fire=swing?.shot?.b
 function inwardDirection(course,origin,dir,camera){const angle=camera.angle*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle),preferred=dir.x*cos-dir.y*sin<-.2?1:-1;
  const inside=side=>{const x=origin.x+cos*side*42.2+sin*2/camera.pitch,y=origin.y-sin*side*42.2+cos*2/camera.pitch;if(course.boundary){return golfBoundaryClearance({x,y},course.boundary,11);}const b=course.bounds??{x:28,y:28,w:944,h:544};return x>=b.x+11&&x<=b.x+b.w-11&&y>=b.y+11&&y<=b.y+b.h-11;};
  return{x:-(inside(preferred)||!inside(-preferred)?preferred:-preferred),y:dir.y};}
-export function createGolfScene(doc,getResourceText,onStatus=()=>{}){
- const canvas=doc.createElement("canvas");canvas.width=W;canvas.height=H;canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Perspektivische Minigolfbahn");const ctx=canvas.getContext("2d");const back=doc.createElement("canvas");back.width=W;back.height=H;const bg=back.getContext("2d");let old,last,staticKey="",lastCamera,transitionStart,lastPhase,lastCourse,missReady,disposed=false,high=false,idleFrame=null,lastPaint=0;
+export function createGolfScene(doc,getResourceText,onStatus=()=>{},initialGraphicsMode="quality"){
+ const canvas=doc.createElement("canvas");canvas.width=W;canvas.height=H;canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Perspektivische Minigolfbahn");const ctx=canvas.getContext("2d");const back=doc.createElement("canvas");const bg=back.getContext("2d");let graphicsMode=isGolfGraphicsMode(initialGraphicsMode)?initialGraphicsMode:"quality",fallbackSky=null,fallbackTheme=null,old,last,staticKey="",lastCamera,transitionStart,lastPhase,lastCourse,missReady,disposed=false,high=false,idleFrame=null,lastPaint=0;
  const win=doc.defaultView,media=win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+ function resizeGround(layer,context){const scale=graphicsMode==="performance"?PERFORMANCE_SCALE:1;layer.width=Math.round(W*scale);layer.height=Math.round(H*scale);if(scale!==1)context.setTransform(scale,0,0,scale,0,0);}
+ function configureGraphics(){resizeGround(back,bg);fallbackSky=null;fallbackTheme=null;old=null;staticKey="";canvas.dataset.mgGraphics=graphicsMode;canvas.dataset.mgGroundSize=back.width+"x"+back.height;}
+ configureGraphics();
+ function setGraphicsMode(mode){if(disposed||!isGolfGraphicsMode(mode))return false;if(mode!==graphicsMode){stopIdle();graphicsMode=mode;configureGraphics();}return true;}
  const visible=()=>canvas.isConnected&&canvas.getClientRects().length>0;
  function idleTick(time){idleFrame=null;if(disposed||media?.matches||!last||last[4]||last[1].status==="paused"||last[1].status==="series-over"||!visible()){return;}if(time-lastPaint>=83){draw(...last);}else{idleFrame=win.requestAnimationFrame(idleTick);}}
  function stopIdle(){if(idleFrame!==null){win?.cancelAnimationFrame(idleFrame);idleFrame=null;}}const mats={},frames={},backgrounds={},tints=new Map();
@@ -361,7 +384,7 @@ export function createGolfScene(doc,getResourceText,onStatus=()=>{}){
  if(moving&&!swing&&win?.requestAnimationFrame&&visible()){idleFrame=win.requestAnimationFrame(idleTick);}
  const index=state.activePlayerIndex??0,players=state.players??[],score=state.scores[index],pos=position??score?.position??course.start,origin=swing?.origin??pos;
  const camera=cameraFor(course,pos,cameraRecommendation??rec,Boolean(media?.matches),swing);activeCamera=camera;try{canvas.dataset.mgZoom=camera.z.toFixed(3);canvas.dataset.mgOrientation=String(course.orientation??0);canvas.dataset.mgBearing=String(camera.angle);canvas.dataset.mgPitch=String(camera.pitch);canvas.dataset.mgPhase=swing?.phase??"ready";const bp=camera.project(pos);canvas.dataset.mgBallX=String(bp.x);canvas.dataset.mgBallY=String(bp.y);canvas.dataset.mgTrail=swing?.trail?.length>2?({double:"wind",triple:"fire"})[swing.shot.bed]??"":"";
- const key=[camera.x,camera.y,camera.scale,camera.pitch,pos.x,pos.y,swing?.origin?.x,swing?.origin?.y].join(":");if(old!==course||staticKey!==key){const backdrop=backgrounds[course.theme];if(ready(backdrop)){bg.drawImage(backdrop,0,0,W,H);}else{sky(bg,course.theme);}ground(bg,course,mats);old=course;staticKey=key;}ctx.save();ctx.drawImage(back,0,0);drawFixtureMotion(ctx,course,moving?lastPaint/1000:0,swing);guidePath(ctx,rec,course,camera);golfTrail(ctx,swing,course);
+ const key=[camera.focus.x,camera.focus.y,camera.x,camera.y,camera.scale,camera.pitch,camera.angle,camera.fast].join(":");if(old!==course||staticKey!==key){const backdrop=backgrounds[course.theme];if(ready(backdrop)){fallbackSky=null;fallbackTheme=null;bg.drawImage(backdrop,0,0,W,H);}else{if(!fallbackSky){fallbackSky=doc.createElement("canvas");resizeGround(fallbackSky,fallbackSky.getContext("2d"));}if(fallbackTheme!==course.theme){sky(fallbackSky.getContext("2d"),course.theme);fallbackTheme=course.theme;}drawGroundLayer(bg,fallbackSky);}ground(bg,course,mats,graphicsMode==="performance");old=course;staticKey=key;}ctx.save();drawGroundLayer(ctx,back);drawFixtureMotion(ctx,course,moving?lastPaint/1000:0,swing);guidePath(ctx,rec,course,camera);golfTrail(ctx,swing,course);
  otherBalls(state,players,index);
  if(!score?.holed||position){drawActive(course,players,index,origin,pos,swing,camera);}
  ctx.restore();if(!swing&&!score?.holed){drawCompass(ctx,pos,course,camera,rec);}}finally{activeCamera=null;}
@@ -373,5 +396,5 @@ export function createGolfScene(doc,getResourceText,onStatus=()=>{}){
 
  ball(ctx,pos,players[index]?.color,true,!swing);occludeBall(ctx,back,course,pos);contactEffect(ctx,swing);if(swing?.impact>0){const p=projectGolf(origin);const putt=["sb","db"].includes(swing.shot.bed);ctx.strokeStyle=putt?"#a6f2ff":"#ffef80";ctx.lineWidth=putt?1.7:3;ctx.beginPath();ctx.ellipse(p.x,p.y,(putt?7:15)+(1-swing.impact)*(putt?10:23),(putt?4:9)+(1-swing.impact)*(putt?5:9),0,0,TAU);ctx.stroke();}
  }
- return {canvas,draw,dispose(){disposed=true;stopIdle();last=null;tints.clear();}};
+ return {canvas,draw,setGraphicsMode,dispose(){disposed=true;stopIdle();last=null;fallbackSky=null;fallbackTheme=null;tints.clear();}};
 }

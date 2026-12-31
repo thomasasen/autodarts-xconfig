@@ -1,6 +1,6 @@
 import { DART_DESIGN_FILES } from "./feature-assets.manifest.js";
 import { BOARD_STYLE_DESIGN_FILES } from "./board-style-assets.manifest.js";
-import { TURN_DART_ASSET_FILES } from "./turn-dart-assets.manifest.js";
+import { TURN_DART_RUNTIME_FILES } from "./turn-dart-assets.manifest.js";
 export { DART_DESIGN_KEYS } from "./feature-assets.manifest.js";
 export { BOARD_STYLE_DESIGN_KEYS } from "./board-style-assets.manifest.js";
 export { TURN_DART_ASSET_KEYS } from "./turn-dart-assets.manifest.js";
@@ -24,7 +24,7 @@ export function resolveDartDesignAsset(designKey) {
 
 export const TURN_DART_ASSETS = Object.freeze(
   Object.fromEntries(
-    Object.entries(TURN_DART_ASSET_FILES).map(([assetKey, fileName]) => {
+    Object.entries(TURN_DART_RUNTIME_FILES).map(([assetKey, fileName]) => {
       return [assetKey, toAssetUrl(`../assets/turn-darts/${fileName}`)];
     })
   )

@@ -1,8 +1,8 @@
 import { createBoardAdapter } from "../../../shared/party-games/board-adapter.js";
 import { createBotTurnCoordinator } from "../../../shared/party-games/bot-engine.js";
-import { chooseVaultCrackerBotTarget } from "../../../shared/party-games/vault-cracker-bot.js";
+import { chooseVaultCrackerBotTargetForState } from "../../../shared/party-games/vault-cracker-bot.js";
 import { beginVaultCracker, submitVaultCrackerDart, confirmVaultCrackerTakeout,
-  pauseVaultCracker, resumeVaultCracker, quitVaultCracker, getActiveVault, tickVaultCracker } from "../../../domain/vault-cracker-rules.js";
+  pauseVaultCracker, resumeVaultCracker, quitVaultCracker, getActiveVault, prepareVaultCrackerBotTakeout } from "../../../domain/vault-cracker-rules.js";
 
 // Owns transport and input arbitration, never a second game state. `apply`
 // must synchronously publish the returned domain state before it returns.
@@ -22,8 +22,9 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   let timeoutClear = null;
   let handoffAfterRequest = 0;
   let handoffClockPaused = false;
+  let manualPaused = false, manualResumePending = false;
   let clinchedBotVisit = null;
-  const getStatus = () => ({ status, owner, ready, message, ...(status==="fault"&&faultCode?{faultCode}:{}) });
+  const getStatus = () => ({ status, owner, ready, message, manualPaused, manualResumePending, ...(status==="fault"&&faultCode?{faultCode}:{}) });
   function update(nextStatus, nextOwner, notice) {
     status = nextStatus;
     owner = nextOwner;
@@ -44,7 +45,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   }
   function fault(reason,code) {
     if (["stopped", "finished", "fault"].includes(status)) return;
-    faultCode=code;
+    faultCode=code; manualPaused = false; manualResumePending = false;
     stopInputs();
     update("fault", null, `${reason} Partie pausiert. Keine unbestätigten Darts gewertet; bitte neu starten.`);
     const state = getState();
@@ -93,8 +94,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
       const vault = getActiveVault(state);
       return { key: `${player.id}:${state.visit.id}`, kind: "bot", playerId: player.id, visitId: state.visit.id,
         dartIndex: state.visit.darts.length, level: player.botLevel, speed: player.speed,
-        target: chooseVaultCrackerBotTarget(state.codes[vault.codeIndex] - state.visit.total,
-          3 - state.visit.darts.length) ?? "T20", ended: state.visit.ended || vault.status !== "active" };
+        target: chooseVaultCrackerBotTargetForState(state) ?? "T20", ended: state.visit.ended || vault.status !== "active" };
     },
     onDart(dart) {
       if (status === "playing" && owner === "bot" && boardEmpty) settle(submitVaultCrackerDart(getState(), dart, now()));
@@ -108,11 +108,10 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
       update("playing", "handoff", "Bot-Aufnahme beendet. Warte auf erneut bestätigtes leeres Board.");
       boardEmpty = false;
       handoffAfterRequest = board.getRequestSequence();
-      // The clock may cross a completed rival's exact time while waiting for
-      // the bot's end callback. Settle that clock before deciding whether
-      // finalization requires a fresh physical observation.
+      // Scored bot takeout time, not the wall-clock callback delay, may
+      // make a rival's result unreachable. Settle it once before handoff.
       const handoffNow = now();
-      const elapsed = tickVaultCracker(state, handoffNow);
+      const elapsed = prepareVaultCrackerBotTakeout(state, handoffNow, turn.visitId);
       if (elapsed.state !== state) apply(elapsed);
       const settled = getState();
       if (settled.status === "finished") { finish(); return; }
@@ -123,9 +122,9 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
         sync();
         return;
       }
-      // In Battle, a new player must not lose clock time while board ownership
-      // remains unverified. Collab retains its continuous shared clock.
-      handoffClockPaused = settled.mode === "battle";
+      // Neither human nor bot should lose clock time while board ownership
+      // remains unverified. This also protects the shared Coop clock.
+      handoffClockPaused = true;
       apply(confirmVaultCrackerTakeout(settled, handoffNow, turn.visitId));
       if (getState()?.status === "finished") { finish(); return; }
       if (handoffClockPaused) apply(pauseVaultCracker(getState(), handoffNow));
@@ -226,11 +225,12 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
       selectOwner();
       sync();
     },
-    onPause(reason) {
+    onPause(reason, { manual = false } = {}) {
       if (status !== "playing") return false;
       bots.stop();
       if (timeoutClear) { timeoutClear.emptyCount = 0; timeoutClear.afterRequest = board.getRequestSequence(); }
-      update("paused", owner, `${reason} Bitte nicht werfen oder abziehen; Wiederverbindung wird geprüft.`);
+      manualPaused = manual; manualResumePending = false;
+      update("paused", owner, manual ? "PAUSE · Bitte nicht werfen oder abziehen. Zum Fortsetzen das unveränderte Board bestätigen." : `${reason} Bitte nicht werfen oder abziehen; Wiederverbindung wird geprüft.`);
       const state = getState();
       if (state?.status === "playing") settle(pauseVaultCracker(state, now()));
       return status === "paused";
@@ -238,6 +238,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
     onResume() {
       const state = getState();
       if (status !== "paused" || state?.status !== "paused") return false;
+      manualPaused = false; manualResumePending = false;
       update("playing", owner, "Identischer Board-Zustand bestätigt. Partie wird fortgesetzt.");
       if (!handoffClockPaused) settle(resumeVaultCracker(state, now()));
       return status === "playing";
@@ -255,11 +256,13 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
     return status !== "fault";
   }
   function stop() {
-    stopInputs();
+    stopInputs(); manualPaused = false; manualResumePending = false;
     if (status !== "finished" && status !== "stopped") update("stopped", null, "Board-Erfassung beendet.");
   }
   return { start, sync, getStatus, getState,
     pause() { if (status === "playing") fault("Manuell pausiert."); },
+    pauseManually() { return status === "playing" && owner !== "handoff" && board.pauseManual(); },
+    resumeManually() { if (!manualPaused || !board.resumeManual()) return false; manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
     stop,
     quit() { stop(); const state = getState(); if (state) apply(quitVaultCracker(state, now())); },
     dispose: stop,

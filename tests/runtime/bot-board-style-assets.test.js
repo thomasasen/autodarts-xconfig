@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
+import { TURN_DART_RUNTIME_FILES } from "../../src/shared/turn-dart-assets.manifest.js";
 import { build } from "esbuild";
 
 import {
@@ -78,8 +80,13 @@ test("browser asset resolver bundles WebP board assets as data URLs without writ
     logLevel: "silent",
   });
   const outputText = result.outputFiles.map((file) => file.text).join("\n");
-  const webpDataUrls = outputText.match(/data:image\/webp;base64,/g) || [];
+  const webpDataUrls = [...outputText.matchAll(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/g)].map(match=>Buffer.from(match[1],"base64"));
 
   assert.equal(USERSCRIPT_ASSET_LOADERS[".webp"], "dataurl");
-  assert.equal(webpDataUrls.length, 10);
+  const digest=bytes=>createHash("sha256").update(bytes).digest("hex");
+  const expectedBoard=Object.values(BOARD_STYLE_DESIGN_FILES).map(file=>digest(readFileSync(path.join(boardAssetDirectory,file))));
+  const expectedTurn=Object.values(TURN_DART_RUNTIME_FILES).map(file=>digest(readFileSync(path.join("src","assets","turn-darts",file))));
+  assert.equal(expectedBoard.length,10);
+  assert.equal(expectedTurn.length,11);
+  assert.deepEqual(webpDataUrls.map(digest).sort(),[...expectedBoard,...expectedTurn].sort());
 });

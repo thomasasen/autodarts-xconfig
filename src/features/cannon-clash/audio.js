@@ -102,6 +102,10 @@ export function createCannonClashAudio(windowRef, { assets = {...SOUND_ASSETS,..
         play("shot");
         play("flight", { durationMs: event.durationMs });
         break;
+      case "victory":
+        if (!event.reducedMotion) play("collapse", { gain: 0.75 });
+        play("victory", { delay: event.reducedMotion ? 0.15 : CASTLE_COLLAPSE_MS / 1000 });
+        break;
       case "impact": {
         if (event.reducedMotion) stop();
         let impact = "small";

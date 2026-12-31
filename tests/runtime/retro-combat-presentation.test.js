@@ -71,6 +71,7 @@ test("optional finisher instruction and terminal result cannot masquerade as ano
   assert.equal(view.prompt, "MATCHSIEGER");
   assert.equal(view.detail, "Alice");
   assert.equal(view.ended, true);
+  assert.deepEqual(view.outcome,{winner:"Alice",wins:[1,0]});
   assert.equal(view.canDart, false);
 });
 
@@ -115,4 +116,39 @@ test("Perfect Heal states actual bonus and zero gain at full health; block and f
  const capped=retroDartFeedback({...recovery,healing:0,fullRecovery:true,perfectRecoveryHealing:0});assert.equal(capped.title,"PERFECT HEAL");assert.match(capped.after,/0 HP selbst.*Bonus: 0 HP/);
  for(const segment of ["MISS","T20","D25"]){const blocked=retroDartFeedback({kind:"blocked",segment,damage:0,healing:0});assert.equal(blocked.title,"BLOCKIERT");assert.doesNotMatch(blocked.after,/HP Gegner|HP selbst/);}
  const failed=retroDartFeedback({kind:"finisher-miss",segment:"MISS"});assert.equal(failed.title,"FINISHER VERFEHLT");assert.doesNotMatch(failed.after,/HP Gegner/);
+});
+
+
+test("duration advice marks long fair or hard series without changing rules",async()=>{
+ const {retroCombatDurationAdvice}=await import("../../src/features/retro-combat/index.js");
+ const beginner={kind:"bot",botLevel:1};
+ assert.equal(retroCombatDurationAdvice({difficulty:"hard",bestOf:9,roundMode:"exchange",players:[beginner]}).warning,true);
+ assert.match(retroCombatDurationAdvice({difficulty:"hard",bestOf:9,roundMode:"exchange"}).text,/Best of 3/);
+ assert.equal(retroCombatDurationAdvice({difficulty:"easy",bestOf:1,roundMode:"exchange",players:[beginner]}).warning,false);
+ assert.equal(retroCombatDurationAdvice({difficulty:"easy",bestOf:5,roundMode:"exchange"}).warning,true);
+ for(const roundMode of ["classic","exchange"])for(const bestOf of [1,3,9]){const warning=retroCombatDurationAdvice({difficulty:"hard",bestOf,roundMode,players:[beginner]});assert.equal(warning.warning,true);assert.match(warning.text,/Bot-Stufe 1–3.*Einzelrunde.*viele Aufnahmen.*Leicht.*höhere Bot-Stufe/);assert.match(warning.text,/Kein Zeitlimit/);assert.doesNotMatch(warning.text,/\d+ Min/);}
+ assert.match(retroCombatDurationAdvice({difficulty:"hard",bestOf:1,roundMode:"exchange",players:[beginner],paceMode:"accelerated"}).text,/Auch mit Kampfdruck/);
+ assert.equal(retroCombatDurationAdvice({difficulty:"hard",bestOf:1,roundMode:"exchange",players:[{...beginner,botLevel:4}]}).warning,false);
+ assert.match(retroCombatDurationAdvice({difficulty:"hard",bestOf:1,roundMode:"exchange",players:[beginner],tournament:true}).text,/Leicht.*nächsten Arcade-Abend/);
+});
+
+
+test("queued feedback identifies the actual throwing player and fairly capped recovery explains the basis",async()=>{
+ const {retroDartFeedback}=await import("../../src/features/retro-combat/feedback.js");
+ const result=retroDartFeedback({kind:"recovery",segment:"T4",fullRecovery:true,provisional:true},"HEILUNG",false,"Voriger Spieler");
+ assert.match(result.after,/Voriger Spieler/);
+ assert.match(result.after,/100 HP/);
+});
+
+test("optional Fair Hard pressure is explicitly announced before the next physical dart",async()=>{
+ const {retroCombatPresentation}=await import("../../src/features/retro-combat/index.js");
+ const {createRetroCombatState,reduceRetroCombat}=await import("../../src/domain/retro-combat-rules.js");
+ const p=[{id:"a",name:"A",kind:"human",fighter:"tidal"},{id:"b",name:"B",kind:"human",fighter:"inferno"}];
+ let s=createRetroCombatState({players:p,difficulty:"hard",roundMode:"exchange",paceMode:"accelerated",seed:1});
+ s=reduceRetroCombat(s,{type:"begin",id:"start",generation:s.generation,empty:true}).state;
+ assert.match(retroCombatPresentation(s).actionDetail,/Kampfdruck ab Paar 7/);
+ s={...s,exchange:{...s.exchange,pairIndex:7}};
+ assert.match(retroCombatPresentation(s).actionDetail,/KAMPFDRUCK \+7 HP je Angriff/);
+ assert.equal(retroCombatPresentation(s).paceBonus,7);
+ assert.doesNotMatch(retroCombatPresentation({...s,paceMode:"standard"}).actionDetail,/KAMPFDRUCK/i);
 });

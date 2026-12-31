@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createVaultCrackerState, tickVaultCracker } from "../../src/domain/vault-cracker-rules.js";
+import { arcadeHighlightEntries } from "../../src/shared/party-games/arcade-highlights.js";
 import { createVaultCrackerLiveController } from "../../src/features/vault-cracker/live/board-controller.js";
 
 const human = (id = "alice") => ({ id, name: id, kind: "human" });
@@ -285,7 +286,7 @@ test("live completed winner becomes certain without a dart but waits two fresh o
 });
 
 test("live clinched bot result awaits newly verified empty board before stopping transport",()=>{
- const h=harness({players:[human(),bot()],mode:"battle",clockMs:6000,codes:clinchCodes});
+ const h=harness({players:[human(),bot()],mode:"battle",clockMs:60000,codes:clinchCodes});
  try{
   h.respond(frame());h.poll();
   physicalVisit(h,["T7","D11","T8"]);
@@ -296,9 +297,9 @@ test("live clinched bot result awaits newly verified empty board before stopping
   assert.equal(h.live.getStatus().owner,"handoff");
   h.respond(frame());h.poll();h.respond(frame());h.poll();
   assert.equal(h.state.activePlayerId,"alice");assert.equal(h.live.getStatus().owner,"human");assert.equal(h.state.status,"playing");
-  h.advance(6000);h.respond(frame());h.poll();h.respond(frame());h.poll();h.respond(frame());h.poll();
+  h.advance(60000);h.respond(frame());h.poll();h.respond(frame());h.poll();h.respond(frame());h.poll();
   assert.equal(h.state.activePlayerId,"bot");
-  h.botTick(); // opens fourth, clinched
+  for(let i=0;i<3&&!h.state.pendingResult;i++)h.botTick(); // opens fourth, clinched
   assert.equal(h.state.vaults.bot.codeIndex,4);
   assert.equal(h.state.pendingResult.reason,"clinchedMostCodes");
   assert.equal(h.state.status,"playing");
@@ -316,21 +317,21 @@ test("live clinched bot result awaits newly verified empty board before stopping
 
 
 test("bot end callback crossing a completed rival time freezes result and awaits fresh empty proof",()=>{
- const h=harness({players:[human(),bot()],mode:"battle",clockMs:2000,codes:clinchCodes});
+ const h=harness({players:[human(),bot()],mode:"battle",clockMs:20000,codes:clinchCodes});
  try {
   h.respond(frame());h.poll();
   physicalVisit(h,["S1"]);
   assert.equal(h.live.getStatus().owner,"bot");
-  // Valid end-of-visit clock fixture: the completed human needed 1000ms;
-  // the bot has used 600ms and now waits a ~497ms internal end callback.
+  // The completed human needed 10000ms; bot has used 6000ms.
+  // Fixed scored 6000ms takeout (not its ~497ms playback) proves the result.
   const s=h.state;
-  h.setFixture({...s,vaults:{alice:{status:"cracked",codeIndex:5,elapsedMs:1000,remainingMs:1000},
-    bot:{status:"active",codeIndex:2,elapsedMs:600,remainingMs:1400}},
+  h.setFixture({...s,vaults:{alice:{status:"cracked",codeIndex:5,elapsedMs:10000,remainingMs:10000},
+    bot:{status:"active",codeIndex:2,elapsedMs:6000,remainingMs:14000}},
     visit:{...s.visit,ended:true,darts:[{score:0,scored:true},{score:0,scored:true},{score:0,scored:true}]}});
   h.botTick();
   assert.equal(h.state.status,"playing");
   assert.equal(h.state.pendingResult.reason,"clinchedFastestCrack");
-  assert.ok(h.state.vaults.bot.elapsedMs>1000);
+  assert.ok(h.state.vaults.bot.elapsedMs===12000);
   assert.equal(h.live.getStatus().owner,"handoff");
   h.respond(frame());h.poll();
   assert.equal(h.state.status,"playing");
@@ -338,4 +339,59 @@ test("bot end callback crossing a completed rival time freezes result and awaits
   assert.equal(h.state.status,"finished");
   assert.deepEqual(h.state.result.winnerIds,["alice"]);
  }finally{h.live.dispose();}
+});
+
+
+test("manual vault pause freezes timer and darts; resume requires a fresh unchanged board", () => {
+  const h=harness(); const a=dart("S1"), b=dart("S2",2);
+  try {
+    h.respond(frame()); h.poll(); h.respond(frame([a])); h.poll();
+    assert.equal(h.live.pauseManually(),true); assert.equal(h.state.status,"paused");
+    assert.equal(h.live.getStatus().manualPaused,true);
+    const paused=getActiveTime(h.state);
+    h.advance(5000); h.respond(frame([a])); h.poll();
+    assert.equal(getActiveTime(h.state),paused);
+    assert.equal(h.live.resumeManually(),true);
+    h.respond(frame([a])); h.poll();
+    assert.equal(h.state.status,"paused");
+    h.respond(frame([a])); h.poll(); assert.equal(h.state.status,"playing");
+    assert.equal(h.live.getStatus().manualPaused,false);
+    h.respond(frame([a,b])); assert.deepEqual(h.state.visit.darts.map(d=>d.score),[1,2]);
+  } finally {h.live.dispose();}
+});
+function getActiveTime(state){ return state.vaults[state.mode==="collab"?"shared":state.activePlayerId]?.remainingMs ?? Object.values(state.vaults)[0].remainingMs; }
+
+
+// Vault's existing fail-stop contract does not silently re-score changed physical
+// snapshots. A disputed last code in an unfinished Battle is never a highlight.
+test("changed physical dart that opened the fifth code faults with no optional highlight",()=>{
+  const h=harness({mode:"battle",codes:[40,42,45,48,50]});
+  try {
+    h.respond(frame());h.poll();
+    const active=h.state.activePlayerId;
+    h.setFixture({...h.state,vaults:{...h.state.vaults,[active]:{...h.state.vaults[active],codeIndex:4}}});
+    h.respond(frame([dart("D25")]));h.poll();
+    assert.equal(h.state.vaults[active].status,"cracked");assert.equal(h.state.vaults[active].crackedBy,active);
+    assert.equal(h.state.status,"playing");assert.deepEqual(arcadeHighlightEntries("vault",h.state),[]);
+    h.respond(frame([dart("S25")]));
+    assert.equal(h.live.getStatus().status,"fault");assert.equal(h.state.status,"paused");
+    assert.deepEqual(arcadeHighlightEntries("vault",h.state),[]);
+  } finally { h.live.dispose(); }
+});
+
+
+test("real board bot callbacks have equal scored time in both speeds and handoff delays never charge new human",()=>{
+ for(const mode of ["collab","battle"]){
+  const run=speed=>{const h=harness({players:[bot("bot",speed),human()],mode,clockMs:120000});try{
+   h.respond(frame());h.poll();for(let i=0;i<6&&h.live.getStatus().owner==="bot";i++)h.botTick();
+   assert.equal(h.live.getStatus().owner,"handoff");const before=mode==="collab"?h.state.vaults.shared:h.state.vaults.bot;
+   const snapshot={elapsed:before.elapsedMs,code:before.codeIndex,remaining:before.remainingMs,scored:h.events.filter(e=>e.type==="dartScored").map(e=>e.score)};
+   assert.equal(snapshot.elapsed,8000*snapshot.scored.length+6000);assert.equal(h.state.status,"paused");
+   h.advance(60000);h.respond(frame());h.poll();h.advance(5000);h.respond(frame());
+   assert.equal(h.live.getStatus().owner,"human");assert.equal(h.state.status,"playing");const humanVault=mode==="collab"?h.state.vaults.shared:h.state.vaults.alice;
+   const humanTime=humanVault.elapsedMs;assert.equal(humanTime,mode==="collab"?snapshot.elapsed:0);
+   h.advance(250);assert.equal((mode==="collab"?h.state.vaults.shared:h.state.vaults.alice).elapsedMs,humanTime+250);return snapshot;
+  }finally{h.live.dispose();}};
+  assert.deepEqual(run("fast"),run("realistic"));
+ }
 });

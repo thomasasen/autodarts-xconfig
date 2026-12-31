@@ -97,9 +97,21 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-hud-bar--red .xc-cc-hud-bar-fill{background:linear-gradient(90deg,#fde68a,#dc2626)}
 .${ROOT_CLASS} .xc-cc-hud-bar--critical .xc-cc-hud-bar-fill{animation:xc-cc-xp-critical-pulse 900ms ease-in-out infinite}
 .${ROOT_CLASS} .xc-cc-hud-players{font-size:13px;color:#cbd5e1}
+.${ROOT_CLASS} [hidden]{display:none!important}
+.${ROOT_CLASS} .xc-cc-tactic-hud{margin:2px 0;font-size:clamp(16px,2vw,24px);font-weight:900;color:#fde68a;text-align:center;line-height:1.15}
+.${ROOT_CLASS} .xc-cc-game-options{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.${ROOT_CLASS} .xc-cc-game-option{display:grid;gap:3px;font-size:14px;color:#fde68a;font-weight:800;text-align:left}
+.${ROOT_CLASS} .xc-cc-game-option select{min-height:44px;font-size:16px}
+.${ROOT_CLASS} .xc-cc-duration-info{margin:0;max-width:85vw;font-size:clamp(14px,1.3vw,18px);font-weight:700;color:#e2e8f0;text-align:center}
+.${ROOT_CLASS} .xc-cc-duration-warning{color:#fde047;border:2px solid #f59e0b;border-radius:8px;padding:8px}
+.${ROOT_CLASS} .xc-cc-action-options{display:block;color:#f8fafc;padding:8px;font-size:14px}
+.${ROOT_CLASS} .xc-cc-action-options summary{cursor:pointer;min-height:30px;font-weight:700}
+.${ROOT_CLASS} .xc-cc-action-options[open] .xc-cc-sound-controls{flex-wrap:wrap}
+.${ROOT_CLASS} .xc-cc-explosion--bonus{filter:drop-shadow(0 0 7px #fde047) hue-rotate(15deg)}
 .${ROOT_CLASS} .xc-cc-hud-slots{display:flex;gap:10px;justify-content:center;margin:8px 0 6px}
 .${ROOT_CLASS} .xc-cc-hud-slot{box-sizing:border-box;min-width:64px;height:56px;padding:6px 12px;font-size:30px;font-variant-numeric:tabular-nums}
 .${ROOT_CLASS} .xc-cc-hud-slot--filled{background:linear-gradient(180deg,#fbbf24,#f59e0b);border-color:#92400e;color:#451a03}
+.${ROOT_CLASS} .xc-cc-hud-slot.xc-cc-hud-slot--segment{font-size:clamp(15px,1.3vw,22px);white-space:nowrap;min-width:0;padding:4px}
 .${ROOT_CLASS} .xc-cc-hud-slot--miss{background:linear-gradient(180deg,#64748b,#334155);color:#e2e8f0}
 /* Fourth field: visit sum as a large display number in a dark chip. */
 .${ROOT_CLASS} .xc-cc-hud-slot--total{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:64px;height:56px;padding:6px 12px;background:linear-gradient(180deg,#334155,#1e293b);border:1px solid rgba(251,191,36,.65);color:#fde68a;cursor:default}
@@ -150,13 +162,26 @@ export function buildStyleText() {
   align-items:center;
   justify-content:safe center;
   gap:10px;
-  overflow-y:auto;
+  overflow:hidden;
   padding:18px;
   background:rgba(2,6,23,.55);
   text-align:center;
 }
+.${ROOT_CLASS} .xc-cc-setup-body{display:flex;flex:0 1 auto;flex-direction:column;align-items:center;gap:8px;min-height:0;width:100%;overflow:auto;scrollbar-width:thin;padding:4px 0;box-sizing:border-box}
+.${ROOT_CLASS} .xc-cc-setup-step{margin:0;color:#ffdf8a;font-size:16px;line-height:1.15}
+.${ROOT_CLASS} .xc-cc-advanced{width:min(850px,95vw);background:#111e30e8;border:1px solid #63758b;border-radius:8px;padding:5px 12px;box-sizing:border-box}
+.${ROOT_CLASS} .xc-cc-advanced summary{cursor:pointer;min-height:32px;align-content:center;font-weight:700;color:#fbe2a2}
+.${ROOT_CLASS} .xc-cc-advanced[open] .xc-cc-game-options{padding:8px}
+.${ROOT_CLASS} .xc-cc-scroll-hint{display:none;font-size:12px;color:#dce7f1}@media(max-height:700px){.${ROOT_CLASS} .xc-cc-advanced[open] .xc-cc-scroll-hint{display:inline}}
+.${ROOT_CLASS} .xc-cc-start-area{position:relative;z-index:11;width:min(960px,100%);box-sizing:border-box;display:grid;gap:6px;flex-shrink:0;padding:8px 12px;border:1px solid #556c85;border-radius:12px;background:#101b2cf5;box-shadow:0 -4px 20px #0007}
+.${ROOT_CLASS} .xc-cc-start-area .xc-cc-lobby-note{line-height:1.2}
+.${ROOT_CLASS} .xc-cc-start-area button,.${ROOT_CLASS} .xc-cc-start-area input{min-height:44px;box-sizing:border-box}
+@media(max-height:700px){.${ROOT_CLASS} .xc-cc-lobby{justify-content:flex-start;padding:8px;gap:5px}.${ROOT_CLASS} .xc-cc-setup-body{gap:4px}.${ROOT_CLASS} .xc-cc-lobby-title{font-size:clamp(28px,4vw,40px)}.${ROOT_CLASS} .xc-cc-lobby-teams{width:100%;gap:8px}.${ROOT_CLASS} .xc-cc-lobby-team{padding:7px 10px;max-height:160px;overflow:auto;align-content:start}.${ROOT_CLASS} .xc-cc-lobby-team h3{margin:0;font-size:16px}.${ROOT_CLASS} .xc-cc-lobby-team .xc-cc-lobby-slot{padding:6px;margin:4px 0}.${ROOT_CLASS} .xc-cc-lobby-subtitle{font-size:11px}.${ROOT_CLASS} .xc-cc-start-area{gap:4px;padding:6px}.${ROOT_CLASS} .xc-cc-start-area .xc-cc-setup-step{display:none}.${ROOT_CLASS} .xc-cc-lobby-actions{gap:5px}}
 .${ROOT_CLASS} .xc-cc-lobby--hidden{display:none}
-.${ROOT_CLASS}:has(.xc-cc-lobby:not(.xc-cc-lobby--hidden)) .xc-cc-hud{display:none}
+.${ROOT_CLASS}:has(.xc-cc-lobby:not(.xc-cc-lobby--hidden)) :is(.xc-cc-hud,.xc-cc-banner-layer,.xc-cc-outcome,.xc-cc-big-hit,.xc-cc-callout){display:none!important}
+/* A lobby displays only the unchanged arena landscape, never previous match objects or effects. */
+.${ROOT_CLASS}:has(.xc-cc-lobby:not(.xc-cc-lobby--hidden)) .xc-cc-scene > :not(:is(defs,.xc-cc-arena-background,.xc-cc-cloud-layer,.xc-cc-lake-water,.xc-cc-gulls)){display:none!important}
+.${ROOT_CLASS} .xc-cc-team-scroll-hint{display:none}@media(max-height:700px){.${ROOT_CLASS} .xc-cc-team-scroll-hint:not([hidden]){display:inline}}
 .${ROOT_CLASS} .xc-cc-lobby-note:empty,.${ROOT_CLASS} .xc-cc-lobby-import:empty{display:none}
 .${ROOT_CLASS} .xc-cc-lobby-title{margin:0;font-size:clamp(35px,5.5vw,62px);font-weight:900;letter-spacing:.04em;color:#fde68a;text-shadow:0 4px 0 rgba(69,26,3,.45),0 10px 28px rgba(0,0,0,.5)}
 .${ROOT_CLASS} .xc-cc-lobby-subtitle{margin:0;font-size:13px;font-weight:800;letter-spacing:.22em;color:#f8fafc}
@@ -193,6 +218,7 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-bot-label{font-size:11px;color:#fde68a}
 .${ROOT_CLASS} .xc-cc-lobby-import{max-width:100%;max-height:30vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .${ROOT_CLASS} .xc-cc-lobby-note{margin:0;font-size:12px;color:#fde68a}
+@media(max-height:700px){.${ROOT_CLASS} .xc-cc-lobby-subtitle{display:none}.${ROOT_CLASS} .xc-cc-start-area>.xc-cc-lobby-note:last-child{display:none}.${ROOT_CLASS} .xc-cc-lobby-title{font-size:clamp(28px,3.5vw,36px)}.${ROOT_CLASS} .xc-cc-lobby-teams{gap:8px}.${ROOT_CLASS} .xc-cc-lobby-team{padding:7px 10px}.${ROOT_CLASS} .xc-cc-lobby-team h3{margin:0;font-size:16px}.${ROOT_CLASS} .xc-cc-lobby-team .xc-cc-lobby-slot{padding:6px;margin:4px 0}.${ROOT_CLASS} .xc-cc-lobby-actions{gap:5px}}
 @media (max-width:1100px){
   .${ROOT_CLASS} .xc-cc-hud-slots{gap:5px}
   .${ROOT_CLASS} .xc-cc-hud-slot{min-width:0;flex:1;padding:4px;font-size:clamp(18px,3vw,26px)}

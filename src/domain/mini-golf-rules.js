@@ -2,6 +2,7 @@ import {createGolfCourses,GOLF_ROUND_LENGTHS} from "./mini-golf-courses.js";
 import {normalizeGolfShot,simulateGolfShot,GOLF_DIFFICULTIES} from "./mini-golf-physics.js";
 import { BOT_PROFILES } from "../shared/party-games/bot-engine.js";
 export const MINI_GOLF_MAX_STROKES=9,MINI_GOLF_VISIT_DARTS=3;
+export const MINI_GOLF_AIM_HELP=Object.freeze(["full","direction","off"]);
 const validStatus=new Set(["active-visit","waiting-takeout"]);
 const colors=["#e9b64d","#40c9a2","#66b8ff","#ef7487","#ac88ff","#ff8c43","#f3df63","#82ca70"];
 function cloneScore(s){return {...s,position:{...s.position},history:[...s.history]};}
@@ -12,10 +13,10 @@ function playerRows(players){
  return players.map((p,i)=>{if(!p||typeof p.id!=="string"||!p.id||ids.has(p.id)||typeof p.name!=="string"||!p.name.trim()||p.name.length>64||!["human","bot"].includes(p.kind)||p.kind==="bot"&&(!BOT_PROFILES[p.botLevel-1]||!Number.isInteger(p.botLevel)))throw new RangeError("Invalid golf player");
   ids.add(p.id);return {...p,color:colors[i]};});
 }
-export function createMiniGolfState({players,length=5,difficulty="easy",compatibility=false,seed=0,firstLayout="standard"}={}){
- if(!GOLF_ROUND_LENGTHS.includes(length)||!Object.hasOwn(GOLF_DIFFICULTIES,difficulty)||!Number.isInteger(seed)||typeof compatibility!=="boolean"||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf settings");
+export function createMiniGolfState({players,length=5,difficulty="easy",compatibility=false,seed=0,firstLayout="standard",aimHelp="full",aimPath=true}={}){
+ if(!GOLF_ROUND_LENGTHS.includes(length)||!Object.hasOwn(GOLF_DIFFICULTIES,difficulty)||!Number.isInteger(seed)||!MINI_GOLF_AIM_HELP.includes(aimHelp)||typeof aimPath!=="boolean"||typeof compatibility!=="boolean"||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf settings");
  const roster=playerRows(players),courses=createGolfCourses(length,difficulty,seed,{firstLayout,compatibility}),first=(seed%roster.length+roster.length)%roster.length;
- return {players:roster,courses,difficulty,compatibility,seed,status:"waiting-board-empty",generation:1,holeIndex:0,activePlayerIndex:first,firstStarter:first,scores:roster.map(()=>initialScore(courses[0])),visit:null,visitCounter:0,standings:[],pauseStatus:null};
+ return {players:roster,courses,difficulty,compatibility,aimHelp,aimPath,seed,status:"waiting-board-empty",generation:1,holeIndex:0,activePlayerIndex:first,firstStarter:first,scores:roster.map(()=>initialScore(courses[0])),visit:null,visitCounter:0,standings:[],pauseStatus:null};
 }
 function result(state,events=[]){return {state,events};}
 function openVisit(state,index){

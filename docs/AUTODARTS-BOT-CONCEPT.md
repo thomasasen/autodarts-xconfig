@@ -1,5 +1,7 @@
 # Spielübergreifendes Bot-Konzept
 
+> **Einordnung:** Die folgenden Abschnitte halten das ursprüngliche Konzept vom 28.12.2026 fest. Der unveröffentlichte Runde-4-Kandidat erweitert die spielbezogene Strategie bei unveränderter Wurfstreuung und trennt Vaults Wertungszeit von der Bot-Darstellung. Aktueller Stand und Abnahme: [Runde-4-Jurybericht](party-games/arcade-optimization-jury-round4.md). [Runde-5-Vorausplanung, Stufenprüfung und Jury](party-games/arcade-optimization-jury-round5.md).
+
 Stand: 28.12.2026. Erster lokaler Inkrement implementiert und mit synthetischen Laufzeitdaten geprüft; noch kein Browser-/Board-End-to-End-Test mit Bots.
 Ziel: dieselbe Bedienlogik und ähnliche Leistungsabstufung wie die
 Autodarts-Bots, ohne den proprietären Algorithmus zu kopieren oder

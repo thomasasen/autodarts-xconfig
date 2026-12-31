@@ -29,3 +29,12 @@ export const ARCADE_HELP_ASSETS=Object.freeze({
   "sha256": "f9df725b9d3bf416d42ab75ed2fa7e6090df1f2bdfd5d230cc759eea19e44df2"
  }
 });
+
+// The v3.16.0 cards keep the same resource names; immutable v3.15.1 remains pinned to v1.
+export const ARCADE_HELP_NEXT_ASSETS = Object.freeze({
+ ...ARCADE_HELP_ASSETS,
+ "cannon-clash": {...ARCADE_HELP_ASSETS["cannon-clash"],path:"docs/party-games/media/help/cannon-clash-v2.json",version:"2",bytes:1192497,sha256:"1e49b37b5258bc79843e2d38637abb7eeac641465d97411f19f2625ad07bf5a8"},
+ "retro-combat": {...ARCADE_HELP_ASSETS["retro-combat"],path:"docs/party-games/media/help/retro-combat-v2.json",version:"2",bytes:2944551,sha256:"c7b0fc138310551f02a4bb38d7da931aa1d420be9a87277dadc7c815909d8bf3"},
+ "mini-golf": {...ARCADE_HELP_ASSETS["mini-golf"],path:"docs/party-games/media/help/mini-golf-v2.json",version:"2",bytes:4369660,sha256:"e1bc4da5588b9c12170bc65b7e1d8cb1474c385216495c8515bb4213a328b7b9"},
+ "vault-cracker": {...ARCADE_HELP_ASSETS["vault-cracker"],path:"docs/party-games/media/help/vault-cracker-v2.json",version:"2",bytes:1871118,sha256:"20ce95696badf9be578e3a353a7c3186493780d3142760195a17fc42cfffce80"},
+});

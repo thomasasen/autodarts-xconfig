@@ -589,7 +589,7 @@ test("turn dart image status shows the selected bundled turn dart image", () => 
   );
   assert.match(
     String(status.querySelector(".ad-xconfig-turn-dart-image-preview")?.getAttribute("src") || ""),
-    /turn-dart-german-giant\.png/
+    /runtime\/turn-dart-german-giant\.webp/
   );
 });
 

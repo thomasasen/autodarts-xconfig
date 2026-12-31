@@ -12,6 +12,31 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.16.0] - 2027-01-01
+
+### Added
+
+- Nutzerwirkung: Vier Arcade-Spiele lassen sich zu einem Arcade-Abend kombinieren, mit gemeinsamer Spielerliste, fairen Rangpunkten und freiwilligen persönlichen Highlights. Ein kurzer Probeturnus erklärt zuerst drei ungewertete Würfe.
+  Technik: Kompatibilitätsprüfung, stabile Teilnehmer-IDs, geteilte Rangpunkte bei Gleichstand und einmalige Wertung bestätigter Partien. Abbruch und Korrektur behalten keine falschen Highlights; keine Speicherung oder externe Weitergabe.
+- Nutzerwirkung: Retro Combat und Cannon Clash erhalten zusätzliche faire Spielvarianten; Classic bleibt als vertrauter Standard. Wahlweise taktische Ziele, Fighter-Eigenschaften und Kampftempo bzw. eine Spielzeit-Schätzung unterstützen unterschiedliche Gruppen.
+  Technik: Gegenaufnahmen und Gleichstand werden regelkonform ausgewertet, besondere Boni sind begrenzt, zusätzliche Optionen bleiben freiwillig; geschätzte Dauer ist keine Echtzeitgarantie.
+- Nutzerwirkung: Mini Golf bietet drei getrennte Zielhilfen, eine überarbeitete Scorecard und einen ausdrücklich wählbaren Grafik-Leistungsmodus. Die Standardgrafik bleibt bestehen, Zielrose und Vordergrund bleiben bei beiden Modi scharf.
+  Technik: Exakte Weltprojektion, sichere Dartkorrektur, getrennte Rendering-Puffer und kosmetische Detailreduzierung nur nach Auswahl; unveränderte Wurf-, Kollisions- und Wertungsregeln.
+
+### Changed
+
+- Nutzerwirkung: Die Bots wählen situationsabhängig sinnvollere Ziele, ohne künstlich besser zu treffen. Vault Cracker bewertet schnelle und realistische Bot-Darstellung gleich.
+  Technik: Alle elf kalibrierten Streustufen bleiben erhalten; vorausschauende Zielwahl nur in belegten Kontexten mit konservativem Rückfall. Virtuelle Vault-Darts kosten 8 s, Entnahme 6 s gewertete Bot-Zeit; menschliche monotone Zeit bleibt unverändert.
+- Nutzerwirkung: Einheitlichere Konfiguration, deutlichere Startwege, Einsteigerhinweise, Tastenhilfe und korrigierte Spielkarten. Die Grafik- und Bedienungsoptionen bleiben auch bei kleiner Landschaftsansicht erreichbar.
+  Technik: Gemeinsame Spieler- und Hilfeschnittstellen, unveränderliche Hilfe-Ressourcen v2, lesende Board-Abfragen, bestätigte Entnahme und sicheres Stoppen bei widersprüchlichen Zuständen.
+- Nutzerwirkung: Kleinere Installation und effizientere Mini-Golf-Berechnungen; ein optionaler Leistungsmodus reduziert die visuelle Last weiter.
+  Technik: Elf verlustfreie WebP-Runtime-Derivate ersetzen große Inline-PNGs; begrenzte exakte Such- und Grafik-Caches, unveränderter 25-MiB-Paketgrenzwert. Keine Behauptung problemloser Bildraten auf jedem Gerät.
+
+### Documentation
+
+- Nutzerwirkung: Acht aktualisierte bebilderte Karten, Text-Alternative, nachvollziehbare Regeln und technische Nachweise für alle vier lokalen Arcade-Spiele.
+  Technik: Fiktive unabhängige Jury, deterministische Simulation und lokale Browser-Fixtures; realer Board-/TV-/Audio-Praxistest bleibt offen. Historische Videos sind als solche gekennzeichnet.
+
 ## [3.15.1] - 2026-12-31
 
 ### Added
@@ -2742,6 +2767,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.16.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.0
 [3.15.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.0...v3.15.1
 [3.15.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.13.0...v3.14.0

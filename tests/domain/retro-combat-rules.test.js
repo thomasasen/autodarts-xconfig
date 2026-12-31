@@ -1,11 +1,13 @@
+import {createHash} from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SEGMENT_ORDER } from "../../src/shared/dartboard-geometry.js";
 import {
-  createRetroCombatState, generateRetroCombatTargets, getRetroCombatPerfectComboProgress, getRetroCombatComboProgress, normalizeRetroCombatSegment, reduceRetroCombat,
+  createRetroCombatState, generateRetroCombatTargets, getRetroCombatPerfectComboProgress, getRetroCombatComboProgress, normalizeRetroCombatSegment, reduceRetroCombat, previewRetroCombatImpact, getRetroCombatScoringHealth,
   RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_STAGES, RETRO_COMBAT_BEST_OF,
 } from "../../src/domain/retro-combat-rules.js";
-import { chooseRetroCombatBotTarget, sampleRetroCombatBotDart } from "../../src/shared/party-games/retro-combat-bot.js";
+import { chooseRetroCombatBotTarget, chooseRetroCombatBotTargetR4, sampleRetroCombatBotDart, retroBotPlanningState } from "../../src/shared/party-games/retro-combat-bot.js";
+import {chooseRetroCombatBotTargetR5} from "../../src/shared/party-games/retro-combat-bot-r5-experimental.js";
 
 const players = [
   { id: "a", name: "A", kind: "human", fighter: "tidal" },
@@ -28,9 +30,7 @@ function missVisit(state) {
   while (state.status === "active-visit") state = transition(state, "dart", { segment: "MISS" }).state;
   return takeout(state);
 }
-function adjacent(group) {
-  return group.some((n) => group.includes(SEGMENT_ORDER[(SEGMENT_ORDER.indexOf(n) + 1) % 20]));
-}
+
 function fixture(state, health, targets = state.visit.targets) {
   return { ...state, health, visit: { ...state.visit, targets, before: { health: [...health], wins: [...state.wins] } } };
 }
@@ -38,14 +38,21 @@ function fixture(state, health, targets = state.visit.targets) {
 test("all difficulty target groups are seeded, legal, disjoint and easy has adjacent pairs", () => {
   for (const [difficulty, count] of [["easy", 3], ["medium", 3], ["hard", 3]]) {
     for (let seed = 0; seed < 1000; seed++) {
-      const t = generateRetroCombatTargets(difficulty, seed);
-      assert.deepEqual(t, generateRetroCombatTargets(difficulty, seed));
+      const t = generateRetroCombatTargets(difficulty, seed, "spread");
+      assert.deepEqual(t, generateRetroCombatTargets(difficulty, seed, "spread"));
       assert.equal(t.attack.length, count);
       assert.equal(t.recovery.length, count);
       assert.equal(new Set([...t.attack, ...t.recovery]).size, count * 2);
       assert.ok([...t.attack, ...t.recovery].every((n) => n >= 1 && n <= 20));
-      if (difficulty === "easy") assert.ok(adjacent(t.attack) && adjacent(t.recovery));
-      if (difficulty === "hard") assert.ok(!adjacent(t.attack)&&!adjacent(t.recovery));
+      if (difficulty === "easy") {
+        for (const group of [t.attack,t.recovery]) assert.ok(SEGMENT_ORDER.some((number,i)=>group.includes(number)&&group.includes(SEGMENT_ORDER[(i+1)%20])&&group.includes(SEGMENT_ORDER[(i+2)%20])));
+      }
+      if (difficulty === "hard") {
+        for (const group of [t.attack,t.recovery]) for (const a of group) for (const b of group) if (a!==b) {
+          const distance=Math.abs(SEGMENT_ORDER.indexOf(a)-SEGMENT_ORDER.indexOf(b));
+          assert.ok(Math.min(distance,20-distance)>=3);
+        }
+      }
     }
   }
   assert.throws(() => generateRetroCombatTargets("invalid", 0));
@@ -462,7 +469,7 @@ test("bots seek missing attack targets while possible, preserve recovery and fal
       assert.equal(getRetroCombatPerfectComboProgress(state).achieved, true);
       let critical = comboFixture(difficulty, 100, roster);
       critical = fixture(critical, [20, 100]);
-      assert.ok(critical.visit.targets.recovery.includes(normalizeRetroCombatSegment(chooseRetroCombatBotTarget(critical)).number));
+      assert.ok([...critical.visit.targets.attack,...critical.visit.targets.recovery].includes(normalizeRetroCombatSegment(chooseRetroCombatBotTarget(critical)).number));
       critical = fixture(critical, [20, 7]);
       assert.ok(critical.visit.targets.attack.includes(normalizeRetroCombatSegment(chooseRetroCombatBotTarget(critical)).number));
       const invalid = throwSegment(comboFixture(difficulty, 100, roster), "MISS").state;
@@ -476,4 +483,83 @@ test("finisher requires highlighted unused exact target, invalid attempt may ret
 });
 test("ordinary attack and block moves deterministic across replay and cover all four variants",()=>{
  const moves=new Set();for(let seed=0;seed<200;seed++){const s=start("easy",1,players,seed);const a=hit(s,"attack").state,b=hit(s,"attack").state;assert.equal(a.visit.darts[0].move,b.visit.darts[0].move);moves.add(a.visit.darts[0].move);assert.equal(transition(s,"dart",{segment:"MISS"}).state.visit.darts[0].move,a.visit.darts[0].move);}assert.deepEqual([...moves].sort(),["highpunch","jumpkick","lowkick","roundhouse"]);
+});
+test("Classic target geometry retains exact v3.15.1 seed sequence",()=>{
+ const values=[];
+ for(const d of ["easy","medium","hard"]) for(let seed=0;seed<1000;seed++) values.push(generateRetroCombatTargets(d,seed));
+ assert.equal(createHash("sha256").update(JSON.stringify(values)).digest("hex"),"5e1e7f9c3bb617aa8a67f5b56eac1546c902230290fb19829d26179c2b9ded8c");
+});
+
+
+test("R4 tactical bot uses actual ring effect, viable combo and urgent healing",()=>{
+ const roster=[{...players[0],kind:"bot",botLevel:5},players[1]];
+ const base=fixture(start("easy",1,roster),[100,100],{attack:[1,5,20],recovery:[3,17,19]});
+ assert.equal(chooseRetroCombatBotTarget(fixture(base,[20,15])),"T20");
+ assert.equal(chooseRetroCombatBotTarget(fixture(base,[100,7])),"S20");
+ assert.ok(base.visit.targets.recovery.includes(normalizeRetroCombatSegment(chooseRetroCombatBotTarget(fixture(base,[1,100]))).number));
+ let broken=fixture(start("easy",1,[{...players[0],kind:"bot",botLevel:3},players[1]]),[100,100],base.visit.targets);
+ broken=throwSegment(broken,"S20").state;broken=throwSegment(broken,"MISS").state;
+ assert.equal(getRetroCombatComboProgress(broken).possible,false);
+ assert.equal(chooseRetroCombatBotTarget(broken),"S20");
+});
+test("R4 pure preview matches reducer scoring across rings and modes without live-RNG consumption",()=>{
+ for(const difficulty of ["easy","medium","hard"])for(const balanceMode of ["classic","tactical"]){
+  const roster=[{...players[0],kind:"bot",botLevel:5},players[1]];
+  let s=transition(createRetroCombatState({seed:12,players:roster,difficulty,roundMode:"exchange",balanceMode,traits:true,paceMode:difficulty==="hard"?"accelerated":"standard"}),"begin",{empty:true}).state;
+  s={...s,health:[20,100],exchange:{...s.exchange,startHealth:[20,100],pairIndex:19}};
+  for(const segment of [...s.visit.targets.attack,...s.visit.targets.recovery].flatMap(n=>["S"+n,"D"+n,"T"+n]).concat(["MISS","S25","D25"])){const parsed=normalizeRetroCombatSegment(segment),prediction=previewRetroCombatImpact(s,parsed),actual=throwSegment(s,segment).state.visit.darts.at(-1);assert.equal(prediction.rawDamage,actual.rawDamage);assert.equal(prediction.rawHealing,actual.rawHealing);assert.equal(prediction.perfectCombo,actual.perfectCombo);assert.equal(prediction.perfectRecovery,actual.perfectRecovery);}
+  const before=JSON.stringify(s);const target=chooseRetroCombatBotTarget(s);assert.equal(chooseRetroCombatBotTarget(s),target);assert.equal(JSON.stringify(s),before);
+  if(difficulty==="hard")assert.ok(s.visit.targets.attack.includes(normalizeRetroCombatSegment(target).number));
+ }
+});
+test("R4 Fair planning preserves identical public basis despite hidden-to-opener reply damage",()=>{
+ const roster=players.map(p=>({...p,kind:"bot",botLevel:5}));
+ let s=transition(createRetroCombatState({seed:12,players:roster,roundMode:"exchange",difficulty:"hard",balanceMode:"tactical"}),"begin",{empty:true}).state;
+ for(const n of s.visit.targets.attack)s=throwSegment(s,"T"+n).state;
+ s=takeout(s);assert.notDeepEqual(s.health,getRetroCombatScoringHealth(s));
+ const neutral=retroBotPlanningState(s);assert.deepEqual(neutral.health,getRetroCombatScoringHealth(s));
+ assert.equal(chooseRetroCombatBotTarget(s),chooseRetroCombatBotTarget(neutral));
+});
+
+
+test("R4 Fair overkill forecast tracks only own public damage while actual response remains undecided",()=>{
+ const roster=players.map(p=>({...p,kind:"bot",botLevel:5}));
+ let s=transition(createRetroCombatState({seed:12,players:roster,difficulty:"hard",roundMode:"exchange",balanceMode:"tactical",traits:true,paceMode:"accelerated"}),"begin",{empty:true}).state;
+ s={...s,health:[20,7],exchange:{...s.exchange,startHealth:[20,7],pairIndex:19}};
+ s=throwSegment(s,"T"+s.visit.targets.attack[0]).state;
+ assert.equal(s.status,"active-visit");assert.equal(s.roundWinner,null);assert.equal(getRetroCombatScoringHealth(s)[1],0);
+ const neutral=retroBotPlanningState(s);assert.equal(neutral.planningEnemyRaw,7-s.exchange.damage[0]);assert.ok(neutral.planningEnemyRaw<0);
+ const hiddenRival={...s,exchange:{...s.exchange,healing:[0,20],damage:[s.exchange.damage[0],14]},health:[6,20]};
+ assert.equal(chooseRetroCombatBotTarget(s),chooseRetroCombatBotTarget(hiddenRival));
+ assert.equal(retroBotPlanningState(hiddenRival).planningEnemyRaw,neutral.planningEnemyRaw);
+});
+
+
+test("R5 stochastic tree uses only modeled chance and public state across all eleven levels",()=>{
+ let scenarios=0,different=0;const realRandom=Math.random;
+ try{Math.random=()=>{throw Error("Live RNG must not be used by the search");};
+  for(let level=1;level<=11;level++)for(const difficulty of ["easy","medium","hard"]){
+   const roster=players.map(p=>({...p,kind:"bot",botLevel:level}));
+   let s=transition(createRetroCombatState({seed:12+level,players:roster,difficulty,roundMode:"exchange",balanceMode:"tactical",traits:true,paceMode:difficulty==="hard"?"accelerated":"standard"}),"begin",{empty:true}).state;
+   const p=s.activePlayerIndex,h=[40,55];s={...s,health:h,exchange:{...s.exchange,startHealth:h,pairIndex:8}};
+   const snapshot=JSON.stringify(s),a=chooseRetroCombatBotTargetR5(s),b=chooseRetroCombatBotTargetR4(s);
+   assert.ok([...s.visit.targets.attack,...s.visit.targets.recovery].includes(normalizeRetroCombatSegment(a).number));assert.equal(JSON.stringify(s),snapshot);assert.equal(chooseRetroCombatBotTargetR5(s),a);
+   const other=1-p,changed={...s,exchange:{...s.exchange,damage:s.exchange.damage.map((v,i)=>i===other?30:v),healing:s.exchange.healing.map((v,i)=>i===other?12:v)},health:[10,20]};
+   assert.equal(chooseRetroCombatBotTargetR5(changed),a);scenarios++;different+=+(a!==b);
+  }
+ }finally{Math.random=realRandom;}
+ assert.equal(scenarios,33);assert.ok(different>0,"tree changes at least one decision in tested scenarios");
+});
+test("R5 stochastic tree preserves finisher and non-bot/paused boundaries",()=>{
+ const s=fixture(start("easy",1,[{...players[0],kind:"bot",botLevel:5},players[1]]),[100,7]);
+ const ko=hit(s,"attack").state;assert.equal(chooseRetroCombatBotTargetR5(ko),"S"+ko.finisherTarget);assert.equal(chooseRetroCombatBotTargetR5(takeout(ko)),null);
+ assert.equal(chooseRetroCombatBotTargetR5({...s,status:"paused"}),null);assert.equal(chooseRetroCombatBotTargetR5(start()),null);
+});
+
+
+test("R5 challenger is experimental only: production is the identical R4 function",()=>{
+ assert.equal(chooseRetroCombatBotTarget,chooseRetroCombatBotTargetR4);
+ const roster=players.map(p=>({...p,kind:"bot",botLevel:7}));
+ const s=transition(createRetroCombatState({seed:17,players:roster,difficulty:"hard",roundMode:"exchange",balanceMode:"tactical",traits:true,paceMode:"accelerated"}),"begin",{empty:true}).state;
+ assert.equal(chooseRetroCombatBotTarget(s),chooseRetroCombatBotTargetR4(s));
 });

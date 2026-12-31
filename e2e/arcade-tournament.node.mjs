@@ -1,0 +1,68 @@
+/* global document, window, ArcadeTournamentFixture, process */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {build} from "esbuild";
+import {chromium} from "playwright";
+import {existsSync,mkdirSync} from "node:fs";
+import path from "node:path";
+const games=[['cannon-clash','Cannon Clash','[data-xc-cc-demo-tile]','.xc-cannon-clash-root'],['vault-cracker','Vault Cracker','[data-xc-vc-local-tile]','.vc-shell'],['retro-combat','Retro Combat','[data-xc-rc-local-tile]','.rc-shell'],['mini-golf','Mini Golf','[data-xc-mg-local-tile]','.mg-shell']];
+const url="https://play.autodarts.com/fixture",base="https://experiences.autodarts.com/public/";
+const four=process.env.ARCADE_FOUR_STAGE==="1",stageCount=four?4:2;
+const executablePath=process.env.AD_BROWSER_EXECUTABLE||["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(existsSync);
+test("Arcade-Abend menu: compatible roster, actual two- or four-game completion, abort/retry and no duplicated ranks",{timeout:120000},async()=>{
+ const bundle=await build({stdin:{contents:'export {mountCannonClash} from "./src/features/cannon-clash/index.js"; export {mountVaultCracker} from "./src/features/vault-cracker/index.js"; export {mountRetroCombat} from "./src/features/retro-combat/index.js"; export {mountMiniGolf} from "./src/features/mini-golf/index.js"; export {createDomGuards} from "./src/core/dom-guards.js";',resolveDir:process.cwd()},bundle:true,format:"iife",globalName:"ArcadeTournamentFixture",platform:"browser",write:false});
+ const browser=await chromium.launch({headless:true,args:["--mute-audio"],...(executablePath?{executablePath}:{})});const page=await browser.newPage({viewport:{width:1920,height:1080},reducedMotion:"reduce"});
+ const dir=path.resolve("test-results/arcade-tournament");mkdirSync(dir,{recursive:true});const errors=[],unexpected=[];page.on("pageerror",error=>errors.push(error.message));
+ const panel=page.locator("[data-xc-arcade-tournament]"),tile=page.locator("[data-xc-arcade-tournament-tile]"),check=key=>panel.locator(`input[type=checkbox][value="${key}"]`);
+ const shot=async(rawLabel)=>{const label=four?"four-"+rawLabel:rawLabel;await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();});await page.waitForFunction(()=>document.fullscreenElement===null);for(const [width,height]of [[1920,1080],[1024,600]]){await page.setViewportSize({width,height});assert.equal(await panel.isVisible(),true);assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+1));await page.screenshot({path:path.join(dir,`${label}-${width}x${height}.png`)});}await page.setViewportSize({width:1920,height:1080});};
+ const closePanel=()=>panel.getByRole("button",{name:"Schließen",exact:true}).click();
+ try{
+  await page.route("**/*",route=>{const u=route.request().url();if(u===url)return route.fulfill({contentType:"text/html",body:`<html><body style="margin:0"><main style="display:grid;grid-template-columns:repeat(4,240px);gap:8px">${games.map(([key,title])=>`<div><button style="width:220px"><img alt="${title}" src="${base}${key}/fixture/media/cover.jpg"></button></div>`).join("")}</main></body></html>`});if(u.startsWith(base))return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="220" height="124"/>'});unexpected.push(u);return route.abort();});
+  await page.goto(url);if(four)await page.clock.install();await page.addScriptTag({content:bundle.outputFiles[0].text});await page.evaluate(()=>{const api=ArcadeTournamentFixture,ctx={documentRef:document,windowRef:window,domGuards:api.createDomGuards({documentRef:document}),config:{getFeatureConfig:()=>({enabled:true})},gmRequest(){throw Error("No physical board requests");}};window.unmounts=[api.mountCannonClash(ctx),api.mountVaultCracker(ctx),api.mountRetroCombat(ctx),api.mountMiniGolf(ctx)];});
+  await tile.waitFor({state:"visible"});assert.equal(await tile.count(),1);await tile.click();assert.equal(await panel.isVisible(),true);
+  if(!four){
+  await panel.getByRole("button",{name:"+ Spieler",exact:true}).click();assert.equal(await check("cannon-clash").isDisabled(),true);assert.equal(await check("retro-combat").isDisabled(),true);assert.equal(await check("mini-golf").isDisabled(),false);await panel.getByRole("button",{name:"Spieler 3 entfernen",exact:true}).click();
+  await page.setViewportSize({width:1024,height:600});for(let i=2;i<8;i++)await panel.getByRole("button",{name:"+ Spieler",exact:true}).click();
+  await panel.locator(".xc-party-player-name").last().fill("SehrLangerSpielernameOhneLeerzeichenVomArcadeAbend");
+  const startBox=await panel.getByRole("button",{name:"Arcade-Abend starten",exact:true}).boundingBox();assert.ok(startBox&&startBox.y>=0&&startBox.y+startBox.height<=601,JSON.stringify(startBox));assert.ok(await panel.locator(".xc-at-roster").evaluate(el=>el.scrollHeight>el.clientHeight));await page.screenshot({path:path.join(dir,"00-eight-players-1024x600.png")});
+  for(let i=8;i>2;i--)await panel.getByRole("button",{name:`Spieler ${i} entfernen`,exact:true}).click();await page.setViewportSize({width:1920,height:1080});}
+  await panel.locator(".xc-party-player-name").nth(0).fill("Thomas mit langem Namen");await panel.locator(".xc-party-player-name").nth(1).fill("Thomas mit langem Namen");
+  await panel.getByLabel("Turnier-Spielmodus").selectOption("demo");for(const [key]of games){if(await check(key).isChecked())await check(key).uncheck();}await check("cannon-clash").check();await check("retro-combat").check();if(four){await check("vault-cracker").check();await check("mini-golf").check();}await shot("01-setup");
+  await panel.getByRole("button",{name:"Arcade-Abend starten",exact:true}).click();await panel.getByRole("button",{name:"Weiter: Cannon Clash",exact:true}).click();
+  const cc=page.locator(".xc-cannon-clash-root"),ccName=cc.locator(".xc-party-player-name");assert.equal(await cc.isVisible(),true);assert.equal(await ccName.first().isDisabled(),true);assert.match(await ccName.first().inputValue(),/^#1/);assert.match(await ccName.last().inputValue(),/^#2/);assert.equal(await cc.getByLabel("Spielabschluss").inputValue(),"fair");assert.equal(await cc.getByRole("button",{name:"Am Dartboard starten"}).isVisible(),false);
+  // Abort before a result. The same stage must be offered again without points.
+  if(!four){await cc.getByRole("button",{name:"Hauptmenü",exact:true}).click();assert.match(await panel.textContent(),/0 von 2 Spielen abgeschlossen/);await panel.getByRole("button",{name:"Weiter: Cannon Clash",exact:true}).click();}
+  await cc.getByRole("button",{name:"Musik an",exact:true}).first().click();await cc.getByLabel("Spielzeit").selectOption("expert");const xp=cc.getByRole("textbox",{name:"Eigene Start-XP (Zahl)"});await xp.fill("20");await xp.press("Enter");await page.evaluate(()=>{Math.random=()=>.999;});await cc.getByRole("button",{name:"Ohne Board ausprobieren",exact:true}).click();await cc.getByRole("button",{name:"Next",exact:true}).click();
+  for(let i=0;i<3;i++)await cc.locator("button.xc-cc-hud-slot").nth(i).click();await cc.getByRole("button",{name:"Pfeile abgezogen",exact:true}).click();await page.evaluate(()=>{Math.random=()=>0;});for(let i=0;i<3;i++)await cc.locator("button.xc-cc-hud-slot").nth(i).click();await cc.getByRole("button",{name:"Pfeile abgezogen",exact:true}).click();await cc.getByRole("button",{name:"Zum Turnierstand",exact:true}).waitFor();
+  if(await cc.locator("[data-xc-arcade-highlights] summary").isVisible()){await cc.locator("[data-xc-arcade-highlights] summary").click();await page.screenshot({path:path.join(dir,"cannon-highlight.png")});}
+  await cc.getByRole("button",{name:"Zum Turnierstand",exact:true}).click();assert.match(await panel.textContent(),new RegExp(`1 von ${stageCount} Spielen abgeschlossen`));assert.equal(await panel.locator(".xc-at-row").count(),2);assert.match(await panel.locator(".xc-at-row").first().textContent(),/1 Rangpunkt/);await shot("02-intermediate");
+  if(four){
+    await panel.getByRole("button",{name:"Weiter: Vault Cracker",exact:true}).click();const vc=page.locator(".vc-shell"),back=vc.getByRole("button",{name:"Zum Turnierstand",exact:true});
+    assert.equal(await vc.locator("[data-vc=mode]").inputValue(),"battle");await vc.getByRole("button",{name:"Musik an",exact:true}).click();await page.evaluate(()=>{let seed=123;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);});await vc.locator("[data-vc=start]").click();
+    for(let i=0;i<2;i++){await page.clock.fastForward(310000);if(await back.isVisible())break;const clear=vc.locator("[data-vc=takeout]");assert.equal(await clear.isDisabled(),false);await clear.click();}
+    await back.waitFor({timeout:5000});await back.click();assert.equal(await vc.isVisible(),false);assert.match(await panel.textContent(),/2 von 4 Spielen abgeschlossen/);await shot("02b-after-vault");
+  }
+  await panel.getByRole("button",{name:"Weiter: Retro Combat",exact:true}).click();const rc=page.locator(".rc-shell"),el=key=>rc.locator(`[data-rc="${key}"]`);assert.equal(await rc.locator(".xc-party-player-name").first().isDisabled(),true);assert.equal(await el("round-mode").inputValue(),"exchange");assert.equal(await el("board-start").isVisible(),false);await rc.getByRole("button",{name:"Musik an",exact:true}).click();await el("difficulty").selectOption("easy");await el("best-of").selectOption("1");await page.evaluate(()=>{Math.random=()=>.27;});await el("start").click();
+  await page.waitForFunction(()=>document.querySelector("[data-rc=prompt]")?.hidden);const winnerName=await el("active").textContent();
+  for(let turns=0;turns<10&&!(await rc.getByRole("button",{name:"Zum Turnierstand",exact:true}).isVisible());turns++){
+   const active=await el("active").textContent(),targets=(await el("attack").locator(".rc-number").allTextContents()).map(Number);
+   for(let dart=0;dart<3;dart++){if(await el("fire").isDisabled())break;await el("segment").fill(active===winnerName&&targets[dart]>0?"T"+targets[dart]:"MISS");await el("fire").click();}
+   if(!(await el("takeout").isDisabled())&&await el("takeout").isVisible())await el("takeout").click();await page.waitForTimeout(100);
+  }
+  await rc.getByRole("button",{name:"Zum Turnierstand",exact:true}).waitFor({timeout:15000});await rc.getByRole("button",{name:"Zum Turnierstand",exact:true}).click();assert.match(await panel.textContent(),new RegExp(`${four?3:2} von ${stageCount} Spielen abgeschlossen`));assert.equal(await rc.isVisible(),false);
+  if(four){
+    await shot("03-after-retro");await panel.getByRole("button",{name:"Weiter: Mini Golf",exact:true}).click();const mg=page.locator(".mg-shell"),back=mg.getByRole("button",{name:"Zum Turnierstand",exact:true});
+    assert.equal(await mg.locator(".xc-party-player-name").first().isDisabled(),true);await mg.locator("[data-mg=length]").selectOption("5");await mg.locator("[data-mg=advanced]>summary").click();await mg.locator("[data-mg=music-lobby]").selectOption("off");await mg.locator("[data-mg=sound-lobby]").selectOption("off");await mg.locator("[data-mg=start]").click();await mg.locator("[data-mg=bed]").selectOption("miss");
+    const counts=await page.evaluate(()=>{let darts=0,takeouts=0;const fire=document.querySelector("[data-mg=fire]"),clear=document.querySelector("[data-mg=takeout]");for(let i=0;i<120;i++){if(!fire.disabled){fire.click();darts++;}else if(!clear.disabled){clear.click();takeouts++;}else break;}return{darts,takeouts};});assert.deepEqual(counts,{darts:90,takeouts:30});
+    await page.clock.runFor(16000);await back.waitFor({timeout:15000});await back.click();assert.equal(await mg.isVisible(),false);assert.match(await panel.textContent(),/4 von 4 Spielen abgeschlossen/);
+    const points=await panel.locator(".xc-at-row strong").allTextContents();assert.equal(points.reduce((sum,value)=>sum+Number(value.split(" ")[0].replace(",",".")),0),4);
+  }
+  assert.match(await panel.textContent(),/ENDERGEBNIS/);await shot("03-final");
+  if(four){await closePanel();await page.evaluate(()=>window.unmounts.forEach(fn=>fn()));assert.equal(await tile.count(),0);assert.equal(await panel.count(),0);assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);return;}
+  // The other two adapters must accept the identical roster, lock mode and return safely without awarding points.
+  await panel.getByRole("button",{name:"Neuer Arcade-Abend",exact:true}).click();for(const [key]of games){if(await check(key).isChecked())await check(key).uncheck();}await check("vault-cracker").check();await check("mini-golf").check();await panel.getByRole("button",{name:"Arcade-Abend starten",exact:true}).click();await panel.getByRole("button",{name:"Weiter: Vault Cracker",exact:true}).click();const vc=page.locator(".vc-shell");assert.equal(await vc.locator("[data-vc=mode]").inputValue(),"battle");assert.equal(await vc.locator(".xc-party-player-name").first().isDisabled(),true);await vc.getByRole("button",{name:"Schließen",exact:true}).click();assert.match(await panel.textContent(),/0 von 2 Spielen abgeschlossen/);
+  await closePanel();assert.equal(await panel.isVisible(),false);await tile.click();assert.match(await panel.textContent(),/0 von 2 Spielen abgeschlossen/);
+  await panel.getByRole("button",{name:"Turnier beenden",exact:true}).click();await panel.getByRole("button",{name:"Ja, Turnier beenden",exact:true}).click();
+  await closePanel();await page.evaluate(()=>window.unmounts.forEach(fn=>fn()));assert.equal(await tile.count(),0);assert.equal(await panel.count(),0);assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
+ }finally{await browser.close();}
+});

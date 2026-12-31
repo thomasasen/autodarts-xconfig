@@ -126,3 +126,39 @@ test("recognition-stopped reason only for explicitly connected, inactive board; 
   for(const raw of [{connected:false,running:false},{running:false},{connected:true,running:true,status:"stopped"},{connected:true,running:true,status:"throw"}]){const h=harness();try{h.respond(raw);assert.equal(h.faults[0].code,undefined);}finally{h.adapter.stop();}}
   const h=harness();try{h.respond(state());h.poll();h.fail();h.poll();h.respond({connected:true,running:false,status:"stopped"});assert.equal(h.faults[0].code,RECOGNITION_STOPPED);assert.deepEqual(h.events,["ready","pause","fault"]);assert.equal(h.pending.size,0);}finally{h.adapter.stop();}
 });
+
+
+test("manual pause waits for explicit resume and a strictly newer identical observation", () => {
+  const h = harness();
+  const a = dart("S18"), b = dart("D5", 2);
+  try {
+    assert.equal(h.adapter.pauseManual(), false);
+    h.respond(state()); h.poll(); h.respond(state([a])); h.poll();
+    assert.equal(h.adapter.pauseManual(), true);
+    assert.deepEqual(h.events, ["ready",18,"pause"]);
+    h.respond(state([a])); h.poll();
+    assert.deepEqual(h.events, ["ready",18,"pause"]);
+    assert.equal(h.adapter.resumeManual(), true);
+    assert.equal(h.adapter.resumeManual(), false);
+    h.respond(state([a])); h.poll(); // response initiated before resume
+    assert.deepEqual(h.events, ["ready",18,"pause"]);
+    h.respond(state([a])); h.poll();
+    assert.deepEqual(h.events, ["ready",18,"pause","resume"]);
+    h.respond(state([a,b]));
+    assert.deepEqual(h.events, ["ready",18,"pause","resume",10]);
+  } finally { h.adapter.stop(); }
+});
+test("manual pause is fail-closed for a changed dart, takeout, recognition loss or transport gap", () => {
+  const a=dart("S18");
+  for (const change of [state([dart("D9")]), state([a,dart("S1",2)]), state([],"Takeout finished"), {connected:true,running:false,status:"stopped"},null]) {
+    const h=harness();
+    try {
+      h.respond(state()); h.poll(); h.respond(state([a])); h.poll();
+      assert.equal(h.adapter.pauseManual(),true);
+      if (change) h.respond(change); else h.fail();
+      assert.deepEqual(h.events,["ready",18,"pause","fault"]);
+      assert.equal(h.adapter.resumeManual(),false);
+      assert.equal(h.pending.size,0);
+    } finally { h.adapter.stop(); }
+  }
+});

@@ -1,10 +1,16 @@
+import {installArcadePractice} from "../../shared/party-games/arcade-practice.js";
+import { arcadeHighlightEntries, mountArcadeHighlightCard } from "../../shared/party-games/arcade-highlights.js";
 import { registerArcadeHelp } from "../../shared/party-games/arcade-help.js";
+import { installArcadeKeys } from "../../shared/party-games/arcade-keys.js";
 import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
+import { registerArcadeTournamentGame,lockArcadeTournamentLobby } from "../../shared/party-games/arcade-tournament.js";
+import { rankingByWinners } from "../../domain/arcade-tournament.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
 import { createPartyPlayerEditor, partyParticipantOptions, PARTY_PLAYER_EDITOR_STYLE } from "../../shared/party-games/player-editor.js";
 import { createRetroCombatState, normalizeRetroCombatSegment, reduceRetroCombat, getRetroCombatPerfectComboProgress, getRetroCombatComboProgress,
-  RETRO_COMBAT_FIGHTERS, RETRO_COMBAT_BEST_OF, RETRO_COMBAT_FIGHTER_PRESENTATION } from "../../domain/retro-combat-rules.js";
+  RETRO_COMBAT_FIGHTERS,RETRO_COMBAT_BEST_OF,RETRO_COMBAT_FIGHTER_PRESENTATION,getRetroCombatBalance,getRetroCombatScoringHealth,getRetroCombatPaceBonus } from "../../domain/retro-combat-rules.js";
+import { RETRO_COMBAT_TRAITS } from "../../domain/retro-combat-traits.js";
 import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js";
 import { chooseRetroCombatBotTarget } from "../../shared/party-games/retro-combat-bot.js";
 import { localPlayer, currentNativeLobbyId, nativeLobbyCandidates } from "../../shared/party-games/player-roster.js";
@@ -20,7 +26,7 @@ import { createRetroCombatAnimation } from "./animation.js";
 import { createRetroFullscreenSession } from "./fullscreen-session.js";
 import { retroVictoryFeedback } from "./feedback.js";
 import { RETRO_COMBAT_STYLE, RETRO_COMBAT_SHELL_STYLE } from "./style.js";
-import { RETRO_ROSTER } from "./assets.js";
+import { RETRO_ROSTER, RETRO_SPRITES } from "./assets.js";
 
 const DIFFICULTY = { easy: "Leicht", medium: "Mittel", hard: "Schwer" };
 const FIGHTER_NAMES = { tidal: "Tidal", quake: "Quake", volt: "Volt", tempest: "Tempest",
@@ -60,13 +66,42 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   else if (finish) { actionTitle = bot ? "BOT-FINISHER" : "FINISHER VERFÜGBAR"; actionDetail = detail; }
   else if (takeout) { actionTitle = bot ? "BOT · BITTE WARTEN" : "PFEILE ABZIEHEN"; actionDetail = bot ? "Board freihalten." : "Erst nach bestätigtem Abziehen weitermachen."; }
   else if (active) { actionTitle = bot ? `${player.name} · BOT WIRFT` : `${player.name} · JETZT WERFEN`;const left=3-(state.visit?.darts.length??0);actionDetail=bot?"Bitte nicht werfen.":`${left} Dart${left===1?"":"s"} übrig · Angriff oder Heilung wählen.`; }
-  return { player, playerIndex: state.activePlayerIndex, bot, prompt, detail, ended, actionTitle, actionDetail,
+  const exchange=state.exchange;
+  const exchangeLabel=exchange&&!ended?[
+    exchange.suddenDeath?"STECHEN · 15 HP":"GEGENRUNDE",
+    exchange.draw?"GLEICHSTAND":state.roundWinner!==null?"ENTSCHEIDUNG":exchange.phase==="opening"?"ERÖFFNUNG":"ANTWORT",
+  ].join(" · "):"";
+  if(exchange?.draw&&takeout)actionDetail=bot?"Gleichstand. Warte auf freie Spielfläche.":"Gleichstand! Danach Stechen mit 15 HP.";
+  else if(exchange&&state.roundWinner===null&&(active||takeout))actionDetail+=" · HP bis zur Antwort vorläufig.";
+  const paceBonus=getRetroCombatPaceBonus(state);
+  if(state.paceMode==="accelerated"&&active&&actionTitle!=="NICHT WERFEN"){
+    actionDetail+=paceBonus?` · KAMPFDRUCK +${paceBonus} HP je Angriff`:" · Kampfdruck ab Paar 7";
+  }
+  const outcome = ended ? { winner: state.players[state.matchWinner]?.name ?? "", wins: [...state.wins] } : null;
+  return { player, playerIndex: state.activePlayerIndex, bot, prompt, detail, ended, outcome, actionTitle, actionDetail,exchangeLabel,
     canDart: !boardMode && !bot && (active || finish),
     canTakeout: !boardMode && !bot && (takeout || finish || (active && state.visit?.darts.length > 0)),
     targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state), perfectHeal: getRetroCombatComboProgress(state,"recovery"), finisherTarget: state.finisherTarget,
     health: state.health, wins: state.wins, arena: ARENA_NAMES[state.stage] ?? "Arena",
-    difficulty: DIFFICULTY[state.difficulty], atFull: state.health[state.activePlayerIndex] === 100,
+    difficulty: DIFFICULTY[state.difficulty],paceBonus,atFull:getRetroCombatScoringHealth(state)[state.activePlayerIndex]===100,
+    recoveryBasis:getRetroCombatScoringHealth(state)[state.activePlayerIndex],pairStart:state.exchange?.startHealth??null,
   };
+}
+
+export function retroCombatDurationAdvice({ difficulty, bestOf, roundMode, players = [], paceMode = "standard", tournament = false }) {
+  const beginnerBot=players.some(player=>player.kind==="bot"&&player.botLevel<=3);
+  const hardBeginner=difficulty==="hard"&&beginnerBot;
+  const extended=bestOf>=5||difficulty==="hard"&&bestOf>=3;
+  const warning=hardBeginner||extended&&(roundMode==="exchange"||beginnerBot||difficulty==="hard");
+  if(hardBeginner){
+    const series=bestOf>1?"Einzelrunde statt Serie, ":"";
+    const pressure=roundMode==="exchange"&&paceMode==="accelerated"?" Auch mit Kampfdruck sind viele Aufnahmen möglich.":"";
+    const alternative=tournament?"Leicht; für den nächsten Arcade-Abend höhere Bot-Stufe wählen.":"Leicht oder höhere Bot-Stufe.";
+    return {warning:true,text:`Schwer + Bot-Stufe 1–3: Schon eine Einzelrunde kann viele Aufnahmen brauchen. Tipp: ${series}${alternative}${pressure} Kein Zeitlimit.`};
+  }
+  return {warning,text:warning
+    ?"Lange Partie möglich – besonders bei wenigen Treffern. Tipp für Einsteiger: Leicht, Einzelrunde oder Best of 3. Es gibt kein Zeitlimit."
+    :"Tipp für Einsteiger: Leicht, Einzelrunde oder Best of 3. Kein Zeitlimit."};
 }
 
 function markup() {
@@ -74,34 +109,64 @@ function markup() {
   <header class="rc-header"><div><small>AUTODARTS XCONFIG · LOKALES SPIEL</small><h1>RETRO <span>COMBAT</span></h1></div>
     <div class="rc-header-controls"><div class="rc-sound" data-rc="sound" aria-label="Audioeinstellungen"></div><button type="button" data-rc="quit" hidden>Zur Lobby</button><button type="button" data-rc="close" hidden>Schließen</button></div></header>
   <main class="rc-lobby" data-rc="lobby">
-    <section class="rc-card rc-roster-art"><h2>CHOOSE YOUR FIGHTER</h2><img class="rc-hero-art" data-rc="roster-art" alt="Acht Kämpfer von Retro Combat">
-      <p>Je drei Angriffs- und Heilungsziele: Triff die Zahl als Single, Double oder Triple. Falsche Zahlen werden blockiert. Wiederholungen zählen normal, aber nicht erneut zum Bonus. Je stärker der Ring, desto stärker die Aktion.</p><p><strong>PERFECT COMBO / PERFECT HEAL:</strong> Alle drei verschiedenen Ziele einer Gruppe innerhalb einer Aufnahme treffen = bis zu 10 zusätzliche HP Schaden oder Heilung. Bei KO mit Restdart nur die markierte Zahl für einen Finisher treffen.</p></section>
-    <section class="rc-card rc-setup"><div class="rc-setup-body"><h2>Lokales Duell</h2><div class="rc-settings">
-      <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht – benachbarte Ziele</option><option value="medium">Mittel – zufällige Ziele</option><option value="hard">Schwer – getrennte Ziele</option></select></label>
-      <label>Runden <select data-rc="best-of">${RETRO_COMBAT_BEST_OF.map(n => `<option value="${n}">${n === 1 ? "Einzelrunde" : "Best of " + n}</option>`).join("")}</select></label></div>
+    <section class="rc-card rc-setup"><div class="rc-setup-body">
+      <h2>1 · Spieler wählen</h2>
+      <small class="rc-scroll-hint">Weitere Auswahl und Board-Adresse: nach unten scrollen.</small>
       <div class="rc-lobby-players" data-rc="roster"></div>
-      <div class="rc-lobby-actions" data-rc="board-settings" hidden><label>Private IPv4-Adresse <input type="text" data-rc="board-ip" autocomplete="off" placeholder="192.168.x.x"></label>
-
-        <button type="button" data-rc="native-import">Native Spieler übernehmen</button><div data-rc="native-preview"></div></div></div>
-      <div class="rc-start-actions"><button type="button" class="rc-main-button" data-rc="board-start" hidden>Partie starten (echtes Board)</button>
-      <button type="button" class="rc-secondary" data-rc="start">Simulation starten (ohne Board)</button>
-      <p class="rc-notice" role="status" aria-live="polite" data-rc="notice">Zwei Spieler · drei Darts pro Aufnahme · kein Zeitlimit.</p></div>
+      <div class="rc-lobby-actions" data-rc="board-settings" hidden>
+        <h3>Dartboard einrichten</h3>
+        <label>Private LAN-IPv4-Adresse <input type="text" data-rc="board-ip" autocomplete="off" placeholder="192.168.x.x" aria-describedby="rc-board-help"></label>
+        <small id="rc-board-help">Adresse des Board Managers im Heimnetz. localhost/127.0.0.1 wird hier nicht unterstützt.</small>
+        <button type="button" data-rc="native-import">Autodarts-Spieler übernehmen</button><div data-rc="native-preview"></div>
+      </div>
+    </div>
+      <div class="rc-start-actions">
+        <p data-rc="setup-summary" class="rc-setup-summary" role="status" aria-live="polite"></p>
+        <div class="rc-board-summary" data-rc="board-summary" hidden><span id="rc-board-status" data-rc="board-status" role="status" aria-live="polite"></span><button type="button" data-rc="board-edit">Adresse ändern</button></div>
+        <button type="button" class="rc-main-button" data-rc="board-start" data-xc-arcade-start="board" aria-describedby="rc-board-status" hidden>Am Dartboard starten</button>
+        <button type="button" class="rc-secondary" data-rc="start" data-xc-arcade-start="simulation">Ohne Board ausprobieren</button>
+        <p class="rc-notice" role="status" aria-live="polite" data-rc="notice">Echtes Board: reale Darts. Simulation: virtuelle Würfe, kein Board-Zugriff.</p>
+      </div>
+    </section>
+    <section class="rc-card rc-roster-art"><h2>2 · Spiel einstellen</h2>
+      <div class="rc-settings rc-basic-settings">
+        <label>Schwierigkeit <select data-rc="difficulty"><option value="easy">Leicht</option><option value="medium">Mittel</option><option value="hard">Schwer</option></select></label>
+        <label>Runden <select data-rc="best-of">${RETRO_COMBAT_BEST_OF.map(n => `<option value="${n}">${n === 1 ? "Einzelrunde" : "Best of " + n}</option>`).join("")}</select></label>
+      </div>
+      <small data-rc="duration-note" class="rc-duration-note" role="status" aria-live="polite"></small>
+      <details class="rc-advanced" data-rc="advanced">
+        <summary>Erweiterte Regeln <small data-rc="advanced-summary">Classic · +10 HP</small></summary>
+        <div class="rc-settings">
+          <label>Duellmodus <select data-rc="round-mode"><option value="classic">Classic - sofortiges K.O.</option><option value="exchange">Fair - Gegenrunde</option></select></label>
+          <label>Trefferwertung <select data-rc="balance-mode"><option value="classic">Classic +10</option><option value="tactical">Taktisch +12</option></select></label>
+          <label class="rc-trait-toggle"><input type="checkbox" data-rc="traits" disabled> Fighter-Fähigkeiten (nur Fair)</label>
+          <label class="rc-trait-toggle"><input type="checkbox" data-rc="pace" disabled> Tempo: Kampfdruck (nur Fair · Schwer)</label>
+          <small data-rc="rule-dependencies" class="rc-rule-dependencies"></small>
+          <small data-rc="mode-note" class="rc-mode-note"></small>
+        </div>
+      </details>
+      <div class="rc-lobby-rules"><strong>So geht’s:</strong> Drei Würfe. Orange Ziele greifen an, grüne heilen. Falsche Zahlen werden blockiert. Je stärker der Ring, desto stärker die Aktion.
+        <strong>Alle drei verschiedenen Ziele</strong> einer Gruppe treffen = bis zu <span data-rc="lobby-bonus">10</span> Bonus-HP. Bei endgültigem K.O. mit Restdart nur die markierte Zahl für den Finisher werfen.</div>
+      <img class="rc-hero-art" data-rc="roster-art" alt="Acht Kämpfer von Retro Combat">
     </section>
   </main>
   <main class="rc-game" data-rc="game" hidden>
     <section class="rc-stage" data-rc="stage" aria-label="Kampf-Arena">
       <div class="rc-hud"><div class="rc-hp rc-hp-left" data-rc="hp-0"><div class="rc-names"><span data-rc="name-0"></span><small data-rc="fighter-name-0"></small><b data-rc="health-0">100</b></div>
         <div class="rc-health"><div data-rc="health-bar-0"></div></div><span data-rc="wins-0"></span></div>
-        <div class="rc-round"><span data-rc="arena">ARENA</span><strong data-rc="round">ROUND 1</strong><small data-rc="match-info"></small></div>
+        <div class="rc-round"><span data-rc="arena">ARENA</span><strong data-rc="round">ROUND 1</strong><small data-rc="match-info"></small><small class="rc-exchange-info" data-rc="exchange-info" hidden></small></div>
         <div class="rc-hp rc-hp-right" data-rc="hp-1"><div class="rc-names"><span data-rc="name-1"></span><small data-rc="fighter-name-1"></small><b data-rc="health-1">100</b></div>
         <div class="rc-health"><div data-rc="health-bar-1"></div></div><span data-rc="wins-1"></span></div></div>
       <img class="rc-fighter" data-rc="fighter-0" alt=""><img class="rc-fighter" data-rc="fighter-1" alt="">
       <img class="rc-fx" data-rc="fx" alt="" aria-hidden="true" hidden><div class="rc-impact" data-rc="impact" aria-hidden="true" hidden><strong data-rc="impact-title"></strong><small data-rc="impact-detail"></small></div>
       <div class="rc-prompt" data-rc="prompt" role="status" aria-live="polite" hidden><strong data-rc="prompt-title"></strong><small data-rc="prompt-detail"></small></div>
-      <footer class="rc-footer"><div class="rc-action" data-rc="action" role="status" aria-live="polite"><strong data-rc="action-title"></strong><small data-rc="action-detail"></small><small class="rc-backlog" data-rc="backlog" hidden></small></div><div class="rc-box rc-current"><span>AM ZUG</span><strong data-rc="active"></strong></div>
-        <div class="rc-box rc-attack"><span class="rc-attack-heading">ANGRIFF <small class="rc-perfect" data-rc="perfect" role="status" aria-live="polite"></small></span><div class="rc-numbers" data-rc="attack"></div></div>
+      <footer class="rc-footer" data-rc="footer"><div class="rc-action" data-rc="action" role="status" aria-live="polite"><strong data-rc="action-title"></strong><small data-rc="action-detail"></small><small class="rc-backlog" data-rc="backlog" hidden></small></div><div class="rc-box rc-current"><span>AM ZUG</span><strong data-rc="active"></strong></div>
+        <div class="rc-box rc-attack"><span class="rc-attack-heading">ANGRIFF <small class="rc-perfect" data-rc="perfect" role="status" aria-live="polite"></small><small class="rc-pace-badge" data-rc="pace-hud" hidden></small></span><div class="rc-numbers" data-rc="attack"></div></div>
         <div class="rc-box rc-heal"><span class="rc-attack-heading">HEILUNG <small class="rc-perfect" data-rc="perfect-heal" role="status" aria-live="polite"></small><small data-rc="full">VOLLE HP</small></span><div class="rc-numbers" data-rc="recovery"></div></div>
-        <div class="rc-box"><span>DARTS</span><div data-rc="darts" class="rc-numbers rc-darts"></div></div></footer>
+        <div class="rc-box"><span>DARTS</span><div data-rc="darts" class="rc-numbers rc-darts"></div></div>
+        <div class="rc-match-result" data-rc="match-result" role="status" aria-live="polite" hidden>
+          <span>ERGEBNIS</span><strong data-rc="result-score"></strong><small>Revanche mit Rematch oder zurück zur Lobby.</small>
+        </div></footer>
     </section>
     <div class="rc-control-tray"><span role="status" aria-live="polite" data-rc="message"></span>
       <div class="rc-sim" data-rc="sim"><form data-rc="dart-form"><label>Segment <input data-rc="segment" autocomplete="off" value="S20" maxlength="4" aria-label="Exaktes simuliertes Dartsegment"></label>
@@ -110,7 +175,7 @@ function markup() {
         <button type="button" data-rc="takeout">Pfeile abgezogen</button></div>
       <button type="button" data-rc="pause" hidden>Pause</button><button type="button" data-rc="resume" hidden>Fortsetzen</button>
       <button type="button" data-rc="undo" hidden>Letzten Dart zurück</button><button type="button" data-rc="correct" hidden>Dart korrigieren</button>
-      <button type="button" data-rc="replay" hidden>Rematch</button></div>
+      <div class="rc-highlight-host" data-rc="highlight-host"></div><button type="button" data-rc="replay" hidden>Rematch</button><span data-rc="key-help-host"></span></div>
     <section class="rc-correction" data-rc="correction" role="dialog" aria-label="Dart korrigieren" hidden><form data-rc="correction-form"><h2>Dart korrigieren</h2><p data-rc="correction-help"></p><label>Erkannter Dart <select data-rc="correction-dart"></select></label><label>Richtiges Segment <input data-rc="correction-segment" autocomplete="off" maxlength="4" aria-label="Richtiges Dartsegment"></label><small>Zum Beispiel S20, D16, T19, SB, DB oder MISS.</small><p data-rc="correction-error" role="status" aria-live="polite"></p><div><button type="button" data-rc="correction-cancel">Abbrechen</button><button class="rc-main-button" type="submit" data-rc="correction-save">Korrektur bestätigen</button></div></form></section>
   </main>`;
 }
@@ -126,7 +191,7 @@ function asRoster(initialPlayers) {
 
 export function mountRetroCombatDemo(container, {
   production = false, windowRef = container?.ownerDocument?.defaultView, gmRequest, fetchLobby, onClose,
-  random = Math.random, now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout, initialPlayers,
+  random = Math.random, now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout, initialPlayers,tournamentSession,
 } = {}) {
   if (!container?.ownerDocument) throw new TypeError("Retro Combat requires a container");
   const doc = container.ownerDocument;
@@ -138,6 +203,8 @@ export function mountRetroCombatDemo(container, {
   const $ = (key) => container.querySelector(`[data-rc="${key}"]`);
   const credits=createPartyGameCredits(doc,container,"retro");credits.addButton(container.querySelector(".rc-header-controls"));
   const game = $("game");
+  const practice=installArcadePractice({root:container,host:container.querySelector(".rc-start-actions"),game:"retro-combat",getBoardIp:()=>$("board-ip")?.value,gmRequest,canOpen:()=>!$("lobby").hidden,canUseBoard:()=>production&&!isNativeRouteBlocked(windowRef?.location)});
+  const renderHighlights=mountArcadeHighlightCard($("highlight-host"));
   const activationLink=createBoardActivationLink(doc,container.querySelector(".rc-control-tray"));
   const lobbyActivationLink=createBoardActivationLink(doc,container.querySelector(".rc-start-actions"));
   function clearActivation(){setBoardActivationLink(activationLink,"");setBoardActivationLink(lobbyActivationLink,"");}
@@ -221,20 +288,57 @@ export function mountRetroCombatDemo(container, {
   function renderRoster() {
     const list=$("roster");list.replaceChildren();
     roster.forEach((p,index)=>{
-      const fighter=doc.createElement("select");fighter.className="xc-party-player-extra";fighter.setAttribute("aria-label",`Fighter Spieler ${index+1}`);fighter.append(...RETRO_COMBAT_FIGHTERS.map(id=>option(id,FIGHTER_NAMES[id])));fighter.value=p.fighter;
-      on(fighter,"change",()=>{roster[index].fighter=fighter.value;});
-      const {row}=createPartyPlayerEditor({documentRef:doc,player:p,slot:index+1,listen:on,extraControl:fighter,rowClass:"rc-player-editor",onChange(next){roster[index]={...next,fighter:fighter.value};}});
-      list.append(row);
+      const choice=doc.createElement("div");choice.className="xc-party-player-extra rc-fighter-choice";
+      const portrait=doc.createElement("img");portrait.className="rc-fighter-choice-preview";portrait.alt="";
+      const caption=doc.createElement("span");caption.textContent="Fighter";
+      const fighter=doc.createElement("select");fighter.className="rc-fighter-select";fighter.setAttribute("aria-label",`Fighter Spieler ${index+1}`);fighter.append(...RETRO_COMBAT_FIGHTERS.map(id=>option(id,FIGHTER_NAMES[id])));fighter.value=p.fighter;
+      choice.append(portrait,caption,fighter);
+      const trait=doc.createElement("small");trait.className="rc-trait-description";
+      function updateTrait(){const ability=RETRO_COMBAT_TRAITS[fighter.value];portrait.src=RETRO_SPRITES[fighter.value].idle.url;trait.hidden=!$("traits").checked;trait.textContent=ability.name+": "+ability.description;fighter.title=trait.hidden?"Nur optische Fighter-Wahl":trait.textContent;}
+      on(fighter,"change",()=>{roster[index].fighter=fighter.value;updateTrait();});
+      const {row}=createPartyPlayerEditor({documentRef:doc,player:p,slot:index+1,listen:on,extraControl:choice,rowClass:"rc-player-editor",onChange(next){roster[index]={...next,fighter:fighter.value};refreshDurationAdvice();refreshBoardSetup();}});
+      row.append(trait);updateTrait();list.append(row);
     });
+    refreshBoardSetup();
+    if(tournamentSession)lockArcadeTournamentLobby(container,tournamentSession,{extra:["[data-rc=native-import]","[data-rc=round-mode]"],boardStart:$("board-start"),simulationStart:$("start"),labelHost:$("lobby")});
   }
 
+  function refreshBoardSetup(){
+    const boardInput=$("board-ip"),endpoint=boardEndpoint(boardInput.value),human=roster.some(p=>p.kind==="human");
+    const saved=endpoint&&new URL(endpoint).hostname===loadBoardPreference(windowRef);
+    $("board-start").disabled=!human;
+    $("board-start").title=human?"Verbindung und leeres Board werden beim Start geprüft.":"Mindestens ein Mensch ist für das echte Board erforderlich.";
+    text("board-status",!human?"Echtes Board benötigt mindestens einen Menschen. Simulation bleibt verfügbar.":typeof gmRequest!=="function"?"Board-Anbindung nicht verfügbar. Kein automatischer Wechsel.":endpoint?`Dartboard – Adresse ${saved?"gespeichert":"eingetragen"}; Verbindung wird beim Start geprüft.`:"Dartboard einrichten: private LAN-IPv4-Adresse des Board Managers.");
+    text("board-edit",endpoint?"Adresse ändern":"Einrichten");
+  }
+  function focusBoardAddress(){
+    $("board-ip").focus?.();$("board-ip").scrollIntoView?.({block:"nearest"});
+  }
+  function refreshDurationAdvice(){
+    const difficulty=$("difficulty").value,bestOf=Number($("best-of").value),roundMode=$("round-mode").value;
+    const advice=retroCombatDurationAdvice({difficulty,bestOf,roundMode,players:roster,paceMode:$("pace").checked?"accelerated":"standard",tournament:Boolean(tournamentSession)});
+    text("duration-note",advice.text);$("duration-note").classList.toggle("is-warning",advice.warning);
+    const mode=roundMode==="exchange"?"Fair":"Classic",bonus=$("balance-mode").value==="tactical"?"+12 HP":"+10 HP";
+    const advanced=[mode,bonus,$("traits").checked?"Fähigkeiten":null,$("pace").checked?"Kampfdruck":null].filter(Boolean).join(" · ");
+    text("advanced-summary",advanced);text("setup-summary",`${DIFFICULTY[difficulty]} · ${bestOf===1?"Einzelrunde":"Best of "+bestOf} · ${advanced}`);
+  }
+  function refreshRuleSettings(){
+    const fair=$("round-mode").value==="exchange",tactical=$("balance-mode").value==="tactical";
+    $("traits").disabled=!fair;if(!fair)$("traits").checked=false;
+    const paceAvailable=fair&&$("difficulty").value==="hard";$("pace").disabled=!paceAvailable;if(!paceAvailable)$("pace").checked=false;
+    text("rule-dependencies",fair?(paceAvailable?"Fähigkeiten und Kampfdruck sind optional; beide bleiben zunächst aus.":"Kampfdruck ist nur mit Fair und Schwer verfügbar."):"Fähigkeiten benötigen Fair. Kampfdruck benötigt zusätzlich Schwer.");
+    const descriptions=[fair?"Beide werfen auf dieselben Ziele; der Eröffner wechselt nach jedem Paar. HP sind bis zur Antwort vorläufig; nur endgültiges K.O. mit Restdart erlaubt Finisher.":"Classic: sofortiges K.O. wie bisher.",tactical?"Wiederholung nur Ringwert. Kette bis 3/2/1 (Leicht/Mittel/Schwer), Perfect +12 HP, Heilung bei 1–30 HP +2.":"Perfect-Bonus +10 HP."];
+    descriptions.push(fair||tactical?"Zielgeometrie: Leicht drei Nachbarfelder, Mittel verteilt, Schwer mindestens zwei freie Felder dazwischen.":"Klassische Zielverteilung wie bisher.");
+    if($("pace").checked)descriptions.push("Kampfdruck: ab Paar 7 +7 Schaden je Angriff; alle vier Paare weitere +7 bis max. +28. Nur Zieltreffer, kein Zeitlimit.");
+    text("lobby-bonus",tactical?"12":"10");text("mode-note",descriptions.join(" "));refreshDurationAdvice();renderRoster();
+  }
   function correctionState(){if(!state||activePlayer()?.kind!=="human"||!PLAYABLE.has(state.status))return null;if(boardMode)return live?.getCorrectionState?.()??null;const segments=state.visit?.darts.map(d=>d.segment)??[];return segments.length?{visitId:state.visit.id,generation:state.generation,pending:false,segments}:null;}
   function closeCorrection(){correctionVisit=null;$("correction").hidden=true;}
   function openCorrection(){const available=correctionState();if(!available||available.pending)return;correctionVisit=available;$("correction-dart").replaceChildren(...available.segments.map((seg,i)=>option(i,`Dart ${i+1}: ${seg}`)));$("correction-dart").value=String(available.segments.length-1);$("correction-segment").value=available.segments.at(-1);text("correction-help",boardMode?"Nur die aktuelle Aufnahme korrigieren, solange die Pfeile noch stecken. Die Spielwertung wird neu berechnet; das Autodarts-Board wird nicht verändert.":"Die aktuelle Aufnahme wird aus den korrigierten Segmenten neu berechnet.");text("correction-error","");$("correction").hidden=false;$("correction-segment").focus?.();}
   function refreshCorrection(){const available=correctionState();$("correct").hidden=!available;$("correct").disabled=!!available?.pending;if(correctionVisit&&(!available||available.pending||available.generation!==correctionVisit.generation||available.visitId!==correctionVisit.visitId||available.segments.join("|")!==correctionVisit.segments.join("|")))closeCorrection();return available;}
   function replaceNumbers(key, values, missing = null, finisherTarget = null) {
     const el = $(key);
-    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; if(n===finisherTarget){span.classList.add("is-finisher-target");span.setAttribute("aria-label","Finisher-Ziel " + n);} span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für Perfect Combo getroffen`); return span; }));
+    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; if(n===finisherTarget){span.classList.add("is-finisher-target");span.setAttribute("aria-label","Finisher-Ziel " + n);} span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für ${key==="recovery"?"Perfect Heal":"Perfect Combo"} getroffen`); return span; }));
   }
 
   function render() {
@@ -242,14 +346,17 @@ export function mountRetroCombatDemo(container, {
     const view = retroCombatPresentation(state, { boardMode, boardStatus: boardInfo.status, boardOwner: boardInfo.owner, boardNotice: boardInfo.message });
     const visual = display ?? visualSnapshot(state);
     state.players.forEach((p, i) => {
-      text(`name-${i}`, p.name); text(`fighter-name-${i}`, FIGHTER_NAMES[p.fighter]); text(`health-${i}`, visual.health[i]);
+      text(`name-${i}`,p.name);text(`fighter-name-${i}`,FIGHTER_NAMES[p.fighter]);text(`health-${i}`,visual.health[i]);
+      $(`fighter-name-${i}`).title=state.traits?RETRO_COMBAT_TRAITS[p.fighter].description:"";
+      $(`health-${i}`).setAttribute("aria-label",visual.health[i]+" HP"+(state.exchange&&state.roundWinner===null?", vorläufig bis zur Gegenrunde":""));
       $(`health-bar-${i}`).style.width = `${visual.health[i]}%`;
-      $(`hp-${i}`).classList.toggle("is-active", i === state.activePlayerIndex);
-      text(`wins-${i}`, `${visual.wins[i]} RUNDENSIEG${visual.wins[i] === 1 ? "" : "E"}`);
+      $(`hp-${i}`).classList.toggle("is-active", !view.ended && i === state.activePlayerIndex);
+      text(`wins-${i}`, `${visual.wins[i]} RUNDENSIEG${visual.wins[i] === 1 ? "" : "E"}`+(view.pairStart&&state.roundWinner===null?` · PAARSTART ${view.pairStart[i]} HP`:""));
       $(`fighter-${i}`).alt = FIGHTER_NAMES[p.fighter];
     });
     text("round", `ROUND ${visual.round || 1}`); text("arena", ARENA_NAMES[visual.stage] ?? "Arena");
     text("match-info", `BEST OF ${state.bestOf} · ${view.difficulty.toUpperCase()}`);
+    text("exchange-info",view.exchangeLabel+(view.pairStart&&state.roundWinner===null?" · HP VORLÄUFIG":""));$("exchange-info").hidden=!view.exchangeLabel;
     text("active", view.player.name); $("stage").dataset.activePlayer = String(view.playerIndex);
     const renderCombo = (key, counter, progress, label, finishTarget = null) => {
       const eligible = progress.possible || progress.achieved;
@@ -257,11 +364,18 @@ export function mountRetroCombatDemo(container, {
       const bonusShown = shownBonuses.has(`${visitKey(state)}:${key==="attack"?"perfect":"perfect-heal"}`);
         text(counter, progress.achieved ? (bonusShown ? label + " 3/3 \u2713" : "3/3 BONUS BEREIT") : progress.possible ? label + " " + progress.hits + "/3" : label + " \u2013");
       $(counter).classList.toggle("is-earned",progress.achieved); $(counter).classList.toggle("is-unavailable",!eligible);
-      $(counter).title = progress.achieved ? "Bonus von bis zu 10 HP erreicht" : progress.possible ? "Fehlende Ziele: " + progress.missingTargets.join(", ") : "In dieser Aufnahme nicht mehr möglich";
+      const rules=getRetroCombatBalance(state),maxBonus=key==="attack"?rules.perfectComboDamage:rules.perfectComboHealing;
+      $(counter).title=progress.achieved?"Bonus von bis zu "+maxBonus+" HP erreicht":progress.possible?"Fehlende Ziele: "+progress.missingTargets.join(", "):"In dieser Aufnahme nicht mehr möglich";
     };
     renderCombo("attack","perfect",view.perfect,"PERFECT",state.status==="waiting-finisher" ? view.finisherTarget : null);
     renderCombo("recovery","perfect-heal",view.perfectHeal,"PERFECT");
-    $("full").hidden = visual.health[state.activePlayerIndex] !== 100;
+    $("perfect").setAttribute("aria-label","Perfect Combo: "+$("perfect").textContent);
+    $("pace-hud").hidden=state.paceMode!=="accelerated"||!view.paceBonus||view.ended||state.roundWinner!==null;
+    text("pace-hud","DRUCK +"+view.paceBonus);$("pace-hud").setAttribute("aria-label","Kampfdruck: "+view.paceBonus+" zusätzlicher Schaden je Angriff");
+    $("perfect-heal").setAttribute("aria-label","Perfect Heal: "+$("perfect-heal").textContent);
+    $("full").hidden=!view.atFull&&!state.exchange;
+    text("full",state.exchange?(view.atFull?"VOLL · BASIS 100 HP":`BASIS ${view.recoveryBasis} HP`):"VOLLE HP");
+    $("full").title=state.exchange?"Heilung basiert auf den Paarstart-HP plus bisheriger eigener Heilung; sichtbare Gegnerwirkung ist bis zur Gegenrunde vorläufig.":"";
     $("darts").replaceChildren(...Array.from({ length: 3 }, (_, i) => {
       const d = view.darts[i]; const slot = doc.createElement("span");
       slot.className = `rc-number rc-dart${d ? ` is-${d.kind}` : ""}`; slot.textContent = d?.kind === "finisher" ? "FIN" : d?.segment ?? "–";
@@ -283,14 +397,25 @@ export function mountRetroCombatDemo(container, {
     const action = `${actionTitle}|${actionDetail}`;
     if (presentedAction !== action) { presentedAction = action; text("action-title", actionTitle); text("action-detail", actionDetail); }
     $("action").classList.toggle("is-safety", safety || state.status === "waiting-takeout");
-    $("sim").hidden = boardMode; $("segment").disabled = !view.canDart; $("fire").disabled = !view.canDart;
+    // Keep the normal scoring and correction HUD until the terminal animation
+    // has completed; then show the final score instead of obsolete targets.
+    const finalResult = view.ended && (!!victoryPrompt || !isAnimating());
+    $("footer").classList.toggle("is-final",finalResult);
+    for(const box of $("footer").querySelectorAll(".rc-box"))box.hidden=finalResult;
+    $("match-result").hidden=!finalResult;
+    renderHighlights(finalResult?arcadeHighlightEntries("retro",state):[]);
+    if(finalResult)text("result-score",state.players[0].name+" "+view.outcome.wins[0]+":"+view.outcome.wins[1]+" "+state.players[1].name);
+    $("sim").hidden = boardMode || finalResult; $("segment").disabled = !view.canDart; $("fire").disabled = !view.canDart;
     for (const control of $("quick").querySelectorAll("button")) control.disabled = !view.canDart;
     $("takeout").disabled = !view.canTakeout;
     $("undo").hidden = boardMode || !view.darts.length || !PLAYABLE.has(state.status) || view.bot || view.darts.at(-1)?.kind?.startsWith("finisher");
-    $("pause").hidden = !PLAYABLE.has(state.status) || (boardMode && boardInfo.status !== "playing");
-    $("pause").textContent = boardMode ? "Board-Verbindung stoppen" : "Pause";
-    $("resume").hidden = boardMode || state.status !== "paused";
-    $("replay").hidden = !((view.ended && !!victoryPrompt) || (boardMode && ["fault", "stopped"].includes(boardInfo.status)));
+    $("pause").hidden = !PLAYABLE.has(state.status) || (boardMode && (boardInfo.status !== "playing" || boardInfo.owner === "handoff" || correctionPending));
+    text("pause",boardMode?"Pause (Board unverändert lassen)":"Pause");
+    $("resume").hidden = boardMode ? !(boardInfo.status==="paused"&&boardInfo.manualPaused) : state.status !== "paused";
+    $("resume").disabled=boardMode&&!!boardInfo.manualResumePending;
+    text("resume",boardMode?"Fortsetzen (Board prüfen)":"Fortsetzen");
+    $("replay").hidden = Boolean(tournamentSession)||!(finalResult || (boardMode && ["fault", "stopped"].includes(boardInfo.status)));
+    if(finalResult&&tournamentSession&&Number.isInteger(state.matchWinner)&&state.players[state.matchWinner])tournamentSession.complete(rankingByWinners(state.players,[state.players[state.matchWinner].id]));
     $("replay").textContent = view.ended ? "Rematch" : "Partie neu starten";
   }
 
@@ -305,7 +430,8 @@ export function mountRetroCombatDemo(container, {
     for (const event of result.events) {
       if (event.type === "round-start") snapshot = state;
       // Preserve the defeated fighter's round for any finish event preceding a new round.
-      visualQueue.push({ event, snapshot: event.type === "dart" ? state : snapshot });
+      const visualState=event.type==="dart"?state:event.roundResult?{...snapshot,...event.roundResult}:snapshot;
+      visualQueue.push({event,snapshot:visualState});
     }
     if (state.status === "series-over") stopMusicOnIdle = true;
     if (correction && state.stage && state.status !== "paused" && state.status !== "quit") {
@@ -345,15 +471,17 @@ export function mountRetroCombatDemo(container, {
     }
     const clean = roster.map(p => ({ ...p, name: p.name.trim() }));
     generation = Math.max(generation, state?.generation ?? 0) + 1;
-    return createRetroCombatState({ players: clean, difficulty: $("difficulty").value,
-      bestOf: Number($("best-of").value), seed: Math.floor(random() * 0x100000000) >>> 0, generation });
+    return createRetroCombatState({players:clean,difficulty:$("difficulty").value,bestOf:Number($("best-of").value),
+      roundMode:$("round-mode").value,balanceMode:$("balance-mode").value,traits:$("traits").checked&&!$("traits").disabled,paceMode:$("pace").checked&&!$("pace").disabled?"accelerated":"standard",
+      seed:Math.floor(random()*0x100000000)>>>0,generation});
   }
   function start(mode, replay = false, event = null) {
+    if(!practice.beforeMatch())return;
     clearActivation();
     if (disposed) return;
     if (production && isNativeRouteBlocked(windowRef?.location)) { notice("Bitte zuerst die native Lobby oder das native Match verlassen."); return; }
     if (mode === "board") {
-      if (!boardEndpoint($("board-ip").value)) { notice("Bitte eine gültige private IPv4-Adresse des Board Managers eingeben."); return; }
+      if (!boardEndpoint($("board-ip").value)) { $("board-ip").setAttribute("aria-invalid","true");notice("Bitte eine gültige private IPv4-Adresse des Board Managers eingeben.");focusBoardAddress();return; }
       if (!roster.some(p => p.kind === "human")) { notice("Echtes Board benötigt mindestens einen Menschen. Bots gegeneinander nur in der Simulation."); return; }
       if (typeof gmRequest !== "function") { notice("Board-Anbindung nicht verfügbar. Kein Wechsel in die Simulation."); return; }
     }
@@ -398,11 +526,14 @@ export function mountRetroCombatDemo(container, {
   }
 
   function quit() {
+    if(tournamentSession){onClose?.();return;}
+    practice.close();
     fullscreen?.leave();
     setBoardActivationLink(activationLink,"");
     importEpoch++; state = null; stopInputs(); clearVisual();
     boardMode = false; game.hidden = true; $("lobby").hidden = false; $("quit").hidden = true; container.classList.remove("is-in-game");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
+    refreshBoardSetup();$("roster").querySelector("input")?.focus();
   }
   function fire(value) {
     if (!state || !retroCombatPresentation(state, { boardMode }).canDart) return;
@@ -440,15 +571,16 @@ export function mountRetroCombatDemo(container, {
           kind.value === "human" ? 5 : Number(kind.value), "realistic", "native"),
         fighter: i === 0 ? "inferno" : "tidal",
       }));
-      renderRoster(); list.replaceChildren();
+      renderRoster(); refreshDurationAdvice(); list.replaceChildren();
       notice("Zwei Teilnehmer übernommen. Native Lobby ohne Spielstart verlassen.");
     });
     list.append(accept); notice("Wähle die beiden Teilnehmertypen ausdrücklich aus.");
   }
 
+  on($("difficulty"),"change",refreshRuleSettings);on($("best-of"),"change",refreshDurationAdvice);on($("round-mode"),"change",refreshRuleSettings);on($("balance-mode"),"change",refreshRuleSettings);on($("traits"),"change",refreshRuleSettings);on($("pace"),"change",refreshRuleSettings);
   on($("start"), "click", event => start("simulation", false, event));
   on($("board-start"), "click", event => start("board", false, event));
-  on($("board-ip"),"input",clearActivation);
+  on($("board-ip"),"input",()=>{clearActivation();const corrected=$("board-ip").getAttribute("aria-invalid")==="true"&&boardEndpoint($("board-ip").value);if(corrected){$("board-ip").removeAttribute("aria-invalid");notice("Echtes Board: reale Darts. Simulation: virtuelle Würfe, kein Board-Zugriff.");}refreshBoardSetup();});on($("board-edit"),"click",focusBoardAddress);
   on($("native-import"), "click", importRoster);
   on($("quit"), "click", quit);
   on($("close"), "click", () => { quit(); onClose?.(); });
@@ -461,8 +593,11 @@ export function mountRetroCombatDemo(container, {
     if (!boardMode && state && PLAYABLE.has(state.status) && activePlayer().kind === "human" &&
       state.visit?.darts.length && !state.visit.darts.at(-1).kind.startsWith("finisher")) dispatch("undo-last", { dartIndex: state.visit.darts.length - 1 });
   });
-  on($("pause"), "click", () => { if (boardMode) live?.pause(); else dispatch("pause"); });
-  on($("resume"), "click", () => { if (!boardMode && state?.status === "paused") { dispatch("resume", { confirmed: true }); if (state?.stage) { visualStage = state.stage; animation.setStage(state.stage); safely(() => audio.music(state.stage)); } } });
+  on($("pause"), "click", () => { if (boardMode) live?.pauseManually(); else dispatch("pause"); });
+  on($("resume"), "click", () => {
+    if(boardMode){live?.resumeManually();return;}
+    if(state?.status === "paused") { dispatch("resume", { confirmed: true }); if (state?.stage) { visualStage = state.stage; animation.setStage(state.stage); safely(() => audio.music(state.stage)); } }
+  });
   on($("replay"), "click", () => start(boardMode ? "board" : "simulation", true));
   function setupSound() {
     const controls = $("sound");
@@ -492,14 +627,18 @@ export function mountRetroCombatDemo(container, {
     }
   }
   setupSound();
-  $("board-settings").hidden = !production; $("board-start").hidden = !production; $("close").hidden = !production;
-  if (production) $("board-ip").value = loadBoardPreference(windowRef);
-  renderRoster();
+  const keys = installArcadeKeys({documentRef:doc,root:container,actions:{
+    pause:()=>$("pause"),resume:()=>$("resume"),correct:()=>$("correct"),quit:()=>$("quit"),
+  },helpHost:$("key-help-host"),isActive:()=>!disposed&&!!state&&!game.hidden});
+  $("board-settings").hidden = !production; $("board-summary").hidden = !production; $("board-start").hidden = !production; $("close").hidden = !production;
+  if(tournamentSession){$("round-mode").value="exchange";$("traits").checked=false;lockArcadeTournamentLobby(container,tournamentSession,{extra:["[data-rc=native-import]","[data-rc=round-mode]"],boardStart:$("board-start"),simulationStart:$("start"),labelHost:$("lobby")});}
+  if(production)$("board-ip").value=loadBoardPreference(windowRef);else notice("Simulation: virtuelle Würfe, kein Board-Zugriff.");
+  refreshRuleSettings();
 
   return { getState: () => state, dispose() {
     if (disposed) return;
     disposed = true; importEpoch++; abort.abort(); fullscreen?.dispose(); stopInputs(); visualQueue.length = 0;
-    credits.dispose(); animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
+    practice.dispose(); keys.dispose(); credits.dispose(); animation.dispose(); audio.dispose(); container.replaceChildren(); container.classList.remove("rc-root","is-in-game");container.removeAttribute("data-xc-party-game-art");
     delete container.dataset.boardStatus; delete container.dataset.boardOwner;
   } };
 }
@@ -512,7 +651,7 @@ export function mountRetroCombat(context = {}) {
   if (!documentRef?.body || !context.config?.getFeatureConfig?.(CONFIG_KEY)?.enabled || mountedDocuments.has(documentRef)) return () => {};
   mountedDocuments.add(documentRef);
   const abort = new AbortController();
-  let capturedToken = "", game = null;
+  let capturedToken = "", game = null,tournamentSession=null;
   const unsubscribe = installAuthBridge({ documentRef, windowRef, signal: abort.signal,
     onCapture(detail) { if (detail.token) capturedToken = detail.token; } });
   const api = createCannonClashApiClient({ getToken: () => capturedToken, gmRequest: context.gmRequest, fetchImpl: windowRef?.fetch?.bind(windowRef) });
@@ -520,18 +659,19 @@ export function mountRetroCombat(context = {}) {
   const shell = documentRef.createElement("section"); shell.className = "rc-shell"; shell.hidden = true; documentRef.body.append(shell);
   const launcher = documentRef.createElement("button"); launcher.type = "button"; launcher.textContent = "Retro Combat · Native Spieler";
   launcher.style.cssText = "position:fixed;right:16px;bottom:112px;z-index:2000;padding:8px 12px;"; documentRef.body.append(launcher);
-  const close = () => {try{game?.dispose();}finally{game=null;shell.hidden=true;shell.replaceChildren();releasePartyGameOverlay(documentRef,shell);update();}};
-  const open = () => {
-    if (!shell.hidden||!claimPartyGameOverlay(documentRef,shell)) return;
-    try{game=mountRetroCombatDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close});shell.hidden=false;update();}catch(error){close();throw error;}
+  const close = () => {const session=tournamentSession;tournamentSession=null;try{game?.dispose();}finally{game=null;shell.hidden=true;shell.replaceChildren();releasePartyGameOverlay(documentRef,shell);update();session?.closed();}};
+  const open = (_event=null,session=null) => {
+    if (!shell.hidden||!claimPartyGameOverlay(documentRef,shell)) return false;tournamentSession=session;
+    try{game=mountRetroCombatDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close,initialPlayers:session?.players,tournamentSession:session});shell.hidden=false;update();return true;}catch(error){close();throw error;}
   };
   const tile = createRetroCombatTileReplacer({ documentRef, windowRef, onOpen: open }); tile.start();
+  const stopTournament=registerArcadeTournamentGame(documentRef,windowRef,{key:"retro-combat",root:shell,open:session=>open(null,session),close});
   const stopHelp=registerArcadeHelp({documentRef,windowRef,key:"retro-combat",getResourceText:context.getResourceText});
   function update() { launcher.hidden = !currentNativeLobbyId(windowRef?.location) || !shell.hidden; }
   const stopRoute = observeNativeGameRoute({ windowRef, onChange({ blocked }) { if (blocked && game?.getState()) close(); else update(); } });
   launcher.addEventListener("click", open, { signal: abort.signal });
   const timer = windowRef?.setInterval?.(update, 500); update();
-  return () => { stopRoute(); close(); abort.abort(); unsubscribe(); stopHelp(); tile.disconnect();
+  return () => { stopRoute(); stopTournament(); close(); abort.abort(); unsubscribe(); stopHelp(); tile.disconnect();
     if (timer != null) windowRef?.clearInterval?.(timer); shell.remove(); shellStyle.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
 }
 export const initialize = mountRetroCombat;

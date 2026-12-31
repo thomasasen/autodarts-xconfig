@@ -63,3 +63,29 @@ test("exactly three accepted darts per Aufnahme: MISS one stationary stroke, SB/
  const outer=simulateGolfShot(course,origin,{number:25,bed:"sb"},{difficulty:s.difficulty});assert.equal(outer.holed,false);assert.ok(Math.hypot(outer.end.x-origin.x,outer.end.y-origin.y)>50&&Math.hypot(outer.end.x-origin.x,outer.end.y-origin.y)<55);s=dart(s,25,"sb");assert.deepEqual(s.scores[0].position,outer.end);assert.equal(s.scores[0].strokes,2);assert.equal(take(s),s);
  const inner=simulateGolfShot(course,outer.end,{number:25,bed:"db"},{difficulty:s.difficulty});assert.equal(inner.holed,false);assert.ok(Math.hypot(inner.end.x-outer.end.x,inner.end.y-outer.end.y)>30&&Math.hypot(inner.end.x-outer.end.x,inner.end.y-outer.end.y)<35);s=dart(s,25,"db");assert.deepEqual(s.scores[0].position,inner.end);assert.equal(s.scores[0].strokes,3);assert.equal(s.status,"waiting-takeout");assert.deepEqual(s.visit.darts.map(d=>d.bed),["miss","sb","db"]);assert.equal(dart(s,6,"inner"),s);assert.equal(go(s,"takeout",{empty:false,confirmed:true}),s);s=take(s);assert.equal(s.activePlayerIndex,1);assert.equal(s.scores[1].strokes,0);assert.deepEqual(s.scores[1].position,origin);
 });
+
+test("aim-help default and all nine combinations do not alter authored geometry, bot choice or accepted shots",()=>{
+ for(const difficulty of ["easy","medium","hard"]){
+  const opts={difficulty,players,seed:42},base=createMiniGolfState(opts);
+  assert.equal(base.aimHelp,"full");
+  for(const aimHelp of ["full","direction","off"]){
+   let s=createMiniGolfState({...opts,aimHelp}),b=createMiniGolfState(opts);
+   assert.deepEqual(s.courses,b.courses);
+   s=go(s,"begin",{empty:true});b=go(b,"begin",{empty:true});
+   const shot={number:6,bed:"double"};
+   s=dart(s,shot.number,shot.bed);b=dart(b,shot.number,shot.bed);
+   assert.deepEqual(s.scores,b.scores);assert.deepEqual(s.visit.darts,b.visit.darts);
+   assert.equal(s.aimHelp,aimHelp);
+  }
+ }
+ assert.throws(()=>createMiniGolfState({players,aimHelp:"exactness"}),/Invalid golf settings/);
+});
+test("difficulty changes rendered authoritative obstacle footprint and physical collision, not board ring direction",()=>{
+ const base={...field,start:{x:300,y:300},hole:{x:900,y:500},walls:[{x:390,y:306,w:50,h:70}],water:[],bumpers:[]};
+ const easy=golfCourseVariant(base,"easy"),medium=golfCourseVariant(base,"medium"),hard=golfCourseVariant(base,"hard");
+ assert.ok(easy.walls[0].w<medium.walls[0].w&&medium.walls[0].w<hard.walls[0].w);
+ assert.ok(easy.hole.r>medium.hole.r&&medium.hole.r>hard.hole.r);
+ const shot={number:6,bed:"double"},a=simulateGolfShot(easy,base.start,shot,{difficulty:"easy"}),b=simulateGolfShot(hard,base.start,shot,{difficulty:"hard"});
+ assert.equal(a.events.some(e=>e.type==="wall"),false);assert.equal(b.events.some(e=>e.type==="wall"),true);
+ assert.notDeepEqual(a.end,b.end);
+});

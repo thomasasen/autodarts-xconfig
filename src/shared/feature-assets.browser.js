@@ -22,17 +22,17 @@ import dartWhitePng from "../assets/darts/Dart_white.png";
 import dartWhiteTriplePng from "../assets/darts/Dart_whitetrible.png";
 import dartYellowPng from "../assets/darts/Dart_yellow.png";
 import dartYellowSkullPng from "../assets/darts/Dart_yellowscull.png";
-import turnDartBlueLightningPng from "../assets/turn-darts/turn-dart-blue-lightning.png";
-import turnDartBulletRedPng from "../assets/turn-darts/turn-dart-bullet-red.png";
-import turnDartCarbonGoldPng from "../assets/turn-darts/turn-dart-carbon-gold.png";
-import turnDartCoolHandLukePng from "../assets/turn-darts/turn-dart-cool-hand-luke.png";
-import turnDartCopperGridPng from "../assets/turn-darts/turn-dart-copper-grid.png";
-import turnDartGermanGiantPng from "../assets/turn-darts/turn-dart-german-giant.png";
-import turnDartGvvBluePng from "../assets/turn-darts/turn-dart-gvv-blue.png";
-import turnDartIcemanBluePng from "../assets/turn-darts/turn-dart-iceman-blue.png";
-import turnDartSnakebitePurplePng from "../assets/turn-darts/turn-dart-snakebite-purple.png";
-import turnDartTargetNeonPng from "../assets/turn-darts/turn-dart-target-neon.png";
-import turnDartVectaGoldPng from "../assets/turn-darts/turn-dart-vecta-gold.png";
+import turnDartBlueLightningWebp from "../assets/turn-darts/runtime/turn-dart-blue-lightning.webp";
+import turnDartBulletRedWebp from "../assets/turn-darts/runtime/turn-dart-bullet-red.webp";
+import turnDartCarbonGoldWebp from "../assets/turn-darts/runtime/turn-dart-carbon-gold.webp";
+import turnDartCoolHandLukeWebp from "../assets/turn-darts/runtime/turn-dart-cool-hand-luke.webp";
+import turnDartCopperGridWebp from "../assets/turn-darts/runtime/turn-dart-copper-grid.webp";
+import turnDartGermanGiantWebp from "../assets/turn-darts/runtime/turn-dart-german-giant.webp";
+import turnDartGvvBlueWebp from "../assets/turn-darts/runtime/turn-dart-gvv-blue.webp";
+import turnDartIcemanBlueWebp from "../assets/turn-darts/runtime/turn-dart-iceman-blue.webp";
+import turnDartSnakebitePurpleWebp from "../assets/turn-darts/runtime/turn-dart-snakebite-purple.webp";
+import turnDartTargetNeonWebp from "../assets/turn-darts/runtime/turn-dart-target-neon.webp";
+import turnDartVectaGoldWebp from "../assets/turn-darts/runtime/turn-dart-vecta-gold.webp";
 import boardBullsNlAdvantage701Webp from "../assets/board-styles/bulls-nl-advantage-701.webp";
 import boardMissionSamurai4Webp from "../assets/board-styles/mission-samurai-4.webp";
 import boardOne80G4SurgeWebp from "../assets/board-styles/one80-g4-surge.webp";
@@ -83,17 +83,17 @@ export function resolveDartDesignAsset(designKey) {
 }
 
 export const TURN_DART_ASSETS = Object.freeze({
-  "german-giant": turnDartGermanGiantPng,
-  "blue-lightning": turnDartBlueLightningPng,
-  "copper-grid": turnDartCopperGridPng,
-  "snakebite-purple": turnDartSnakebitePurplePng,
-  "iceman-blue": turnDartIcemanBluePng,
-  "bullet-red": turnDartBulletRedPng,
-  "carbon-gold": turnDartCarbonGoldPng,
-  "vecta-gold": turnDartVectaGoldPng,
-  "gvv-blue": turnDartGvvBluePng,
-  "cool-hand-luke": turnDartCoolHandLukePng,
-  "target-neon": turnDartTargetNeonPng,
+  "german-giant": turnDartGermanGiantWebp,
+  "blue-lightning": turnDartBlueLightningWebp,
+  "copper-grid": turnDartCopperGridWebp,
+  "snakebite-purple": turnDartSnakebitePurpleWebp,
+  "iceman-blue": turnDartIcemanBlueWebp,
+  "bullet-red": turnDartBulletRedWebp,
+  "carbon-gold": turnDartCarbonGoldWebp,
+  "vecta-gold": turnDartVectaGoldWebp,
+  "gvv-blue": turnDartGvvBlueWebp,
+  "cool-hand-luke": turnDartCoolHandLukeWebp,
+  "target-neon": turnDartTargetNeonWebp,
 });
 
 export function resolveTurnDartAsset(assetKey) {
