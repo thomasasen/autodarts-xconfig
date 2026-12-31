@@ -56,6 +56,6 @@ export function createPartyGameCredits(documentRef,root,game){
   let lastTrigger=null;
   function dismiss(){if(!dialog.open&&dialog.getAttribute("open")===null){return;}if(typeof dialog.close==="function"&&dialog.open){dialog.close();}else{dialog.removeAttribute("open");}lastTrigger?.focus?.();}
   close.addEventListener("click",dismiss);dialog.addEventListener("close",()=>lastTrigger?.focus?.());
-  function addButton(parent){const button=make(doc,"button","Credits / SFX","xc-party-credits-button");button.type="button";button.setAttribute("aria-label",`Musik und Sound-Credits für ${GAME_NAMES[game]}`);button.setAttribute("aria-haspopup","dialog");button.addEventListener("click",()=>{lastTrigger=button;syncLocal();if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal();}else dialog.setAttribute("open","");close.focus?.();});parent.appendChild(button);return button;}
-  return {addButton,close:dismiss,dispose(){if(dialog.open&&typeof dialog.close==="function")dialog.close();dialog.remove?.();}};
+  function addButton(parent){const button=make(doc,"button","Credits / SFX","xc-party-credits-button");button.type="button";button.setAttribute("aria-label",`Musik und Sound-Credits für ${GAME_NAMES[game]}`);button.setAttribute("aria-haspopup","dialog");button.addEventListener("click",()=>{lastTrigger=button;syncLocal();if(typeof dialog.showModal==="function"){if(!dialog.open){dialog.showModal();}}else{dialog.setAttribute("open","");}close.focus?.();});parent.appendChild(button);return button;}
+  return {addButton,close:dismiss,dispose(){if(dialog.open&&typeof dialog.close==="function"){dialog.close();}dialog.remove?.();}};
 }
