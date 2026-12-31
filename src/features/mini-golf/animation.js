@@ -19,6 +19,10 @@ function latestGolfEvent(events,step){
  for(let i=events.length-1;i>=0;i--){if(events[i].step<=step){return events[i];}}
  return undefined;
 }
+function previousPathBreak(breaks,lo){
+ for(let i=breaks.length-1;i>=0;i--){if(breaks[i]<=lo){return breaks[i];}}
+ return 0;
+}
 export function sampleGolfMotion(m,time){
  const t=clamp(time,0,m.duration),path=m.movement.path;
  if(m.quiet){return {position:path.at(-1),swing:null,done:t>=m.duration};}
@@ -37,7 +41,7 @@ export function sampleGolfMotion(m,time){
  const event=r>=0?latestGolfEvent(m.movement.events,q*m.movement.steps):undefined;
  const eventAge=event?Math.max(0,r-event.step/m.movement.steps*m.roll):Infinity;
   const breaks=m.movement.pathBreaks??[],next=breaks.find(index=>index>lo)??path.length;
- let past=0;for(const index of breaks){if(index<=lo){past=index;}}
+ const past=previousPathBreak(breaks,lo);
  const trail=phase==="roll"?[...path.slice(Math.max(past,lo-22),lo+1),position]:undefined;
  const lookahead=phase==="roll"?path.slice(lo+1,Math.min(next,lo+13)):undefined;
  return {position,swing:{phase,progress,shot:m.shot,origin:m.origin,position,direction:m.direction,power:m.power,impact:contact>=0?Math.max(0,1-contact/180):0,event,eventAge,time:t,trail,lookahead},done:t>=m.duration};
