@@ -38,14 +38,14 @@ Originalquellen im Repository: [Erfassungsdokument](mini-golf.md), [Original-Scr
 
 - 1–8 Teilnehmer, identische Auswahloberfläche zu Retro Combat inkl. gemeinsamer Bot-Stufen; ein Mensch mindestens im Board-Modus. Solo, Mehrspieler und Mensch/Bot-Mix.
 - Jede Bahn ist für alle Teilnehmer identisch, einschließlich Startpunkt, Hindernissen, Difficulty-Variante und Seed. Keine spielerspezifischen Zufallsvorteile.
-- 5 / 10 / 15 / 20 Löcher, das letzte ist immer eine Flipperbahn. Kein Matchtimer. Ein Teilnehmer hat pro Aufnahme bis zu drei Darts, pro Loch höchstens neun **gewertete** Schläge. Ballposition bleibt bis zum nächsten eigenen Besuch erhalten.
+- 5 / 10 / 15 / 20 Löcher, das letzte ist immer eine Flipperbahn. Kein Matchtimer. Ein Teilnehmer hat pro Aufnahme genau drei gewertete Darts (nur Einlochen oder Schlaglimit beenden sie früher), pro Loch höchstens neun **gewertete** Schläge. Ballposition bleibt bis zum nächsten eigenen Besuch erhalten.
 - Wer einlocht, beendet sein Loch mit tatsächlicher Schlagzahl; nach 9 nicht eingelochten Schlägen Abschluss mit 9 und klarer Anzeige „Limit erreicht“. Alle anderen Spieler beenden die Bahn, bevor die nächste Bahn beginnt. Erster Starter ausgelost, Starter reihum pro Loch wechseln.
 - Niedrigste Gesamtschlagzahl gewinnt. Bei Gleichstand: zunächst mehr eingelochte Bahnen, dann geteilter Platz (keine Zusatzrunde als Default). Statistik zeigt Hole-in-One, persönliche beste Bahn und Gesamtzahl; Par nur als Orientierung, kein anderes Scoring.
-- Sobald Ball im Loch bzw. Limit erreicht, noch steckende Darts sicher entnehmen; verbleibende Darts innerhalb der abgeschlossenen Aufnahme dürfen nicht als Würfe des nächsten Spielers zählen. Keine zusätzlichen Pflichtklicks.
+- Sobald Ball im Loch bzw. Limit erreicht, noch steckende Darts sicher entnehmen; verbleibende Darts innerhalb der abgeschlossenen Aufnahme dürfen nicht als Würfe des nächsten Spielers zählen. Bei vorheriger Entnahme bleibt dieselbe Aufnahme mit ihren bereits gewerteten Schlägen aktiv; nur die restlichen Darts fehlen. Keine zusätzlichen Pflichtklicks.
 
 ### 3.1 Richtungs- und Kraftzuordnung
 
-Die Richtungen entsprechen der realen Dartscheibe. Weltkoordinaten sind fest auf die Bildschirmansicht bezogen, nicht automatisch auf das Loch ausgerichtet. Kamera kann skalieren; sie rotiert niemals unbemerkt das Zielrad.
+Die Richtungen entsprechen der realen Dartscheibe. Die feste Zielrose bleibt unabhängig von der zugelassenen Blickrichtung immer aufrecht. Die inverse, je Bahn feste Kamerakalibrierung bestimmt die physikalische Wurfrichtung; kein automatisches Ausrichten auf das Loch. Die spätere Navigation-Ansicht ist unten beschrieben.
 
 `20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5` (im Uhrzeigersinn ab 20).
 20 = oben, 6 = rechts, 3 = unten, 11 = links; 18° pro Sektor. Pfeilrichtung und tatsächlich erkannte Zahl müssen jederzeit übereinstimmen.
@@ -58,11 +58,11 @@ Die Richtungen entsprechen der realen Dartscheibe. Weltkoordinaten sind fest auf
 | Triple | mittel | 160 Einheiten | T • mittel |
 | Äußerer Single | kräftig | 235 Einheiten | S außen • kräftig |
 | Double | stark | 340 Einheiten | D • stark |
-| MISS / außerhalb | keine Bewegung | 0 | Fehlwurf • +1 Schlag |
+| MISS / außerhalb | keine Ballbewegung, Luftschlag | 0 | Fehlwurf • +1 Schlag |
 
 **Initiale Designparameter**, keine Originalwerte oder finalen Balancingwerte. In einem festen logischen Spielfeld von z. B. 1000 × 600 Einheiten gelten die gleichen physikalischen Parameter kursübergreifend, unabhängig von Bildschirmgröße. Die tatsächliche Strecke wird durch Hindernisse, Steigung und Abprall beeinflusst.
 
-**Bull-Entscheidung:** Beide Bulls besitzen keine Winkelinformation. Empfohlen als kurzer, ausdrücklich sichtbarer Präzisionsputt entlang eines Pfeils zum Loch, ohne Zielmagnet und nur wenn die Richtung vorab klar angezeigt ist; ein Hindernis bleibt ein Hindernis. Alternative: Bull gilt als Leerschlag. Red Team ist uneinig (Anfänger wünschen eine klare Sonderregel, keine implizite Zielautomatik). **Thomas entscheidet diese Regel, bevor der Kern implementiert wird.**
+**Bull-Entscheidung (bestätigt):** Beide Bulls besitzen keine Winkelinformation. SB ist ein kurzer, DB ein noch kürzerer Präzisionsputt entlang des sichtbar angegebenen Pfeils zum Loch, ohne Zielmagnet. Ein Hindernis bleibt ein Hindernis; der tatsächliche Ballweg entscheidet.
 
 **Datenqualität:** Der Board-API-Vertrag dokumentiert v2.0 `segment.bed=SingleInner` und `coords` sowie v2.1 `bed=singleOuter`, `coordsX/Y`, `segmentName=S20`. S20 allein reicht nicht zur Unterscheidung! Adapter muss Bed und Rohkoordinaten konsistent normalisieren, an bestehende Identitäts-/Korrekturrechnung binden und unbekannte oder widersprüchliche Daten sicher pausieren (keine still erfundene Ringzone). Wenn Firmware lediglich Sxx liefert, muss ein transparent angekündigtes Drei-Kraft-Modell für **alle** Spieler der Partie oder eine Kompatibilitätswarnung gewählt werden. Kein gemischtes, unfaire Regeln pro Spieler. Simulation ermöglicht S-innen/S-außen explizit.
 
@@ -160,7 +160,7 @@ LOBBY → START → BEREIT → DART_AKZEPTIERT → BALL_IN_BEWEGUNG → BALL_RUH
 3. **Zielhilfe:** Easy immer ein großer Vorschlag, Mittel reduzierter Hinweis, Hard ebenfalls exakter Zielblock, keine Ballweg-Linie; Richtungskompass immer. Empfohlen.
 4. **Turnierstart:** Original alle 4 Rundenlängen (5/10/15/20), oder zunächst 5/10 und später erweitern? Empfehlung erst 5-Löcher-Prototyp abnehmen, release V1 alle gewünschten.
 5. **Maximal 9 und Gleichstand:** 9er-Limit ohne zusätzliche Strafe; bei Gleichstand mehr gelochte Bahnen, danach geteilter Platz. Empfehlung ja.
-6. **Kamerastil:** feste isometrische Perspektive mit nicht rotierender Orientierung und sanftem Fokus vs. Top-Down. Empfehlung feste isometrische, richtige Zahlen-/Richtungsprojektion.
+6. **Kamerastil (weiterentwickelt):** projektive Navigation-Perspektive mit je Bahn fester, variierender Blickrichtung, aufrechter Zielrose und dynamischem Ausschnitt; siehe abschließende Weiterentwicklung.
 7. **Finale:** deterministischer Flipper, keine Zufallsjackpots, mindestens zwei nachvollziehbare Schläge. Empfehlung ja.
 8. **Musik/Sounds:** später anhand Originalmusik-/SFX-Hörprobe gesondert auswählen; keine Audio-Produktion vor Stilfreigabe.
 
@@ -190,3 +190,19 @@ LOBBY → START → BEREIT → DART_AKZEPTIERT → BALL_IN_BEWEGUNG → BALL_RUH
 - In allen Schwierigkeitsstufen ein großer gelber exakter Dart-Zielblock (Ring einschließlich innerem/äußerem Single bzw. SB/DB), nach tatsächlicher Physik empfohlen. Leicht: Ballweg; Mittel: Ziel und Kraftzonen; Schwer: Ziel ohne Zusatzlinie/Kraftlegende.
 - Blau bezeichnet den tatsächlich erkannten Treffer, nicht den nächsten Wurf. Keine Empfehlung bei Pause, Ausfall, Pfeilentnahme oder unsicherer Bahn.
 - Acht Spieler einschließlich langer Namen: stabile Platznummer, aktive Farbe/Name, vollständiger Name im Titel. Browserprüfung 1920×1080, 1366×768, 1024×600 sowie Wurf, Korrektur, Undo/Pause; reale 2–3-m-Lesbarkeit noch kein Probandentest.
+
+### v3.15.1: abwechslungsreiche Runden und Hindernisse
+
+- UI-Standard abwechslungsreiche Runde, 23 normale IDs und vier Finalen, Seed-basierte ausgewogene Auswahl ohne Wiederholung, ganze Spiegelung und begrenzte geprüfte Versätze. Alle Teilnehmer behalten dieselbe Geometrie über Korrektur/Takeout. Klassisch/Scenic/Dogleg weiterhin wählbar.
+- Domain-Abnahme: 96 erzeugte Runden, 648 gespiegelte Basis-Kombinationen und 432 begrenzte Versatzkombinationen; akzeptierte Varianten bleiben lösbar und kollisionssicher.
+- Perspektivische, original gerenderte Hindernismaterialien mit dekorativen Wasserwellen, Flagge, Roller/Spinner und Kontaktlicht. Physische Flächen/Schwungtrigger unverändert, Wassersteinrand nur Pflaster außerhalb des Triggers, exakte Wandhöhe auch in der grafischen Tiefenmaske. Reduzierte Bewegung: statische Dekoration, Pause/Schließen beendet die Idle-Zeichnung.
+- Durch echte Browser-Simulation, nicht physische Hardware oder Betrachtung aus 2–3 m, zu prüfen.
+
+### Weiterentwicklung: Navigation-Perspektive und feste Zahlenrose
+
+Die physische Segmentreihenfolge bleibt fest (20 oben, 6 rechts, 3 unten, 11 links). Alle Bahnauswahlen einschließlich Klassik erhalten eine deterministische inverse Kameradrehung aus 20 möglichen Blickrichtungen. Klassik behält die ursprüngliche Geometrie, die anderen Auswahlarten die bestehenden geprüften Spiegelungen und Versätze. Eine kompakte vorqualifizierte Blickrichtungs-Tabelle und ein deterministisches Matching verbinden Bahnen mit verschiedenen ersten empfohlenen physischen Zielzahlen; jede gewählte Empfehlung wird vor Spielbeginn mit echter Simulation und Solver-Fortsetzung geprüft. Bei Abweichung wird nur vor dem Start erneut geprüft; keine neue Ausrichtung während einer Bahn.
+
+Die Zielansicht nutzt eine ballbezogene projektive Tiefenabbildung mit fester Zielneigung (0,42), ohne Scherung. Die inverse Kalibrierung bestimmt die physikalische Welt-Richtung; Kamera-Ausschnitt, ein anderer Blickwinkel während der Animation, Auflösung und Spielerwechsel verändern einen angenommenen Wurf nicht. Die feste Zahlenrose erscheint erst in der stabilen Zielansicht. Nahansicht, Ausholen mit erweitertem Ausschnitt, Ballverfolgung und Rückkehr zur Zielansicht; reduzierte Bewegung lässt eine statische Übersicht stehen. Die Perspektive wird rechnerisch auf echte Weltkonturen angewendet, kein Drehen eines fertigen Bilds. Kamera- und Hindernisprojektion dürfen keine neuen Collider oder sichtbaren Schein-Kollisionen erzeugen.
+
+Bei mehreren direkt erfolgreichen Schlägen bevorzugt die Empfehlung die vor dem Einrasten am Loch nächstliegende Mittellinie, dann die ausreichende Kraft und feste Segmentreihenfolge. Double-Windspur und Triple-Feueroptik zeigen nur die tatsächlichen Ballweg-Samples nach dem letzten Sprung/Reset und sind reine Darstellung; Double bleibt stärker als Triple, Single außen stärker als Triple. Korrektur, Pause, Abziehen oder Wiederverbindung löschen nur veraltete Präsentation, nicht die gültige Bahn-Kalibrierung. Keine neue Musik oder Aufnahme. Physische Hardware- und menschliche Distanztests bleiben offen.
+**Paketgrenze:** Die 25-MiB-Grenze bleibt unverändert. Für v3.15.1 sind zusätzlich ausschließlich die vorhandenen, unveränderten Module `x01-checkout-route.js` und `screen-profiles.js` auf die bestehende esbuild-Kompaktierung (Syntax und lokale Bezeichner, kein Property-Mangling) begrenzt. Die gepaarten Roh-/Kompilat-Fixtures für Checkout und Bildschirmprofile prüfen 111 bzw. 49 unveränderte Fälle; die erzeugte Profil-CSS ist byteidentisch. Bei einer neuen Paketversion müssen die unveränderlichen Hilfe-Ressourcen erneut anhand ihres Inhalts gepinnt werden.

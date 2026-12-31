@@ -1,3 +1,4 @@
+import { SEGMENT_ORDER } from "../../shared/dartboard-geometry.js";
 import { MINI_GOLF_STYLES } from "./style.js";
 import { createGolfScene, recommendationLabel } from "./scene.js";
 
@@ -27,13 +28,14 @@ const bedKey = bed => {
     sb:"single-bull",db:"double-bull",outerbull:"single-bull",innerbull:"double-bull"})[b] ?? b;
 };
 const ringLabel = key => ({single:"Single","single-bull":"Outer Bull","double-bull":"Bullseye"})[key] ?? ZONES.find(x=>x[0]===key)?.[1] ?? "";
-export function targetDisplay(shot){const b=bedKey(shot?.bed),n=Number(shot?.number);if(b==="miss"){return {text:"MISS",ring:"Kein Treffer"};}if(b==="single-bull"&&n===25){return{text:"SB",ring:"Outer Bull"};}if(b==="double-bull"&&n===25){return{text:"DB",ring:"Bullseye"};}if(!Number.isInteger(n)||n<1||n>20){return null;}const prefix={"inner-single":"S","outer-single":"S",single:"S",double:"D",triple:"T"}[b];return prefix?{text:prefix+n,ring:ringLabel(b)}:null;}
+export function targetDisplay(shot){const b=bedKey(shot?.bed),n=Number(shot?.number);if(b==="miss"){return {text:"MISS",ring:"Ball bleibt liegen"};}if(b==="single-bull"&&n===25){return{text:"SB",ring:"Äußerer Bull · kurz"};}if(b==="double-bull"&&n===25){return{text:"DB",ring:"Bullseye · sehr kurz"};}if(!Number.isInteger(n)||n<1||n>20){return null;}const prefix={"inner-single":"S","outer-single":"S",single:"S",double:"D",triple:"T"}[b];return prefix?{text:prefix+n,ring:ringLabel(b)}:null;}
 function aimMarkup({actual,target,active,ring,bed,course,power,unavailable}){
     const powerRows=ring.map(z=>`<i data-ring="${z[0]}" data-on="${bed===z[0]}"></i>`).join(""),ringRows=ring.map(z=>`<span class="mg-ring-row" data-selected="${bed===z[0]}">${esc(z[1])} · ${["","kurz","mittel","kräftig","maximal"][z[2]]}</span>`).join("");
     const obstacleKey=course?.bumpers?.length||course?.spinners?.length||course?.slingshots?.length?`<div class="mg-bull-key">● Bumper · ↻ Spinner · → Slingshot</div>`:"",tunnelKey=course?.tunnels?.length?`<div class="mg-bull-key">Tunnel: EIN → AUS</div>`:"";
-    let targetLabel="KEIN ZIEL";if(actual){targetLabel="TREFFER";}else if(target){targetLabel=active?.kind==="bot"?"BOT-TIPP":"EMPFOHLENER DART";}
-    return (`<div class="mg-target-card"><span class="mg-label">${targetLabel}</span><strong class="mg-target-number${bed.includes("bull")||bed==="miss"?" mg-target-bull":""}">${esc(target?.text??"–")}</strong><span class="mg-target-zone">${esc(target?.ring??unavailable)}</span></div><div class="mg-coach-details"><span class="mg-bull-key">Mitte → Rand</span><div class="mg-power" aria-label="Ringzonen von innen nach außen · Kraft ${power}">${powerRows}</div><div class="mg-ring-key">${ringRows}</div><div class="mg-bull-key">SB: kurzer Putt<br>DB: sehr kurz<br>↗ Zum Loch, ohne Magnet</div>${obstacleKey}${tunnelKey}</div>`);
+    let targetLabel="KEIN ZIEL";if(actual){targetLabel=bed==="miss"?"DANEBEN · +1 SCHLAG":"TREFFER";}else if(target){targetLabel=active?.kind==="bot"?"BOT-TIPP":"EMPFOHLENER DART";}
+    return (`<div class="mg-target-card"><span class="mg-label">${targetLabel}</span><strong class="mg-target-number${bed.includes("bull")||bed==="miss"?" mg-target-bull":""}">${esc(target?.text??"–")}</strong><span class="mg-target-zone">${esc(target?.ring??unavailable)}</span></div><div class="mg-bull-key mg-always-key">Zahl = Richtung · Ring = Kraft<br>SB: äußerer Bull · kurz<br>DB: Bullseye · sehr kurz<br>Direkt zum Loch, ohne Magnet</div><div class="mg-coach-details"><span class="mg-bull-key">Mitte → Rand</span><div class="mg-power" aria-label="Ringzonen von innen nach außen · Kraft ${power}">${powerRows}</div><div class="mg-ring-key">${ringRows}</div>${obstacleKey}${tunnelKey}</div>`);
 }
+function nextAfterClear(state){const count=state.players.length;for(let i=1;i<=count;i++){const n=(state.activePlayerIndex+i)%count;if(!state.scores[n].done){return "Danach Spieler "+(n+1);}}return state.holeIndex+1<state.courses.length?"Danach nächste Bahn":"Danach Ergebnis";}
 function unavailableLabel(rawStatus,displayStatus,final){
  if(rawStatus==="waiting-takeout"||displayStatus.includes("ENTNEHMEN")){return "Pfeile entnehmen";}
  if(rawStatus==="paused"||displayStatus.includes("PAUSE")){return "Partie pausiert";}
@@ -56,7 +58,7 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
   const cache={};
   const set=(key,markup)=>{if(cache[key]!==markup){regions[key].innerHTML=markup;cache[key]=markup;}};
   let scene,sceneMarker,sceneMarkup;
-  function paintCourse(course,state,rec,position,results,swing){
+  function paintCourse(course,state,rec,position,results,swing,cameraRecommendation){
     if(!course){regions.course.innerHTML="<span>Bahn wird geladen.</span>"+results;return;}
     const idx=state.activePlayerIndex??0,player=state.players?.[idx],score=scoreFor(state,player,idx),p=position??score.position??course.start;
     const active=Boolean(player&&(!score.holed||position)),shot=swing?.shot,phase=swing?.phase??"aim";
@@ -64,13 +66,13 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     const angle=Math.atan2(direction.y,direction.x)*180/Math.PI;
     const visual=active?'<span class="mg-scene-data" data-mg-active-ball data-x="'+num(p.x)+'" data-y="'+num(p.y)+'"></span><span class="mg-scene-data" data-mg-golfer data-player="'+esc(player.id??idx)+'" data-color="'+color(player,idx)+'" data-phase="'+esc(phase)+'" data-direction="'+angle+'"></span>':'';
     const effects=swing&&shot?.bed!=="miss"?'<span class="mg-scene-data" data-mg-impact="'+num(swing.impact)+'" data-power="'+num(swing.power)+'"></span>':'';
-    const guide=rec?.path?.length>1?recommendationLabel(rec):"";const semantic='<span class="mg-sr-only">Richtungskompass, 20 oben, 6 rechts, 3 unten, 11 links</span>'+(guide?'<span class="mg-sr-only" data-mg-field-guide="'+esc(guide)+'">Ziel auf der Linie: '+esc(guide)+'</span>':"")+visual+effects+results;
+    const guide=rec?.path?.length>1?recommendationLabel(rec):"";const compass=[0,5,10,15].map(i=>SEGMENT_ORDER[i]);const semantic='<span class="mg-sr-only">Richtungskompass, '+compass[0]+' oben, '+compass[1]+' rechts, '+compass[2]+' unten, '+compass[3]+' links</span>'+(guide?'<span class="mg-sr-only" data-mg-field-guide="'+esc(guide)+'">Ziel auf der Linie: '+esc(guide)+'</span>':"")+visual+effects+results;
     if(typeof documentRef.createElement("canvas").getContext!=="function"){regions.course.innerHTML=semantic;return;}
     if(!scene){scene=createGolfScene(documentRef,getResourceText,status=>{root.setAttribute("data-art",status);root.setAttribute("aria-label",({fallback:"Mini Golf, Offline-Grafik",loading:"Mini Golf, Grafik wird geprüft"})[status]??"Mini Golf");});regions.course.replaceChildren(scene.canvas);sceneMarker=documentRef.createElement("div");sceneMarker.className="mg-scene-marker";regions.course.append(sceneMarker);}
-    scene.draw(course,state,rec,position,swing);
+    scene.draw(course,state,rec,position,swing,cameraRecommendation);
     if(sceneMarkup!==semantic){sceneMarker.innerHTML=semantic;sceneMarkup=semantic;}
   }
-  function render(state={}, {course=state.courses?.[state.holeIndex??0],recommendation,animationPosition,status,mode,swing,actualShot}={}){
+  function render(state={}, {course=state.courses?.[state.holeIndex??0],recommendation,animationPosition,status,mode,swing,actualShot,cameraRecommendation}={}){
     const players=state.players??[],idx=state.activePlayerIndex??0,active=players[idx],score=scoreFor(state,active,idx);
     recommendation=recommendation?.shot?{...recommendation,...recommendation.shot}:recommendation;
     const actual=swing?.shot??actualShot?.shot??actualShot, guide=actual??recommendation;
@@ -89,10 +91,10 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     const standings=state.standings?.length?state.standings:players.map((p,i)=>({name:p.name,total:num(scoreFor(state,p,i).total),holesHoled:num(scoreFor(state,p,i).holesHoled)})).sort((a,b)=>a.total-b.total||b.holesHoled-a.holesHoled);
     const resultRows=final?standings.map(row=>`<div><span>${row.place??standings.findIndex(x=>x.total===row.total&&x.holesHoled===row.holesHoled)+1}. ${esc(row.name)}</span><b>${num(row.total)} Schläge · ${num(row.holesHoled)} eingelocht</b></div>`).join(""):"";
     const results=final?`<div class="mg-results"><strong>TURNIERERGEBNIS</strong>${resultRows}</div>`:"";
-    paintCourse(course,state,recommendation,animationPosition,results,swing);
+    paintCourse(course,state,recommendation,animationPosition,results,swing,cameraRecommendation);
     const unavailable=unavailableLabel(rawStatus,displayStatus,final);
     set("aim",aimMarkup({actual,target,active,ring,bed,course,power,unavailable}));
-    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}">${idx+1}. ${esc(active?.name??"")} · SCHLAG ${num(score.strokes)}/9</span><strong class="mg-status-message">${esc(displayStatus)}</strong><span class="mg-darts">${Math.min(3,darts)}/3 DARTS</span>`);
+    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}"><span class="mg-turn-name">${idx+1}. ${esc(active?.name??"")}</span><b class="mg-strokes">BAHN ${num(score.strokes)}/9 SCHLÄGE</b></span><strong class="mg-status-message">${esc(displayStatus)}${!swing&&state.status==="waiting-takeout"&&state.players?.length?`<small>${esc(nextAfterClear(state))}</small>`:""}</strong><span class="mg-darts">PFEILE ${Math.min(3,darts)}/3</span>`);
   }
   function dispose(){scene?.dispose();root.remove();style.remove();}
   return {render,dispose};

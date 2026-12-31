@@ -6,6 +6,16 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/retro-combat-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/retro-combat/43f4987c2e59e004/media/`
 
+<a id="spielererklaerung"></a>
+
+## Spielerklärung (zwei Bildkarten)
+
+Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+
+<p><a href="../media/help/retro-combat-01.png"><img src="../media/help/retro-combat-01.png" width="450" alt="Retro Combat: Angriff und Heilung"></a> <a href="../media/help/retro-combat-02.png"><img src="../media/help/retro-combat-02.png" width="450" alt="Retro Combat: Starke Treffer und Sieg"></a></p>
+
+[Karte 1: Angriff und Heilung](../media/help/retro-combat-01.png) · [Karte 2: Starke Treffer und Sieg](../media/help/retro-combat-02.png)
+
 <a id="retro-combat-gameplay-demo-51-sekunden"></a>
 
 <a id="retro-combat-gameplay-vorschau-25-sekunden"></a>

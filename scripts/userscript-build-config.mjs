@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { build as compile, transform } from "esbuild";
 import { ART_RESOURCE } from "../src/features/mini-golf/art.js";
+import { ARCADE_HELP_ASSETS } from "../src/shared/party-games/arcade-help-assets.js";
 
 export const USERSCRIPT_ASSET_LOADERS = Object.freeze({
   ".png": "dataurl",
@@ -38,6 +39,9 @@ export function userscriptScopedPlugins(){
     build.onLoad({filter:/[\\/]src[\\/]features[\\/]xconfig-ui[\\/](?:shell-view|copy|action-controller|index|theme-background|render-controller|descriptors|update-check|autodarts-dart-designer-controller|shell-style|turn-score-preview-adapter|lifecycle-controller|layout-utils|feature-card-preview)\.js$/},async args=>({contents:(await transform(await readFile(args.path,"utf8"),{loader:"js",minifyIdentifiers:true,minifySyntax:true,charset:"utf8",legalComments:"none",target:USERSCRIPT_BROWSER_TARGETS})).code,loader:"js",resolveDir:path.dirname(args.path)}));
     // Three non-media configuration serializers/normalizers; no property mangling.
     build.onLoad({filter:/[\\/]src[\\/]config[\\/](?:feature-config-spec|config-transfer|runtime-config)\.js$/},async args=>({contents:(await transform(await readFile(args.path,"utf8"),{loader:"js",minifyIdentifiers:true,minifySyntax:true,charset:"utf8",legalComments:"none",target:USERSCRIPT_BROWSER_TARGETS})).code,loader:"js",resolveDir:path.dirname(args.path)}));
+    // Exact paired non-media modules and the new standalone help UI.
+    // Same compatible syntax/identifier transform; no property mangling.
+    build.onLoad({filter:/[\\/]src[\\/](?:features[\\/]x01-checkout-(?:context|route)|features[\\/]themes[\\/]game-layout[\\/]screen-profiles|shared[\\/]dartboard-svg|core[\\/](?:game-state-store|bootstrap)|config[\\/]config-store|shared[\\/]party-games[\\/](?:arcade-help|arcade-local-sfx|audio-credits))\.js$/},async args=>({contents:(await transform(await readFile(args.path,"utf8"),{loader:"js",minifyIdentifiers:true,minifySyntax:true,charset:"utf8",legalComments:"none",target:USERSCRIPT_BROWSER_TARGETS})).code,loader:"js",resolveDir:path.dirname(args.path)}));
     // The four shared non-media helpers used by Mini Golf keep their source/API;
     // only local identifiers and syntax are compressed, not other game modules.
     build.onLoad({filter:/[\\/]src[\\/]shared[\\/]party-games[\\/](?:board-adapter|player-editor|player-roster|bot-engine)\.js$/},async args=>({contents:(await transform(await readFile(args.path,"utf8"),{loader:"js",minifyIdentifiers:true,minifySyntax:true,charset:"utf8",legalComments:"none",target:USERSCRIPT_BROWSER_TARGETS})).code,loader:"js",resolveDir:path.dirname(args.path)}));
@@ -74,6 +78,9 @@ export function buildUserscriptHeader(packageVersion) {
   const version = String(packageVersion || "").trim() || "0.0.0";
   const downloadUrl = resolveUserscriptDownloadUrl(version);
   const artResource=compareSemver(version,"3.15.0")>=0?`// @grant        GM_getResourceText\n// @resource     ${ART_RESOURCE.name} https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/${MINI_GOLF_ART_RESOURCE_PATH}#sha256=${ART_RESOURCE.sha256}\n`:"";
+  // v3.15.0 is immutable and does not contain these resources. A future release
+  // version must include all pinned files before publishing its metadata.
+  const helpResources=compareSemver(version,"3.15.0")>0?Object.values(ARCADE_HELP_ASSETS).map(d=>`// @resource     ${d.name} https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/${d.path}#sha256=${d.sha256}\n`).join(""):"";
   return `// ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig
@@ -90,7 +97,7 @@ export function buildUserscriptHeader(packageVersion) {
 // @grant        GM_xmlhttpRequest
 // @grant        GM.getValue
 // @grant        GM.setValue
-${artResource}// @connect      raw.githubusercontent.com
+${artResource}${helpResources}// @connect      raw.githubusercontent.com
 // @connect      api.autodarts.com
 // @downloadURL  ${downloadUrl}
 // @updateURL    ${USERSCRIPT_UPDATE_URL}

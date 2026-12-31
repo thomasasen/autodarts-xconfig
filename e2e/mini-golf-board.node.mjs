@@ -44,7 +44,7 @@ async function harness(reducedMotion="reduce"){
   const tile=page.locator("[data-xc-mg-local-tile]");
   assert.equal(await tile.count(),1);
   const shell=page.locator(".mg-shell");
-  await tile.click();assert.equal(await shell.isVisible(),true);
+  await tile.click();assert.equal(await shell.isVisible(),true);await shell.locator(field("layout")).selectOption("standard");
   const requests=()=>page.evaluate(()=>window.requests.length);
   const waitReq=n=>page.waitForFunction(count=>window.requests.length>=count,n);
   const respond=raw=>page.evaluate(raw=>{const r=window.requests.at(-1);r.onload({status:200,responseText:JSON.stringify(raw),finalUrl:r.url});},raw);
@@ -72,8 +72,8 @@ test("mount entry: waits for clearance, legacy/flat bed correction uses fresh re
     assert.match(await h.status(),/WARTE AUF LEERES BOARD/);
     assert.deepEqual(await h.players(),["0","0"]);
     await h.cycle(legacy([],"Takeout finished"));
-    assert.match(await h.turn(),/Spieler 1.*0\/9/);
-    const a=oldD(6,"Double","D",.2), modernA=flatD(6,"double","D",.2), b=flatD(6,"double","D",.3), tail=flatD(1,"singleOuter","S",.4);
+    assert.match(await h.turn(),/Spieler 1[\s\S]*0\/9/);
+    const course=createGolfCourses(5,"easy",0)[0],first=recommendGolfShot(course,course.start,{difficulty:"easy"}).shot,second=recommendGolfShot(course,simulateGolfShot(course,course.start,first).end,{difficulty:"easy"}).shot;assert.equal(first.bed,"double");assert.equal(second.bed,"double");const a=oldD(first.number,"Double","D",.2), modernA=flatD(first.number,"double","D",.2), b=flatD(second.number,"double","D",.3), tail=flatD(1,"singleOuter","S",.4);
     await h.cycle(legacy([a]));
     assert.deepEqual(await h.players(),["1","0"]);
     await h.cycle(modern([modernA]));
@@ -118,10 +118,10 @@ test("mount entry: human-to-bot requires clear, physical darts during bot are re
     await h.shell.locator(".xc-party-player-kind").last().selectOption("6");
     await h.shell.locator(".xc-party-player-speed").last().selectOption("fast");
     await h.start();await h.cycle(modern());
-    const a=flatD(6,"singleInner");
-    await h.cycle(modern([a]));
+    const a=flatD(6,"singleInner"),b=flatD(8,"singleInner","S",.2),c=flatD(11,"singleInner","S",.3);
+    await h.cycle(modern([a,b,c]));
     assert.match(await h.turn(),/Spieler 1/);
-    await h.cycle(modern([a],"takeoutStarted","takeoutInProgress"));
+    await h.cycle(modern([a,b,c],"takeoutStarted","takeoutInProgress"));
     assert.match(await h.turn(),/Spieler 1/);
     await h.cycle(modern([],"takeoutFinished"));
     assert.match(await h.turn(),/Bot 6/);
@@ -138,7 +138,7 @@ test("mount entry: bot completion waits for a new empty read before handing back
     await h.shell.locator(".xc-party-player-kind").last().selectOption("11");
     await h.shell.locator(".xc-party-player-speed").last().selectOption("fast");
     await h.start();await h.cycle(modern());
-    await h.cycle(modern([flatD(6,"singleInner")]));
+    await h.cycle(modern([flatD(6,"singleInner"),flatD(8,"singleInner","S",.2),flatD(11,"singleInner","S",.3)]));
     await h.cycle(modern([],"takeoutFinished"));
     assert.match(await h.turn(),/Bot 11/);
     // Deliberately hold the in-flight response issued after clear: it is not
@@ -158,14 +158,14 @@ test("lifecycle: stale correction dialog cannot cross human visit ownership",{ti
   const h=await harness();
   try{
     await h.start();await h.cycle(modern());
-    await h.cycle(modern([flatD(6,"singleInner","S",.2)]));
+    await h.cycle(modern([flatD(6,"singleInner","S",.2),flatD(8,"singleInner","S",.3),flatD(11,"singleInner","S",.4)]));
     await h.shell.locator(field("correct")).click();
     await h.shell.locator(field("correction-bed")).selectOption("double");
     const modal=h.shell.locator(field("correction"));assert.equal(await modal.isVisible(),true);
     await h.cycle(modern([],"takeoutFinished"));
     assert.equal(await modal.isVisible(),false);assert.match(await h.turn(),/Spieler 2/);
     await h.cycle(modern([flatD(11,"singleOuter","S",.5)]));
-    const totals=await h.players();assert.deepEqual(totals,["1","1"]);
+    const totals=await h.players();assert.deepEqual(totals,["3","1"]);
     // A queued stale submission must not target the next player's dart.
     await modal.locator("form").evaluate(form=>form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
     await h.cycle(modern([flatD(11,"singleOuter","S",.5)]));
@@ -251,14 +251,14 @@ test("normal motion: batched physical darts keep final visit score visible throu
   await h.shell.locator(field("difficulty")).selectOption("hard");await h.start();await h.cycle(modern());
   const a=flatD(6,"singleInner","S",.15),b=flatD(6,"singleOuter","S",.25),c=flatD(20,"singleInner","S",.35);
   await h.cycle(modern([a,b,c]));assert.deepEqual(await h.players(),["3","0"]);assert.match(await h.shell.locator(field("game-notice")).innerText(),/PFEILE ENTNEHMEN/);
-  assert.match(await h.turn(),/Spieler 1.*3\/9/);
+  assert.match(await h.turn(),/Spieler 1[\s\S]*3\/9/);
   await h.cycle(modern([a,b,c],"takeoutStarted","takeoutInProgress"));
   await h.cycle(modern([],"takeoutFinished"));assert.equal((await h.players())[0],"3");
   const next=flatD(20,"singleInner","S",.45);await h.cycle(modern([next]));assert.equal((await h.players())[0],"3");
-  for(let i=0;i<16&&!/Spieler 2.*1\/9/.test(await h.turn());i++){
+  for(let i=0;i<16&&!/Spieler 2[\s\S]*1\/9/.test(await h.turn());i++){
    await h.cycle(modern([next]));assert.equal((await h.players())[0],"3","visual score must never roll back during old swing replay");
   }
-  assert.match(await h.turn(),/Spieler 2.*1\/9/);assert.deepEqual(await h.players(),["3","1"]);
+  assert.match(await h.turn(),/Spieler 2[\s\S]*1\/9/);assert.deepEqual(await h.players(),["3","1"]);
   await h.cycle(modern([next]));assert.deepEqual(await h.players(),["3","1"]);
  }finally{await h.close();}
 });
@@ -275,5 +275,24 @@ test("target HUD follows authoritative board correction and owner; no recommenda
   await h.shell.locator(field("correct")).click();await h.shell.locator(field("correction-bed")).selectOption("outer");await h.shell.locator(field("correction")).locator('button[type="submit"]').click();await waiting();await h.cycle(modern([a]));await h.cycle(modern([a]));await prepared(simulateGolfShot(course,course.start,{number:6,bed:"outer"},opts).end);assert.deepEqual(await h.players(),["1","0"]);
   const b=flatD(20,"singleInner","S",.3),c=flatD(3,"singleInner","S",.4);await h.cycle(modern([a,b]));await h.cycle(modern([a,b,c]));await waiting();assert.deepEqual(await h.players(),["3","0"]);await h.cycle(modern([],"takeoutFinished"));await prepared(course.start);assert.match(await h.turn(),/Spieler 2/);
   await h.respond(modern([flatD(20,undefined)]));await h.page.waitForFunction(()=>document.querySelector(".mg-status-message")?.textContent.includes("VERBINDUNG UNTERBROCHEN"));await waiting();assert.deepEqual(await h.players(),["3","0"]);
+ }finally{await h.close();}
+});
+test("rotated physical board segment follows exact world vector through fresh correction and next player",{timeout:25000},async()=>{
+ const h=await harness();try{
+  await h.shell.locator(field("layout")).selectOption("dogleg");const c=createGolfCourses(5,"easy",0,{firstLayout:"dogleg"})[0],opts={difficulty:"easy"},first=recommendGolfShot(c,c.start,opts).shot;
+  assert.ok(Number.isInteger(c.orientation));await h.start();await h.cycle(modern());const canvas=h.shell.locator('.mg-course canvas'),aim=h.shell.locator('.mg-aim');assert.equal(await canvas.getAttribute('data-mg-orientation'),String(c.orientation));assert.equal(await aim.getAttribute('data-target-segment'),targetDisplay(first).text);
+  const a=flatD(first.number,first.bed==="double"?"double":"singleOuter",first.bed==="double"?"D":"S",.2),expected=simulateGolfShot(c,c.start,first,opts).end;await h.cycle(modern([a]));
+  const point=()=>h.shell.locator('[data-mg-active-ball]').evaluate(n=>({x:Number(n.dataset.x),y:Number(n.dataset.y)}));const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<1e-6;
+  await h.page.waitForFunction(()=>document.querySelector('.mg-status-message')?.textContent.includes('DEIN WURF'));assert.ok(near(await point(),expected));assert.deepEqual(await h.players(),["1","0"]);
+  await h.shell.locator(field("correct")).click();assert.equal(await h.shell.locator(field("correction-number")).inputValue(),String(first.number));await h.shell.locator(field("correction-bed")).selectOption("inner");await h.shell.locator(field("correction")).locator('button[type="submit"]').click();await h.cycle(modern([a]));await h.cycle(modern([a]));
+  const corrected=simulateGolfShot(c,c.start,{number:first.number,bed:"inner"},opts).end;await h.page.waitForFunction(p=>{const b=document.querySelector('[data-mg-active-ball]');return b&&Math.hypot(Number(b.dataset.x)-p.x,Number(b.dataset.y)-p.y)<1e-6;},corrected);assert.equal(await canvas.getAttribute('data-mg-orientation'),String(c.orientation));assert.deepEqual(await h.players(),["1","0"]);
+  await h.cycle(modern([],"takeoutFinished"));assert.match(await h.turn(),/Spieler 1/);assert.match(await h.status(),/AUFNAHME FORTSETZEN/);assert.deepEqual(await h.players(),["1","0"]);assert.ok(near(await point(),corrected));assert.equal(await h.shell.locator(field("correct")).isDisabled(),true);const b=flatD(8,"singleInner","S",.3),d=flatD(11,"singleInner","S",.4);await h.cycle(modern([b]));await h.shell.locator(field("correct")).click();assert.deepEqual(await h.shell.locator(field("correction-index")).locator("option").evaluateAll(nodes=>nodes.map(n=>n.value)),["1"]);await h.shell.locator(field("correction-bed")).selectOption("outer");await h.shell.locator(field("correction")).locator('button[type="submit"]').click();await h.cycle(modern([b]));await h.cycle(modern([b]));assert.deepEqual(await h.players(),["2","0"]);await h.cycle(modern([b,d]));assert.deepEqual(await h.players(),["3","0"]);await h.cycle(modern([],"takeoutFinished"));assert.match(await h.turn(),/Spieler 2/);assert.equal(await canvas.getAttribute('data-mg-orientation'),String(c.orientation));assert.ok(near(await point(),c.start));assert.equal(await aim.getAttribute('data-target-segment'),targetDisplay(first).text);
+ }finally{await h.close();}
+});
+
+test("physical mock MISS, outer Bull, Bullseye are exact three strokes; no early owner swap",{timeout:25000},async()=>{
+ const h=await harness();try{await h.start();await h.cycle(modern());const c=createGolfCourses(5,"easy",0)[0],point=()=>h.shell.locator("[data-mg-active-ball]").evaluate(n=>({x:Number(n.dataset.x),y:Number(n.dataset.y)})),close=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-6;
+ const miss={bed:"miss",segmentName:"MISS",segmentNumber:0,multiplier:0,points:0,coordsX:.8,coordsY:.7,cheated:false,failed:false},sb=flatD(25,"outerBull","S",.15),db=flatD(25,"innerBull","D",.25);
+ let pos=c.start;await h.cycle(modern([miss]));assert.ok(close(await point(),pos));assert.deepEqual(await h.players(),["1","0"]);await h.cycle(modern([miss,sb]));pos=simulateGolfShot(c,pos,{number:25,bed:"sb"}).end;assert.ok(close(await point(),pos));assert.deepEqual(await h.players(),["2","0"]);await h.cycle(modern([miss,sb,db]));pos=simulateGolfShot(c,pos,{number:25,bed:"db"}).end;assert.ok(close(await point(),pos));assert.deepEqual(await h.players(),["3","0"]);assert.match(await h.status(),/PFEILE ENTNEHMEN/);assert.match(await h.turn(),/Spieler 1/);await h.cycle(modern([],"takeoutFinished"));assert.match(await h.turn(),/Spieler 2/);assert.deepEqual(await h.players(),["3","0"]);
  }finally{await h.close();}
 });

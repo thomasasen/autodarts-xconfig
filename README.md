@@ -21,11 +21,22 @@ Viel Spaß beim Ausprobieren!
 
 Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` bleiben zunächst alle Module ausgeschaltet. Aktiviere benötigte Module gezielt. Bereits gespeicherte Einstellungen bleiben beim Update erhalten.
 
+## Lokale Arcade-Spiele: visuelle Spielerklärungen
+
+Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Hier sind dieselben Bilder in voller Auflösung und die verbindlichen lokalen Spielregeln.
+
+| Spiel | Karte 1: Ziel | Karte 2: Ergebnis | Regeln |
+| --- | --- | --- | --- |
+| Cannon Clash | [Ziel und Schaden](docs/party-games/media/help/cannon-clash-01.png) | [Spezialtreffer und Sieg](docs/party-games/media/help/cannon-clash-02.png) | [Spielanleitung](docs/party-games/games/cannon-clash.md#spielererklaerung) |
+| Vault Cracker | [Exakten Code treffen](docs/party-games/media/help/vault-cracker-01.png) | [Schlösser und Sieg](docs/party-games/media/help/vault-cracker-02.png) | [Spielanleitung](docs/party-games/games/vault-cracker.md#spielererklaerung) |
+| Retro Combat | [Angriff und Heilung](docs/party-games/media/help/retro-combat-01.png) | [Starke Treffer und Sieg](docs/party-games/media/help/retro-combat-02.png) | [Spielanleitung](docs/party-games/games/retro-combat.md#spielererklaerung) |
+| Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
+
 <a id="retro-combat-gameplay-demo-51-sekunden"></a> <a id="retro-combat-gameplay-vorschau-25-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
 
 ## Retro Combat: Aktuelle Gameplay-Demo (55 Sekunden)
 
-**Arcade-Duell · 2 Spieler · 8 Kämpfer.** Beide starten mit 100 HP. Triff mit bis zu drei Darts eine der drei Angriffszahlen für Schaden oder eine der drei Heilungszahlen für eigene HP. Single, Double und Triple zählen; falsche Zahlen werden blockiert. Triff alle drei verschiedenen Zahlen einer Gruppe in einer Aufnahme für **Perfect Combo** (bis zu 10 zusätzliche HP Schaden) oder **Perfect Heal** (bis zu 10 zusätzliche HP Heilung). Bei 0 HP gewinnt der Gegner; nur bei Restdart und Treffer der markierten Zahl gibt es einen rein visuellen Finisher. Spiele Best-of-1/3/5/7/9 in Foundry und Storm Temple. Mit **Dart korrigieren** lässt sich ausschließlich die aktuelle Aufnahme neu berechnen; am echten Board erst nach einem frisch abgeglichenen, eindeutigen Board-Snapshot, solange die Pfeile noch stecken. Keine Board-Schreibzugriffe.
+**Arcade-Duell · 2 Spieler · 8 Kämpfer.** Lokale Kämpfe mit Angriffs- und Heilungszielen, eigenen Spezialattacken und sichtbarem K.O. Die Details stehen in der [Spielanleitung](docs/party-games/games/retro-combat.md).
 
 <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-contact.jpg" width="350" alt="Faustkontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-airborne.jpg" width="350" alt="Rückwärtsflug"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-prone.jpg" width="350" alt="Regungslos am Boden"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-rise.jpg" width="350" alt="Abgestütztes Aufstehen"></a></p> <p><a href="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-block.jpg" width="350" alt="Aufrechter Block"></a> <a href="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.14.0-victory.jpg" width="350" alt="Matchsieger"></a></p>
 
@@ -35,20 +46,12 @@ Aktuelle Aufnahme und Screenshots: xConfig 3.14.0, tatsächliche Spielsimulation
 
 [Historische Gameplay-Demo v3.13.0 (77 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.13.0/docs/party-games/media/retro-combat-demo-gameplay.mp4)
 
-<details>
-
-<summary>Historische Gameplay-Vorschau v3.12.0 (25 s)</summary>
-
-https://github.com/user-attachments/assets/7f578093-c291-4992-8777-412da6fdb1b5
-
-[Historisches vollständiges Video v3.12.0 (Full HD, 51 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v3.12.0/docs/party-games/media/retro-combat-demo-v3.12.0.mp4) · [Medienherkunft, GPL-2.0-only-Musikdaten und vollständige Quellen](docs/party-games/games/retro-combat-assets.md).
-
-</details>
+[Weitere historische Retro-Combat-Aufnahmen und Quellen](docs/party-games/games/retro-combat.md).
 
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
 
-**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Fünf Codes, fünf Minuten: Erreiche den angezeigten Restcode mit bis zu drei Darts exakt. Übrige Darts zählen für den nächsten Code. Überwirfst du, endet die Aufnahme und die Teilpunkte des aktuellen Codes verfallen; offene Schlösser bleiben offen. Gemeinsam teilt ihr einen Tresor und eine Uhr; im Battle hat jeder Spieler seinen eigenen Tresor und seine eigene aktive Spielzeit. Der schnellste vollständige Tresor gewinnt, sonst die meisten geöffneten Codes. Steht ein eindeutiger Sieger fest, endet das Battle vorzeitig nach der Dartentnahme.
+**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Knackt die fünf Schlösser mit exakten Dart-Summen. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/vault-cracker.md).
 
 <p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakt 1 Punkt fehlt zum nächsten Schloss" title="Exakt 1 Punkt fehlt zum nächsten Schloss"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Vorzeitiger Sieger mit 1 von 5 Codes" title="Vorzeitiger Sieger mit 1 von 5 Codes"></a></p>
 <details>
@@ -63,7 +66,7 @@ Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)
 
-**Burgen-Duell · 2-8 Spieler · Blau gegen Rot.** Zwei Teams kämpfen um ihre Burgen. Jeder gewertete Dartpunkt zieht dem gegnerischen Team XP ab; ein Fehlwurf verursacht keinen Schaden. Pro Aufnahme hast du bis zu drei Darts. Hohe Treffer lösen besondere Kanoneneffekte aus, die gegnerische Burg verliert sichtbar Mauern und Türme. Das Team, das die gegnerischen XP auf 0 senkt, gewinnt; ein exakter Abschluss ist nicht nötig.
+**Burgen-Duell · 2-8 Spieler · Blau gegen Rot.** Darttreffer lösen sichtbare Kanonenangriffe aus. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/cannon-clash.md).
 
 <p><a href="docs/party-games/media/readme/cannon-clash-attack.jpg"><img src="docs/party-games/media/readme/cannon-clash-attack.jpg" width="350" alt="BIG HIT mit T20: 60 Punkte und Burgschaden" title="BIG HIT mit T20: 60 Punkte und Burgschaden"></a> <a href="docs/party-games/media/readme/cannon-clash-victory.jpg"><img src="docs/party-games/media/readme/cannon-clash-victory.jpg" width="350" alt="ON FIRE x3: gegnerische Burg bei 0 XP" title="ON FIRE x3: gegnerische Burg bei 0 XP"></a></p>
 <details>
@@ -76,12 +79,12 @@ https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
 
-## Mini Golf: Gameplay-Demo (52 Sekunden)
+<a id="mini-golf-gameplay-demo-52-sekunden"></a>
+## Mini Golf: aktuelle Gameplay-Demo (55 Sekunden)
+**1-8 Spieler · 5/10/15/20 Löcher.** Zahl = Richtung, Ring = Kraft. Ab v3.15.1: feste aufrechte Dartscheiben-Rose, wechselnde perspektivische Bahnansicht, adaptive Nahsicht bis 4,5×, Windspur beim Double und kürzere Feuerspur beim Triple. Drei Darts pro Aufnahme (früher beenden nur bei Loch oder Schlaglimit); MISS zählt einen Schlag, der Ball bleibt liegen. SB/DB sind kurze/sehr kurze Putts direkt Richtung Loch. Gelb empfiehlt, blau bestätigt den tatsächlichen Dart.
+<p><a href="docs/party-games/media/readme/mini-golf-navigation-s5.jpg"><img src="docs/party-games/media/readme/mini-golf-navigation-s5.jpg" width="350" alt="Nahsicht: S5 innen, feste Zahlenrose und tatsächlicher Zielweg"></a> <a href="docs/party-games/media/readme/mini-golf-navigation-wind.jpg"><img src="docs/party-games/media/readme/mini-golf-navigation-wind.jpg" width="350" alt="Kamerarückfahrt und tatsächlicher D12-Treffer mit Windspur"></a></p>
 
-**1–8 Spieler · 5/10/15/20 Löcher.** Zahl = Richtung, Ring = Kraft; der gelbe Block zeigt den empfohlenen exakten Dart, blau den tatsächlichen Treffer. Fünf Originalwelten, präzise Banden und Flipper-Finale. Öffentliche Version: eigene Spielgeräusche, keine Musik; optionale autorisierte lokale Audiodatei ohne Upload.
-<p><a href="docs/party-games/media/readme/mini-golf-v3.15.0-alpine.jpg"><img src="docs/party-games/media/readme/mini-golf-v3.15.0-alpine.jpg" width="350" alt="Alpenkurve und gelber D13-Zielblock"></a> <a href="docs/party-games/media/readme/mini-golf-v3.15.0-neon.jpg"><img src="docs/party-games/media/readme/mini-golf-v3.15.0-neon.jpg" width="350" alt="Neon-Finale mit Bumpern und Flipper-Hindernissen"></a></p>
-
-[Aktuelle Full-HD-Demo v3.15.0 (52,3 s)](docs/party-games/media/mini-golf-demo-v3.15.0.mp4) · [Spielanleitung und alle fünf Welten](docs/party-games/games/mini-golf.md). Tatsächliche Browser-Simulation, 18 Würfe, fünf eingelochte Bahnen; kein physischer Boardtest.
+[Aktuelle Full-HD-Demo v3.15.1 (54,76 s)](docs/party-games/media/mini-golf-demo-navigation.mp4) · [Spielanleitung und alle fünf Welten](docs/party-games/games/mini-golf.md) · [Historische Demo v3.15.0 (52,3 s)](docs/party-games/media/mini-golf-demo-v3.15.0.mp4). Auszüge einer echten Browser-Simulation mit 37 gewerteten Darts und zwei Spielern über fünf Löcher; Originaleffekte, keine Musik, kein physischer Boardtest.
 
 ## Einheitliche Arcade-Bedienung
 
@@ -607,9 +610,7 @@ Die Aktion `Empfohlene Standards` übernimmt ausgewogene Presets, schaltet alle 
 
 Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Wähle zwei Spieler (Mensch oder Bot Stufe 1–11), acht original gestaltete Kämpfer, Easy/Medium/Hard und eine Einzelrunde oder Best-of-3/5/7/9.
 
-[Retro Combat: Bilder und Gameplay-Vorschau](#retro-combat-gameplay-demo-51-sekunden)
-
-- Je drei verschiedene, nicht überlappende Angriffs- und Heilungszahlen wechseln je Aufnahme; Leicht mit benachbartem Paar, Mittel zufällig, Schwer ohne benachbarte Ziele je Gruppe. S/D/T bestimmt die Stärke, Wiederholungen zählen normal, aber nicht erneut zum Bonus. Nicht-Ziele inklusive Bull und Miss werden blockiert (0 HP). Drei verschiedene Treffer einer Gruppe in einer Aufnahme ergeben Perfect Combo (+bis zu 10 HP Schaden) oder Perfect Heal (+bis zu 10 HP Heilung). HP bleiben 0–100.
+- [Angriff, Heilung, Trefferstufen und Perfect Combo/Heal](docs/party-games/games/retro-combat.md#spielererklaerung): die lokalen Spielregeln und Bildkarten.
 - Sichtbare Angriffe, Elementeffekte, Kombos, K.O., optionaler Finisher nur mit Restdart und markierter Zielzahl und klare Runden-/Matchsiege. Das tatsächliche Ergebnis wird sofort verbucht, die HP-Anzeige ändert sich erst beim sichtbaren Einschlag. Hinweise zum Werfen, Bot-Warten und Abziehen stehen getrennt von den Kampfanimationen.
 - Echt-Board-Modus mit privater LAN-IPv4 des Board Managers (nur diese IP in Tampermonkey für XHR freigeben, falls erforderlich); bei einem Mensch-Bot-Duell erst nach bestätigtem leeren Board werfen. Getrennte Simulation ohne Board; keine native Cloud-Partie.
 - Zwei Arenen: Foundry und Storm Temple. Hintergrundmusik aus 3 neuen lizenzierten Release-Titeln und 3 CC0-Streams mit automatischem Ausfallwechsel, zuletzt eingebettete Originalmusik; neue lokal eingebettete Ansagen und Effekte. Musik und Ton separat einstellbar, **Credits** direkt im Spiel. [Audioquellen und Lizenzen](docs/party-games/audio-sources.md). Browser-Spielablauf, isolierte Board-Snapshots und Bot-Übergabe wurden geprüft. Ein vollständiger physischer Retro-Combat-Board-Test steht aus.
@@ -620,7 +621,6 @@ Ab xConfig 3.12.0 findest du die eigene **Retro Combat (Lokal)**-Kachel neben de
 
 Ab xConfig 3.11.0 findest du die eigene **Vault Cracker (Lokal)**-Kachel neben dem nativen Autodarts-Spiel. Aktiviere sie unter **xConfig → Party-Spiele**. Die lokale Partie braucht kein natives Cloud-Match.
 
-[Vault Cracker: Bilder und Gameplay-Vorschau](#vault-cracker-demo-video-32-sekunden)
 
 - **Collab**: Gemeinsam einen Tresor in fünf Minuten öffnen; **Battle**: Eigener Tresor und eigene aktive Spielzeit je Teilnehmer. Je Aufnahme bis zu drei Darts, exakte Zielsumme öffnet den Code, Überwerfen beendet die Wertung. In Battle wird bei mathematisch eindeutig feststehendem Sieger das Ergebnis eingefroren und nach bestätigter Dartentnahme sicher beendet; Gleichstände und noch mögliche Gegenchancen bleiben offen.
 - 1–8 Teilnehmer, drei Schwierigkeitsstufen, Mensch oder lokaler Bot Stufe 1–11, echte Board-Wertung als Standard; Simulation separat. Ab 3.12.0 bleibt der große Startbutton auch bei vielen Spielern sichtbar, die Spielansicht nutzt die verfügbare Bildschirmfläche.

@@ -1,3 +1,4 @@
+import {arcadeSoundStatus,clearArcadeSounds,importArcadeSounds} from "./arcade-local-sfx.js";
 // Actual in-game attribution for the licensed, user-provided release media.
 // This module owns only presentation; opening credits never starts, pauses,
 // resets or otherwise alters music, scoring, or physical board recognition.
@@ -36,6 +37,14 @@ export function createPartyGameCredits(documentRef,root,game){
   const style=make(doc,"style",STYLE);dialog.appendChild(style);
   const header=make(doc,"div","","xc-credits-head");header.appendChild(make(doc,"h2",`Audio-Credits · ${GAME_NAMES[game]}`));const close=make(doc,"button","Schließen");close.type="button";header.appendChild(close);dialog.appendChild(header);
   const body=make(doc,"div","","xc-credits-body");dialog.appendChild(body);
+  const win=doc.defaultView;
+  const privateTitle=make(doc,"h3","Eigene Arcade-Sounds (optional)");body.appendChild(privateTitle);
+  const localLabel=make(doc,"label","Lokale Klangpaket-Datei (JSON): "),file=make(doc,"input");file.type="file";file.accept=".json,application/json";localLabel.appendChild(file);body.appendChild(localLabel);
+  const reset=make(doc,"button","Originalton");reset.type="button";body.appendChild(reset);
+  const status=make(doc,"p");status.setAttribute("role","status");body.appendChild(status);
+  function syncLocal(){status.textContent=({original:"Originalton aktiv. Keine Datei gespeichert.",loading:"Klangpaket wird geprüft …",verified:"Privates Klangpaket aktiv (nur bis zum Neuladen).",invalid:"Klangpaket ungültig oder nicht freigegeben. Originalton bleibt aktiv."})[arcadeSoundStatus(win)];}
+  file.addEventListener("change",async()=>{const selected=file.files?.[0];file.value="";if(!selected)return;const job=importArcadeSounds(win,selected);syncLocal();await job;syncLocal();});
+  reset.addEventListener("click",()=>{clearArcadeSounds(win);syncLocal();});syncLocal();
   const attribution=make(doc,"p");attribution.appendChild(make(doc,"strong","Music by Eric Matyas"));attribution.appendChild(make(doc,"span"," · "));attribution.appendChild(link(doc,"soundimage.org",SOUNDIMAGE));attribution.appendChild(make(doc,"span"," · "));attribution.appendChild(link(doc,"Soundimage International Public License",SOUNDIMAGE_LICENSE));body.appendChild(attribution);
   const tracks=section(doc,body,"Musik von Eric Matyas");for(const title of SOUNDIMAGE_TITLES[game])tracks.appendChild(make(doc,"li",`${title} — Eric Matyas · soundimage.org`));body.appendChild(make(doc,"p","Aus bereitgestellten Originaldateien nach Ogg/Opus transkodiert, lautheitsnormalisiert und bei Bedarf mit kurzen Fades zur Klickunterdrückung versehen; keine neue Komposition.","xc-credits-note"));
   if(game==="vault")credit(doc,section(doc,body,"Weitere Musik"),["Loop Percussion Music","CorentinGazon","https://freesound.org/s/760881/",CC_BY,"CC BY 4.0"]);
@@ -47,6 +56,6 @@ export function createPartyGameCredits(documentRef,root,game){
   let lastTrigger=null;
   function dismiss(){if(!dialog.open&&dialog.getAttribute("open")===null)return;if(typeof dialog.close==="function"&&dialog.open)dialog.close();else dialog.removeAttribute("open");lastTrigger?.focus?.();}
   close.addEventListener("click",dismiss);dialog.addEventListener("close",()=>lastTrigger?.focus?.());
-  function addButton(parent){const button=make(doc,"button","Credits","xc-party-credits-button");button.type="button";button.setAttribute("aria-label",`Musik und Sound-Credits für ${GAME_NAMES[game]}`);button.setAttribute("aria-haspopup","dialog");button.addEventListener("click",()=>{lastTrigger=button;if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal();}else dialog.setAttribute("open","");close.focus?.();});parent.appendChild(button);return button;}
+  function addButton(parent){const button=make(doc,"button","Credits / SFX","xc-party-credits-button");button.type="button";button.setAttribute("aria-label",`Musik und Sound-Credits für ${GAME_NAMES[game]}`);button.setAttribute("aria-haspopup","dialog");button.addEventListener("click",()=>{lastTrigger=button;syncLocal();if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal();}else dialog.setAttribute("open","");close.focus?.();});parent.appendChild(button);return button;}
   return {addButton,close:dismiss,dispose(){if(dialog.open&&typeof dialog.close==="function")dialog.close();dialog.remove?.();}};
 }

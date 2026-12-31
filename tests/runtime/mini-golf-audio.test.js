@@ -43,3 +43,8 @@ test("original fallback cancels pending timeline and remains silent when muted",
  const c=foleyContext(),cues=[],audio=createMiniGolfAudio(c.window,{emit:x=>cues.push(x)});await audio.unlock();audio.beginShot(shot());audio.cancelShot();audio.updateShot(700);assert.deepEqual(cues,[]);
  audio.beginShot(shot([],"miss"));assert.deepEqual(cues,["whiff"]);audio.setEnabled(false);audio.beginShot(shot([],"miss"));assert.equal(c.plays.length,1);assert.equal(c.stops.length,1);assert.equal(c.decodes.length,0);audio.dispose();
 });
+test("same deterministic rolling Foley exactly 0.708 amplitude (-3.00 dB), with unchanged cue order",async()=>{
+ const {window,plays}=foleyContext(),cues=[],audio=createMiniGolfAudio(window,{emit:c=>cues.push(c)});await audio.unlock();audio.beginShot(shot());audio.updateShot(230);assert.deepEqual(cues,["impact","roll"]);const samples=plays[1].getChannelData();let low=0,seed=182429,originalEnergy=0,updatedEnergy=0;
+ for(let i=0;i<samples.length;i++){const t=i/8000;seed=(Math.imul(seed,1664525)+1013904223)|0;const n=seed/2147483648;low+=.032*(n-low);const old=(low*1.4+n*.12)*Math.pow(1-t,1.1)*.26*Math.min(1,t/.008,(1-t)/.025);assert.ok(Math.abs(samples[i]-old*.708)<1e-8);originalEnergy+=old*old;updatedEnergy+=samples[i]*samples[i];}
+ assert.ok(Math.abs(10*Math.log10(updatedEnergy/originalEnergy)+3)<.01);audio.dispose();
+});

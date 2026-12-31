@@ -7,7 +7,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { build } from "esbuild";
 import { chromium, firefox } from "playwright";
-import { USERSCRIPT_ASSET_LOADERS } from "../scripts/userscript-build-config.mjs";
+import { USERSCRIPT_ASSET_LOADERS, userscriptScopedPlugins } from "../scripts/userscript-build-config.mjs";
 import { THEME_PRESET_ASSET_FILES } from "../src/shared/theme-preset-assets.manifest.js";
 import { THEME_ASSET_RELEASE_TAG } from "../src/shared/theme-asset-source.js";
 
@@ -44,7 +44,7 @@ before(async () => {
     export { COMMUNITY_PRESETS, COMMUNITY_SURROUNDS } from './src/shared/community-designs.js';
     export { resolveThemePresetAsset } from '#theme-preset-assets';
     export { configureThemePresetAssets, ensureThemePresetAsset } from '#theme-preset-assets';
-  `, resolveDir: root }, bundle: true, format: "iife", globalName: "ADXQuality", platform: "browser", target: ["chrome111", "firefox121"], loader: USERSCRIPT_ASSET_LOADERS, write: false, logLevel: "silent" });
+  `, resolveDir: root }, bundle: true, format: "iife", globalName: "ADXQuality", platform: "browser", target: ["chrome111", "firefox121"], loader: USERSCRIPT_ASSET_LOADERS, plugins: process.env.AD_LAYOUT_RAW_PROFILE === "1" ? [] : userscriptScopedPlugins(), write: false, logLevel: "silent" });
   code = result.outputFiles[0].text;
   browser = await browserEngine.launch({ headless: true, ...(browserEngine === chromium && executablePath ? { executablePath } : {}) });
   console.log(`Isolated browser: ${browser.version()}`);

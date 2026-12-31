@@ -1,7 +1,7 @@
 import { SEGMENT_ORDER } from "../shared/dartboard-geometry.js";
 
 // One authoritative simulation. Logical coordinates, fixed steps, no frame-rate or RNG input.
-export const GOLF_WIDTH=1000,GOLF_HEIGHT=600,GOLF_BALL_RADIUS=7;
+export const GOLF_WIDTH=1000,GOLF_HEIGHT=600,GOLF_BALL_RADIUS=7,GOLF_AIM_PITCH=.42;
 export const GOLF_BEDS=Object.freeze({inner:90,triple:160,outer:235,double:340,db:35,sb:55,miss:0,single:90});
 export const GOLF_DIFFICULTIES=Object.freeze({easy:{cup:23,catchSpeed:135},medium:{cup:19,catchSpeed:113},hard:{cup:16,catchSpeed:98}});
 const PHYSICS=Object.freeze({dt:1/120,drag:280,restitution:.73,maxSpeed:560,maxSteps:720});
@@ -18,9 +18,9 @@ export function normalizeGolfShot(input,compatibility=false){
  const singleOrTriple=bed==="triple"?"T":"S";
  return {number,bed,segment:(bed==="double"?"D":singleOrTriple)+number};
 }
-export function golfDirection(number){
+export function golfDirection(number,orientation=0){
  const i=SEGMENT_ORDER.indexOf(number);if(i<0)return null;
- const a=i*Math.PI/10;return {x:Math.sin(a),y:-Math.cos(a)};
+ const a=i*Math.PI/10,t=orientation*Math.PI/10,u=Math.sin(a),v=-Math.cos(a)/GOLF_AIM_PITCH,c=Math.cos(t),n=Math.sin(t),x=c*u-n*v,y=n*u+c*v,mag=Math.hypot(x,y);return {x:x/mag,y:y/mag};
 }
 export function golfShotOptions(compatibility=false,{bull=true,triple=true}={}){
  const beds=compatibility?["single",...(triple?["triple"]:[]),"double"]:["inner",...(triple?["triple"]:[]),"outer","double"];
@@ -83,7 +83,7 @@ function reflect(v,hit,restitution,boost=0){const dot=v.x*hit.nx+v.y*hit.ny;if(d
  v.x-=(1+restitution)*dot*hit.nx;v.y-=(1+restitution)*dot*hit.ny;v.x+=hit.nx*boost;v.y+=hit.ny*boost;}
 function limitSpeed(v){const speed=Math.hypot(v.x,v.y);if(speed>PHYSICS.maxSpeed){v.x*=PHYSICS.maxSpeed/speed;v.y*=PHYSICS.maxSpeed/speed;}}
 function golfShotDirection(shot,course,p){
- if(shot.number!==25)return golfDirection(shot.number);
+ if(shot.number!==25)return golfDirection(shot.number,course.orientation??0);
  const delta={x:course.hole.x-p.x,y:course.hole.y-p.y},len=Math.hypot(delta.x,delta.y);
  return len>EPS?{x:delta.x/len,y:delta.y/len}:{x:0,y:-1};
 }
@@ -160,8 +160,17 @@ export function simulateGolfShot(course,start,input,{difficulty="easy",compatibi
  return {shot,start:safe,end:{...p},path,pathSteps,pathBreaks,events,holed,out,steps:Math.min(step,PHYSICS.maxSteps)};
 }
 function evaluate(course,start,shot,options){const r=simulateGolfShot(course,start,shot,{...options,trace:false});const outPenalty=r.out?250:0,waterPenalty=r.events.some(e=>e.type==="water")?100:0;return {...r,rank:r.holed?-1000:distance(r.end,course.hole)+outPenalty+waterPenalty};}
+// A successful direct putt must not win merely by enumeration order. The
+// snapped cup endpoint is identical for every success; use the actual initial
+// line's perpendicular distance to the cup before considering power.
+function compareGolfTrials(a,b,course,start){
+ if(a.rank!==b.rank)return a.rank-b.rank;
+ if(a.holed&&b.holed){const contacts=r=>r.events.filter(e=>e.type!=="cup").length,ca=contacts(a),cb=contacts(b);if(ca!==cb)return ca-cb;
+  if(!ca){const delta={x:course.hole.x-start.x,y:course.hole.y-start.y},miss=r=>{const d=golfShotDirection(r.shot,course,start);return Math.abs(delta.x*d.y-delta.y*d.x);};const difference=miss(a)-miss(b);if(Math.abs(difference)>EPS)return difference;}}
+ return GOLF_BEDS[a.shot.bed]-GOLF_BEDS[b.shot.bed];
+}
 export function recommendGolfShot(course,start,options={}){
- const trials=golfShotOptions(options.compatibility).map(shot=>evaluate(course,start,shot,options)).sort((a,b)=>a.rank-b.rank||GOLF_BEDS[a.shot.bed]-GOLF_BEDS[b.shot.bed]);
+ const trials=golfShotOptions(options.compatibility).map(shot=>evaluate(course,start,shot,options)).sort((a,b)=>compareGolfTrials(a,b,course,start));
  const best=trials[0];if(!best)return null;
  const route=!best.holed&&best.rank>=distance(start,course.hole)-15?solveGolfCourse({...course,start},{difficulty:options.difficulty,compatibility:options.compatibility,maxShots:7,width:12}):null;return simulateGolfShot(course,start,route?.[0]??best.shot,options);
 }

@@ -13,8 +13,8 @@ function playerRows(players){
   ids.add(p.id);return {...p,color:colors[i]};});
 }
 export function createMiniGolfState({players,length=5,difficulty="easy",compatibility=false,seed=0,firstLayout="standard"}={}){
- if(!GOLF_ROUND_LENGTHS.includes(length)||!Object.hasOwn(GOLF_DIFFICULTIES,difficulty)||!Number.isInteger(seed)||typeof compatibility!=="boolean"||!["standard","dogleg","scenic"].includes(firstLayout))throw new RangeError("Invalid golf settings");
- const roster=playerRows(players),courses=createGolfCourses(length,difficulty,seed,{firstLayout}),first=(seed%roster.length+roster.length)%roster.length;
+ if(!GOLF_ROUND_LENGTHS.includes(length)||!Object.hasOwn(GOLF_DIFFICULTIES,difficulty)||!Number.isInteger(seed)||typeof compatibility!=="boolean"||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf settings");
+ const roster=playerRows(players),courses=createGolfCourses(length,difficulty,seed,{firstLayout,compatibility}),first=(seed%roster.length+roster.length)%roster.length;
  return {players:roster,courses,difficulty,compatibility,seed,status:"waiting-board-empty",generation:1,holeIndex:0,activePlayerIndex:first,firstStarter:first,scores:roster.map(()=>initialScore(courses[0])),visit:null,visitCounter:0,standings:[],pauseStatus:null};
 }
 function result(state,events=[]){return {state,events};}
@@ -57,7 +57,7 @@ export function reduceMiniGolf(state,event){
   return scoreDart(state,shot,event.id);
  }
  if(event.type==="takeout"){
-  if(event.empty!==true||event.confirmed!==true||state.visit.darts.length===0)return result(state);
+  if(event.empty!==true||event.confirmed!==true||state.status!=="waiting-takeout")return result(state);
   return finishVisit(state);
  }
  if(event.type==="correct")return correctVisit(state,event);

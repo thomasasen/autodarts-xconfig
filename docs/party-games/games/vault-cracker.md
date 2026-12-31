@@ -6,6 +6,16 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/vault-cracker-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/vault-cracker/b3e41bf1c93385db/media/`
 
+<a id="spielererklaerung"></a>
+
+## Spielerklärung (zwei Bildkarten)
+
+Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+
+<p><a href="../media/help/vault-cracker-01.png"><img src="../media/help/vault-cracker-01.png" width="450" alt="Vault Cracker: Exakten Code treffen"></a> <a href="../media/help/vault-cracker-02.png"><img src="../media/help/vault-cracker-02.png" width="450" alt="Vault Cracker: Schlösser und Sieg"></a></p>
+
+[Karte 1: Exakten Code treffen](../media/help/vault-cracker-01.png) · [Karte 2: Schlösser und Sieg](../media/help/vault-cracker-02.png)
+
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 
 ## Vault Cracker: Gameplay-Vorschau (25 Sekunden)

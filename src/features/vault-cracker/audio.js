@@ -1,3 +1,4 @@
+import {arcadeSound} from "../../shared/party-games/arcade-local-sfx.js";
 import { PARTY_SOUND_ASSETS } from "../../shared/party-games/licensed-audio.js";
 // Original, synthesized interface sound effects. No music, recordings, or
 // downloaded assets: the vault's clicks, latch, alarm and metal-door cues are
@@ -136,14 +137,15 @@ export function createVaultCrackerAudio(windowRef, { assets=PARTY_SOUND_ASSETS.v
   }
 
   function play(name) {
-    const names=(Array.isArray(name)?name:[name]).filter(key=>buffers.has(key));
+    const cueBuffer=key=>arcadeSound(windowRef,({bust:"vault-bust",vault:"vault-door"})[key])??buffers.get(key);
+    const names=(Array.isArray(name)?name:[name]).filter(key=>cueBuffer(key));
     if (disposed || prefs.muted || prefs.volume === 0 || context?.state !== "running" || !names.length) return;
     // New semantic cues supersede any old voice. Never stack or delay darts.
     stop();
     let source;
     try {
       let at = context.currentTime;
-      for(const key of names){source=context.createBufferSource();source.buffer=buffers.get(key);const gain=context.createGain();voices.set(source,gain);source.connect(gain);gain.connect(master);const current=source;source.onended=()=>release(current,false);source.start(at);at+=source.buffer.duration+.12;}
+      for(const key of names){source=context.createBufferSource();source.buffer=cueBuffer(key);const gain=context.createGain();voices.set(source,gain);source.connect(gain);gain.connect(master);const current=source;source.onended=()=>release(current,false);source.start(at);at+=source.buffer.duration+.12;}
     } catch {
       if (source) release(source, true);
       // Sound failure never changes the game state.
@@ -183,7 +185,7 @@ export function createVaultCrackerAudio(windowRef, { assets=PARTY_SOUND_ASSETS.v
         default: break;
       }
     }
-    if(cue){play(cue==="victory"&&cracked&&imported.has("vault")?["vault","victory"]:cue);}
+    if(cue){play(cue==="victory"&&cracked&&(imported.has("vault")||arcadeSound(windowRef,"vault-door"))?["vault","victory"]:cue);}
     else if(started&&context&&assets.ready){const token=cueEpoch;const ready=()=>{if(token===cueEpoch&&imported.has("ready"))play("ready");};void unlock().then(ready);}
   }
 

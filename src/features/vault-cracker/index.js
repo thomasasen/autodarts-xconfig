@@ -1,3 +1,4 @@
+import { registerArcadeHelp } from "../../shared/party-games/arcade-help.js";
 import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
@@ -144,8 +145,9 @@ export function mountVaultCracker(context={}) {
   const close=()=>{try{game?.dispose();}finally{game=null;shell.hidden=true;shell.replaceChildren();releasePartyGameOverlay(documentRef,shell);}};
   const open=()=>{if(!shell.hidden||!claimPartyGameOverlay(documentRef,shell))return;try{game=mountVaultCrackerDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close});shell.hidden=false;}catch(error){close();throw error;}};
   const tile=createVaultCrackerTileReplacer({documentRef,windowRef,onOpen:open});tile.start();
+  const stopHelp=registerArcadeHelp({documentRef,windowRef,key:"vault-cracker",getResourceText:context.getResourceText});
   const stopRouteObserver=observeNativeGameRoute({windowRef,onChange({blocked}){const current=game?.getState();if(blocked&&current&&["ready","playing","paused"].includes(current.status))close();}});nativeLauncher.addEventListener("click",open,{signal:abort.signal});const update=()=>{nativeLauncher.hidden=!currentNativeLobbyId(windowRef?.location)||!shell.hidden;};update();const timer=windowRef?.setInterval?.(update,500);
-  return ()=>{stopRouteObserver();close();abort.abort();unsubscribe();tile.disconnect();if(timer!=null)windowRef?.clearInterval?.(timer);shell.remove();shellStyle.remove();nativeLauncher.remove();mountedDocuments.delete(documentRef);};
+  return ()=>{stopRouteObserver();close();abort.abort();unsubscribe();stopHelp();tile.disconnect();if(timer!=null)windowRef?.clearInterval?.(timer);shell.remove();shellStyle.remove();nativeLauncher.remove();mountedDocuments.delete(documentRef);};
 }
 export const initialize = mountVaultCracker;
 export const mount = mountVaultCracker;

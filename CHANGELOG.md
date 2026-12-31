@@ -12,6 +12,27 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.15.1] - 2026-12-31
+
+### Added
+
+- Nutzerwirkung: Vier Arcade-Spiele erhalten eine direkt an der Spielkachel erreichbare Hilfe mit je zwei bebilderten Spielanleitungen.
+  Technik: Acht Original-Screenshots mit Hinweisen, vier unveränderliche SHA-256-geprüfte Ressourcenpakete, Tastatur-/Touch-Bedienung und sicherer Offline-Hinweis.
+- Nutzerwirkung: Mini Golf bietet abwechslungsreiche Bahnen, wechselnde perspektivische Bahnansichten, größere feste Dartrose, adaptive Nahsicht und animierte Hindernisse.
+  Technik: Deterministische Varianten und Blickwinkel mit geprüfter Lösbarkeit, inverse Weltprojektion, feste physische Segmentreihenfolge und getrennte Kollisionskonturen.
+- Nutzerwirkung: Double und Triple sind durch Wind- bzw. Feuerspuren unterscheidbar. Optional können acht lokal bereitgestellte zusätzliche Arcade-Effekte geladen werden; der Golf-Rollton ist leiser.
+  Technik: Darstellungs- und Audioereignisse folgen tatsächlichen Ballwegen und Spieleraktionen. Privater SFX-Import ausschließlich im Arbeitsspeicher; keine privaten Audiodateien im Release.
+
+### Fixed
+
+- Nutzerwirkung: Fehlwurf kostet einen Schlag, der Ball bleibt liegen; Bull und Bullseye ergeben unterschiedlich kurze Putts. Die Aufnahme umfasst drei Darts, außer beim Einlochen oder Schlaglimit.
+  Technik: Frühzeitige Entnahme bewahrt die gewerteten Würfe und den aktiven Spieler; Korrekturen und Kamera bleiben konsistent, ohne falsche Treffer.
+
+### Documentation
+
+- Nutzerwirkung: Aktuelle Spielregeln, acht Erklärkarten, sechs Mini-Golf-Screenshots und neue 54,76-Sekunden-Gameplay-Demo.
+  Technik: Ausschnitte einer vollständigen Zwei-Spieler-Simulation mit 37 gewerteten Darts und Originaleffekten; physischer Boardtest bleibt offen.
+
 ## [3.15.0] - 2026-12-30
 
 ### Added
@@ -2721,6 +2742,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.15.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.0...v3.15.1
 [3.15.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.13.0...v3.14.0
 [3.13.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.12.2...v3.13.0

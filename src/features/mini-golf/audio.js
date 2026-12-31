@@ -25,7 +25,7 @@ function renderFoley(ctx,cue,length){
   const fade=Math.min(1,t/.008,(duration-t)/.025),decay=Math.exp(-t*14);
   let value;
   switch(cue){
-   case "roll":value=(low*1.4+n*.12)*Math.pow(1-t/duration,1.1)*.26;break;
+   case "roll":value=(low*1.4+n*.12)*Math.pow(1-t/duration,1.1)*.26*.708;break;
    case "whiff":value=high*.22*Math.sin(Math.PI*t/duration)**2;break;
    case "impact":value=(n*.34+Math.sin(2*Math.PI*138*t)*.44)*Math.exp(-t*49);break;
    case "metal":value=(Math.sin(2*Math.PI*1837*t)+.64*Math.sin(2*Math.PI*2719*t)+.32*n)*.2*Math.exp(-t*19);break;

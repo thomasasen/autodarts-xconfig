@@ -30,7 +30,7 @@ test("renders 8 players, physical-world compass and active shot",()=>{
   assert.match(f.course.innerHTML,/data-mg-active-ball data-x="120" data-y="300"/);
   assert.match(f.aim.innerHTML,/mg-target-number">S6</);
   assert.match(f.aim.innerHTML,/data-selected="true">S außen/);
-  assert.match(f.status.innerHTML,/2\/3 DARTS/);
+  assert.match(f.status.innerHTML,/PFEILE 2\/3/);
   assert.match(f.head.innerHTML,/Emerald Peaks/);
   f.view.dispose();
   assert.ok(f.root.removed&&f.style.removed);
@@ -56,8 +56,8 @@ test("keeps the active golf ball visible during a cup animation and hides it aft
   f.data.scores[0].holed=true;
   f.view.render(f.data,{animationPosition:{x:705,y:487}});
   assert.match(f.course.innerHTML,/data-x="705" data-y="487"/);
-  assert.match(f.aim.innerHTML,/SB: kurzer Putt/);
-  assert.match(f.aim.innerHTML,/DB: sehr kurz/);
+  assert.match(f.aim.innerHTML,/SB: äußerer Bull · kurz/);
+  assert.match(f.aim.innerHTML,/DB: Bullseye · sehr kurz/);
   f.view.render(f.data);
   assert.doesNotMatch(f.course.innerHTML,/data-x="705" data-y="487"/);
 });
@@ -65,7 +65,7 @@ test("keeps the active golf ball visible during a cup animation and hides it aft
 test("uses actual hit instead of recommendation and marks miss without a false impact",()=>{
   const f=fixture(), before=JSON.stringify(f.data);
   f.view.render(f.data,{actualShot:{number:0,bed:"miss"}});
-  assert.match(f.aim.innerHTML,/TREFFER.*MISS.*Kein Treffer/);
+  assert.match(f.aim.innerHTML,/DANEBEN · \+1 SCHLAG.*MISS.*Ball bleibt liegen/);
   assert.doesNotMatch(f.course.innerHTML,/data-mg-impact/);
   f.view.render(f.data,{animationPosition:{x:120,y:300},recommendation:{number:6,bed:"double"},
     swing:{phase:"strike",progress:1,shot:{number:20,bed:"inner"},power:.25,impact:1,origin:{x:120,y:300},direction:{x:0,y:-1}}});
@@ -90,7 +90,7 @@ test("field guide displays exact segment and ring only when the authoritative pr
 });
 
 test("dedicated target badge uses explicit number and exact bed, including both bull rings",()=>{
- const cases=[[{number:13,bed:"inner"},"S13","S innen"],[{number:13,bed:"outer"},"S13","S außen"],[{number:13,bed:"double"},"D13","Double"],[{number:13,bed:"triple"},"T13","Triple"],[{number:13,bed:"single"},"S13","Single"],[{number:25,bed:"sb"},"SB","Outer Bull"],[{number:25,bed:"db"},"DB","Bullseye"]];
+ const cases=[[{number:13,bed:"inner"},"S13","S innen"],[{number:13,bed:"outer"},"S13","S außen"],[{number:13,bed:"double"},"D13","Double"],[{number:13,bed:"triple"},"T13","Triple"],[{number:13,bed:"single"},"S13","Single"],[{number:25,bed:"sb"},"SB","Äußerer Bull · kurz"],[{number:25,bed:"db"},"DB","Bullseye · sehr kurz"]];
  const f=fixture();for(const [shot,text,ring] of cases){assert.deepEqual(targetDisplay(shot),{text,ring});f.view.render(f.data,{recommendation:{shot,path:[]}});assert.equal(f.aim.attrs["data-target-segment"],text);assert.equal(f.aim.attrs["data-target-kind"],"recommendation");assert.ok(f.aim.innerHTML.includes('>'+text+'<'));assert.ok(f.aim.innerHTML.includes('>'+ring+'<'));}
  assert.equal(targetDisplay({number:25,bed:"double"}),null);assert.equal(targetDisplay({number:7,bed:"bad"}),null);
  f.view.render(f.data,{status:"waiting-takeout"});assert.equal(f.aim.attrs["data-target-kind"],"waiting");assert.equal(f.aim.attrs["data-target-segment"],"");assert.match(f.aim.innerHTML,/Pfeile entnehmen/);

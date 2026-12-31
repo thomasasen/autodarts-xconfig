@@ -27,7 +27,9 @@ Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehme
 
 ## Eigener lokaler Mini-Golf-Modus
 
-Ab xConfig 3.15.0: 1–8 Menschen und Bots, 5/10/15/20 Löcher, originale Landschaften und optionale Fünf-Welten-Kurvenrunde. Der Ring bestimmt die Kraft, die Zahl die Richtung, der große Zielblock zeigt den empfohlenen exakten Dart. Lokaler Board-Modus ist rein lesend; Simulation getrennt. Originale Spielgeräusche, optionaler autorisierter lokaler Audioimport ohne öffentliche Aufnahmen. Physischer Boardtest noch offen. [Spielanleitung](games/mini-golf.md) · [Gameplay-Demo (52,3 s)](media/mini-golf-demo-v3.15.0.mp4) · [Grafikquellen](mini-golf-art-sources.md) · [Audio](mini-golf-audio-sources.md).
+Ab xConfig 3.15.0: 1–8 Menschen und Bots, 5/10/15/20 Löcher, originale Landschaften und optionale Fünf-Welten-Kurvenrunde. Der Ring bestimmt die Kraft, die Zahl die Richtung, der große Zielblock zeigt den empfohlenen exakten Dart. Lokaler Board-Modus ist rein lesend; Simulation getrennt. Originale Spielgeräusche, optionaler autorisierter lokaler Audioimport ohne öffentliche Aufnahmen. Physischer Boardtest noch offen. Ab v3.15.1: abwechslungsreiche Runden, kollisionsgetreue Hindernisse, feste physische Zahlenrose, perspektivische Kamerafahrt und adaptive Nahsicht, Wind/Feuer sowie klare MISS-, Bull- und Aufnahme-Hinweise. [Spielanleitung](games/mini-golf.md) · [Aktuelle Gameplay-Demo (54,76 s)](media/mini-golf-demo-navigation.mp4) · [Historische Demo v3.15.0](media/mini-golf-demo-v3.15.0.mp4) · [Grafikquellen](mini-golf-art-sources.md) · [Audio](mini-golf-audio-sources.md).
+
+Optional für Cannon Clash, Vault Cracker und Retro Combat: [Private Arcade-Klangpakete und Originalton](arcade-private-sfx.md).
 
 ## Inhalt
 

@@ -1,8 +1,8 @@
-/* global CSS, MutationObserver, URL, document, localStorage, navigator, process, requestAnimationFrame, setTimeout, window */
+/* global CSS, MutationObserver, URL, document, localStorage, navigator, process, requestAnimationFrame, setTimeout, window, history */
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { build } from "esbuild";
-import { USERSCRIPT_ASSET_LOADERS } from "../scripts/userscript-build-config.mjs";
+import { USERSCRIPT_ASSET_LOADERS, userscriptScopedPlugins } from "../scripts/userscript-build-config.mjs";
 import { openMatchRuntime, setVisit, expectCheckout, stopMatchRuntime, readZoomTransform,
   settleMatch, expectNoCheckout, deliverMatchFrame } from "./helpers/match-runtime.js";
 
@@ -43,6 +43,7 @@ test.beforeAll(async () => {
       platform: "browser",
       target: "chrome111",
       loader: USERSCRIPT_ASSET_LOADERS,
+      plugins: process.env.AD_X01_RAW_CONTEXT==="1"?[]:userscriptScopedPlugins(),
     }),
   ]);
 

@@ -1,3 +1,4 @@
+import {arcadeSound} from "../../shared/party-games/arcade-local-sfx.js";
 import { createPartyStreamMusic } from "../../shared/party-games/stream-music.js";
 import { PARTY_MUSIC_STREAMS, PARTY_SOUND_ASSETS } from "../../shared/party-games/licensed-audio.js";
 import { RETRO_MUSIC, RETRO_ANNOUNCER } from "./assets.js";
@@ -133,19 +134,25 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
     }
     return promise;
   }
+  function playTransient(buffer,level,durationLimit=Infinity){
+    const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=level;source.connect(gain);gain.connect(effectGain);
+    transients.add(source);source.onended=()=>{transients.delete(source);try{source.disconnect();gain.disconnect();}catch{ /* no-op */ }};
+    if(Number.isFinite(durationLimit)){const duration=Math.min(buffer.duration,durationLimit);fadeTail(gain,duration,level);source.start(0,0,duration);}else source.start();
+  }
   function playFoley(kind,meta,{gainScale=1,durationLimit=Infinity}={}){
     if(!ctx||ctx.state!=="running"||!prefs.sfxEnabled||disposed)return false;
     const spec=resolveRetroFoley(kind,meta);if(!spec)return false;
     try{
-      let buffer=foleyBuffers.get(spec.key);
+      const local=spec.family==="impact"&&spec.pose==="highpunch"?arcadeSound(windowRef,"retro-hit"):null;
+      let buffer=local??foleyBuffers.get(spec.key);
       if(!buffer){
         const data=renderRetroFoley(spec,ctx.sampleRate);if(!data)return false;
         buffer=ctx.createBuffer(1,data.length,ctx.sampleRate);buffer.getChannelData(0).set(data);
         if(foleyBuffers.size>=MAX_FOLEY_BUFFERS)foleyBuffers.delete(foleyBuffers.keys().next().value);
         foleyBuffers.set(spec.key,buffer);
       }
-      const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=spec.gain*gainScale;source.connect(gain);gain.connect(effectGain);
-      transients.add(source);source.onended=()=>{transients.delete(source);try{source.disconnect();gain.disconnect();}catch{ /* no-op */ }};if(Number.isFinite(durationLimit)){const duration=Math.min(buffer.duration,durationLimit);fadeTail(gain,duration,spec.gain*gainScale);source.start(0,0,duration);}else source.start();return true;
+      playTransient(buffer,spec.gain*gainScale,durationLimit);
+      const accent=["combo-impact","finisher-impact"].includes(spec.family)&&arcadeSound(windowRef,"retro-special");if(accent)playTransient(accent,.30);return true;
     }catch{return false;}
   }
   function fadeTail(node,duration,level){

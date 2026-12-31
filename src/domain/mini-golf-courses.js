@@ -1,4 +1,6 @@
 import {GOLF_DIFFICULTIES} from "./mini-golf-physics.js";
+import {selectGolfBearings} from "./mini-golf-aim.js";
+import {createVariedGolfCourses} from "./mini-golf-varied.js";
 const rect=(x,y,w,h,extra={})=>({x,y,w,h,...extra}),point=(x,y)=>({x,y});
 const course=(id,name,theme,start,hole,par,extra={})=>({id,name,theme,start:point(...start),hole:point(...hole),par,walls:[],water:[],bumpers:[],ramps:[],tunnels:[],spinners:[],slingshots:[],...extra});
 // Separate, explicitly selectable prototype. Sample a smooth S-centerline
@@ -61,9 +63,11 @@ export function golfCourseVariant(original,difficulty){
  const wall=b=>({...b,x:b.x+b.w*(1-scale)/2,y:b.y+b.h*(1-scale)/2,w:b.w*scale,h:b.h*scale});
  return {...original,difficulty,hole:{...original.hole,r:level.cup},walls:original.walls.map(wall),water:original.water.map(wall),bumpers:original.bumpers.map(b=>({...b,r:b.r*scale}))};
 }
-export function createGolfCourses(length=5,difficulty="easy",seed=0,{firstLayout="standard"}={}){
- if(!GOLF_ROUND_LENGTHS.includes(length)||!Number.isInteger(seed)||!["standard","dogleg","scenic"].includes(firstLayout))throw new RangeError("Invalid golf round");
+export function createGolfCourses(length=5,difficulty="easy",seed=0,{firstLayout="standard",compatibility=false}={}){
+ if(!GOLF_ROUND_LENGTHS.includes(length)||!Number.isInteger(seed)||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf round");
+ if(typeof compatibility!=="boolean")throw new RangeError("Invalid golf bed model");
+ if(firstLayout==="varied")return selectGolfBearings(createVariedGolfCourses(length,difficulty,seed,compatibility,normal,finals,GOLF_SCENIC_COURSES,golfCourseVariant),difficulty,compatibility,seed);
  const final=finals[((seed%finals.length)+finals.length)%finals.length];
  const chosen=firstLayout==="scenic"?[...GOLF_SCENIC_COURSES.slice(0,-1),...normal.slice(4,length-1),GOLF_SCENIC_COURSES.at(-1)]:[...(firstLayout==="dogleg"?[GOLF_DOGLEG_PROTOTYPE,...normal.slice(1,length-1)]:normal.slice(0,length-1)),final];
- return chosen.map(c=>golfCourseVariant(c,difficulty));
+ return selectGolfBearings(chosen.map(c=>golfCourseVariant(c,difficulty)),difficulty,compatibility,seed);
 }

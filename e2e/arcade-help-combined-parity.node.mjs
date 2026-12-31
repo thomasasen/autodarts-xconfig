@@ -1,0 +1,20 @@
+/* global window, process */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {build} from "esbuild";
+import {readFile} from "node:fs/promises";
+import {chromium} from "playwright";
+import {USERSCRIPT_ASSET_LOADERS,USERSCRIPT_BROWSER_TARGETS,USERSCRIPT_MINIFY_WHITESPACE,userscriptScopedPlugins} from "../scripts/userscript-build-config.mjs";
+
+test("paired exact compiled bootstrap and config store preserve lifecycle, persistence and state output",{timeout:45000},async()=>{
+ const source='import {createBootstrap} from "./src/core/bootstrap.js";import {createConfigStore,CONFIG_STORAGE_KEY} from "./src/config/config-store.js";import {FakeDocument,FakeStorage,createFakeWindow} from "./tests/runtime/fake-dom.js";window.audit={createBootstrap,createConfigStore,CONFIG_STORAGE_KEY,FakeDocument,FakeStorage,createFakeWindow};';
+ const config={stdin:{contents:source,resolveDir:process.cwd()},bundle:true,format:"iife",write:false,platform:"browser",target:USERSCRIPT_BROWSER_TARGETS,charset:"utf8",legalComments:"none",minifyWhitespace:USERSCRIPT_MINIFY_WHITESPACE,loader:USERSCRIPT_ASSET_LOADERS};
+ const baseline={name:"raw-bootstrap-config-pair",setup(b){b.onLoad({filter:/[\\/]src[\\/](?:core[\\/]bootstrap|config[\\/]config-store)\.js$/},async a=>({contents:await readFile(a.path,"utf8"),loader:"js",resolveDir:a.path.replace(/[\\/][^\\/]+$/,"")}));}};
+ const builds=await Promise.all([build({...config,plugins:[baseline,...userscriptScopedPlugins()]}),build({...config,plugins:userscriptScopedPlugins()})]);assert.ok(builds[1].outputFiles[0].contents.length<builds[0].outputFiles[0].contents.length);
+ const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),outputs=[],errors=[],network=[];try{for(const r of builds){const page=await browser.newPage({reducedMotion:"reduce"});page.on("pageerror",e=>errors.push(e.message));await page.route("**/*",x=>{network.push(x.request().url());return x.abort()});await page.setContent('<main></main>');await page.addScriptTag({content:r.outputFiles[0].text});const data=await page.evaluate(async()=>{
+  const a=window.audit,doc=new a.FakeDocument(),local=new a.FakeStorage(),win=a.createFakeWindow({documentRef:doc,localStorage:local}),store=a.createConfigStore({windowRef:win,localStorageRef:local}),snapshots=[],mounts=[],previous=Date.now;Date.now=()=>123456;
+  try{snapshots.push(JSON.stringify(await store.load()));await store.save({featureToggles:{miniGolf:true},features:{miniGolf:{enabled:true},checkoutTargetHighlights:{targetSelectionMode:"all"}}});snapshots.push(local.getItem(a.CONFIG_STORAGE_KEY));await Promise.all([store.update({features:{checkoutScoreHighlight:{effect:"blink"}}}),store.update({features:{tvBoardZoom:{t20SetupZoomEnabled:false}}})]);snapshots.push(JSON.stringify(await store.load()),local.getItem(a.CONFIG_STORAGE_KEY));snapshots.push(JSON.stringify(await store.reset()),local.getItem(a.CONFIG_STORAGE_KEY));
+   const runtime=a.createBootstrap({windowRef:win,documentRef:doc,featureDefinitions:[{featureKey:"qa-feature",configKey:"qa.flag",startupTiming:"immediate",mount:()=>{mounts.push("mount");return ()=>mounts.push("unmount");}}]});runtime.start();runtime.start();snapshots.push(JSON.stringify(runtime.getSnapshot()));runtime.setFeatureEnabled("qa.flag",true);snapshots.push(JSON.stringify(runtime.getSnapshot()));runtime.context.gameState.applyMatch({id:"qa",variant:"X01",player:0,players:[{id:"p1"}],gameScores:[40],settings:{outMode:"Double Out"},turns:[]});snapshots.push(JSON.stringify(runtime.getSnapshot()));runtime.setFeatureEnabled("qa.flag",false);snapshots.push(JSON.stringify(runtime.getSnapshot()));runtime.stop();runtime.stop();snapshots.push(JSON.stringify(runtime.getSnapshot()));return {snapshots,mounts,namespace:{started:win.__adXConfig.started,inspect:typeof win.__adXConfig.inspect}};
+  }finally{Date.now=previous;}
+ });assert.deepEqual(data.mounts,["mount","unmount"]);assert.equal(data.namespace.started,false);outputs.push(data);await page.close();}assert.deepEqual(outputs[0],outputs[1]);assert.deepEqual(errors,[]);assert.deepEqual(network,[]);}finally{await browser.close();}
+});

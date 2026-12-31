@@ -1,3 +1,4 @@
+import { registerArcadeHelp } from "../../shared/party-games/arcade-help.js";
 import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createVaultCrackerMusic } from "../vault-cracker/music.js";
 import { RETRO_MUSIC } from "../retro-combat/assets.js";
@@ -1180,6 +1181,7 @@ export function initializeCannonClash(context = {}) {
   // Add the demo alongside the real Autodarts tile; never hide the original.
   const tileReplacer = createCannonClashTileReplacer({ documentRef, windowRef, onOpen: showDemo });
   tileReplacer.start();
+  const stopHelp=registerArcadeHelp({documentRef,windowRef,key:"cannon-clash",getResourceText:context.getResourceText});
   function updateNativeLauncher() {
     nativeLauncher.classList.toggle("xc-cc-live-launch--hidden", !currentNativeLobbyId(windowRef?.location) ||
       !overlay.root.classList.contains("xc-cc-hidden") || boardMode || liveMode || Boolean(botVisit));
@@ -1192,6 +1194,7 @@ export function initializeCannonClash(context = {}) {
     stopBotTurn();
     liveAdapter.stop();
     unsubscribeBridge();
+    stopHelp();
     tileReplacer.disconnect();
     abortController?.abort();
     controller.cancelAll();

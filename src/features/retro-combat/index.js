@@ -1,3 +1,4 @@
+import { registerArcadeHelp } from "../../shared/party-games/arcade-help.js";
 import { createPartyGameCredits } from "../../shared/party-games/audio-credits.js";
 import { createBoardActivationLink, setBoardActivationLink } from "../../shared/party-games/board-activation-link.js";
 import { claimPartyGameOverlay, releasePartyGameOverlay } from "../../shared/party-games/overlay-owner.js";
@@ -525,11 +526,12 @@ export function mountRetroCombat(context = {}) {
     try{game=mountRetroCombatDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close});shell.hidden=false;update();}catch(error){close();throw error;}
   };
   const tile = createRetroCombatTileReplacer({ documentRef, windowRef, onOpen: open }); tile.start();
+  const stopHelp=registerArcadeHelp({documentRef,windowRef,key:"retro-combat",getResourceText:context.getResourceText});
   function update() { launcher.hidden = !currentNativeLobbyId(windowRef?.location) || !shell.hidden; }
   const stopRoute = observeNativeGameRoute({ windowRef, onChange({ blocked }) { if (blocked && game?.getState()) close(); else update(); } });
   launcher.addEventListener("click", open, { signal: abort.signal });
   const timer = windowRef?.setInterval?.(update, 500); update();
-  return () => { stopRoute(); close(); abort.abort(); unsubscribe(); tile.disconnect();
+  return () => { stopRoute(); close(); abort.abort(); unsubscribe(); stopHelp(); tile.disconnect();
     if (timer != null) windowRef?.clearInterval?.(timer); shell.remove(); shellStyle.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
 }
 export const initialize = mountRetroCombat;

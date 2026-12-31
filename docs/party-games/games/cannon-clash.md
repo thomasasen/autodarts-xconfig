@@ -8,6 +8,16 @@
   `1.jpg`–`4.jpg`), UI-Dialog: `../ui/cannon-clash-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/cannon-clash/3c77aa3fbefed209/media/`
 
+<a id="spielererklaerung"></a>
+
+## Spielerklärung (zwei Bildkarten)
+
+Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+
+<p><a href="../media/help/cannon-clash-01.png"><img src="../media/help/cannon-clash-01.png" width="450" alt="Cannon Clash: Ziel und Schaden"></a> <a href="../media/help/cannon-clash-02.png"><img src="../media/help/cannon-clash-02.png" width="450" alt="Cannon Clash: Spezialtreffer und Sieg"></a></p>
+
+[Karte 1: Ziel und Schaden](../media/help/cannon-clash-01.png) · [Karte 2: Spezialtreffer und Sieg](../media/help/cannon-clash-02.png)
+
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 
 ## Cannon Clash: Gameplay-Vorschau (22 Sekunden)

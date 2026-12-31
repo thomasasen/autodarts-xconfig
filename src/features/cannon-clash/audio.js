@@ -1,3 +1,4 @@
+import {arcadeSound} from "../../shared/party-games/arcade-local-sfx.js";
 import { PARTY_SOUND_ASSETS } from "../../shared/party-games/licensed-audio.js";
 import { SOUND_ASSETS } from "./sound-assets.js";
 import { CASTLE_COLLAPSE_MS } from "./logic.js";
@@ -67,7 +68,9 @@ export function createCannonClashAudio(windowRef, { assets = {...SOUND_ASSETS,..
   }
 
   function play(name, { delay = 0, durationMs, gain = 1 } = {}) {
-    if (disposed || prefs.muted || !ready || ctx?.state !== "running" || !buffers.has(name)) return;
+    const localKey={shot:"cannon-shot",medium:"cannon-impact",big:"cannon-impact",collapse:"cannon-collapse",splash:"cannon-water"}[name];
+    const local=arcadeSound(windowRef,localKey),buffer=local??buffers.get(name);
+    if (disposed || prefs.muted || !ready || ctx?.state !== "running" || !buffer) return;
     if (voices.size >= MAX_VOICES) {
       const oldest = voices.values().next().value;
       voices.delete(oldest);
@@ -76,9 +79,9 @@ export function createCannonClashAudio(windowRef, { assets = {...SOUND_ASSETS,..
     }
     try {
       const voice = ctx.createBufferSource();
-      voice.buffer = buffers.get(name);
+      voice.buffer = buffer;
       const volume = ctx.createGain();
-      volume.gain.value = gain;
+      volume.gain.value = gain*(local&&name==="medium"?.62:1);
       voice.connect(volume);
       volume.connect(master);
       if (durationMs > 0) voice.playbackRate.value = voice.buffer.duration / (durationMs / 1000);

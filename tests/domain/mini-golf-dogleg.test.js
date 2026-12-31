@@ -25,7 +25,7 @@ test("optional dogleg is a simple immutable ordered rail polygon; all default la
  }
  for(const length of [5,10,15,20]){
   const standard=createGolfCourses(length,"hard",0),custom=createGolfCourses(length,"hard",0,{firstLayout:"dogleg"});
-  assert.equal(standard[0].id,"emerald-straight");assert.equal(custom[0].id,base.id);assert.deepEqual(custom.slice(1),standard.slice(1));assert.equal(custom.length,length);
+  assert.equal(standard[0].id,"emerald-straight");assert.equal(custom[0].id,base.id);assert.deepEqual(custom.slice(1).map(({orientation,...geometry})=>geometry),standard.slice(1).map(({orientation,...geometry})=>geometry));assert.equal(custom.length,length);
  }
  assert.throws(()=>createGolfCourses(5,"hard",0,{firstLayout:"unknown"}));
  assert.ok(golfBoundaryClearance(base.start,legs)&&golfBoundaryClearance(base.hole,legs));
