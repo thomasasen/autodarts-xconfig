@@ -59,9 +59,10 @@ function vary(base,bits,direction,difficulty,compatibility,variant){
  if(!golfVariationClear(candidate,shift.field,shift.index)||!solveGolfCourse(candidate,{difficulty,compatibility}))return {...mirrored,variation:{mirror:bits,shift:0}};
  return {...candidate,variation:{mirror:bits,shift:direction}};
 }
-export function createVariedGolfCourses(length,difficulty,seed,compatibility,normal,finals,scenic,variant){
+export function createVariedGolfCourses(length,difficulty,seed,compatibility,{normal,finals,scenic,variant}){
  const random=seeded(seed),pool=[...normal,...scenic.slice(0,-1)],themes=shuffled(THEMES,random),groups=new Map(themes.map(t=>[t,shuffled(pool.filter(c=>c.theme===t),random)])),chosen=[];
- for(let i=0;chosen.length<length-1;i++){const c=groups.get(themes[i%themes.length]).pop();if(c)chosen.push(c);}
+ for(let i=0;i<pool.length*themes.length;i++){if(chosen.length>=length-1){break;}const c=groups.get(themes[i%themes.length]).pop();if(c){chosen.push(c);}}
+ if(chosen.length!==length-1){throw new RangeError("Insufficient varied golf courses");}
  chosen.push(shuffled([...finals,scenic.at(-1)],random)[0]);
  return chosen.map(c=>vary(c,Math.floor(random()*4),Math.floor(random()*3)-1,difficulty,compatibility,variant));
 }

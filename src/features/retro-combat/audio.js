@@ -152,7 +152,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
         foleyBuffers.set(spec.key,buffer);
       }
       playTransient(buffer,spec.gain*gainScale,durationLimit);
-      const accent=["combo-impact","finisher-impact"].includes(spec.family)&&arcadeSound(windowRef,"retro-special");if(accent)playTransient(accent,.30);return true;
+      const accent=["combo-impact","finisher-impact"].includes(spec.family)&&arcadeSound(windowRef,"retro-special");if(accent){playTransient(accent,.3);}return true;
     }catch{return false;}
   }
   function fadeTail(node,duration,level){

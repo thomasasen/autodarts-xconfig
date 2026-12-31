@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createGolfCourses,golfCourseVariant,GOLF_NORMAL_COURSES,GOLF_FINAL_COURSES,GOLF_SCENIC_COURSES} from "../../src/domain/mini-golf-courses.js";
-import {mirrorGolfCourse,shiftGolfCourse,golfVariationClear} from "../../src/domain/mini-golf-varied.js";
+import {mirrorGolfCourse,shiftGolfCourse,golfVariationClear,createVariedGolfCourses} from "../../src/domain/mini-golf-varied.js";
 import {GOLF_BALL_RADIUS,golfBoundaryClearance,golfBoxClearance,simulateGolfShot,solveGolfCourse} from "../../src/domain/mini-golf-physics.js";
 import {createMiniGolfState,reduceMiniGolf} from "../../src/domain/mini-golf-rules.js";
 const all=[...GOLF_NORMAL_COURSES,...GOLF_FINAL_COURSES,...GOLF_SCENIC_COURSES],levels=["easy","medium","hard"],models=[false,true],themeSet=["alpine","canyon","clockwork","tropical"];
@@ -25,4 +25,8 @@ test("varied courses are shared and never rerolled by gameplay, corrections, pau
  const players=[{id:"a",name:"A",kind:"human"},{id:"b",name:"B",kind:"bot",botLevel:2}],opts={players,length:5,difficulty:"medium",compatibility:true,seed:1234,firstLayout:"varied"};let s=createMiniGolfState(opts);const cards=JSON.stringify(s.courses);assert.deepEqual(s.courses,createMiniGolfState({...opts,players:players.slice().reverse()}).courses);let n=0;
  const send=(type,extra={})=>{const p=s.players[s.activePlayerIndex];s=reduceMiniGolf(s,{type,id:String(++n),generation:s.generation,visitId:s.visit?.id,playerId:p.id,source:p.kind,dartIndex:s.visit?.darts.length,...extra}).state;assert.equal(JSON.stringify(s.courses),cards);};
  send("begin",{empty:true});send("dart",{shot:{number:0,bed:"miss"}});send("correct",{confirmed:true,shots:[{number:6,bed:"single"}]});send("pause");send("resume",{confirmed:true});send("dart",{shot:{number:0,bed:"miss"}});send("dart",{shot:{number:0,bed:"miss"}});send("takeout",{empty:true,confirmed:true});assert.equal(s.status,"active-visit");assert.equal(s.activePlayerIndex,1);assert.equal(JSON.stringify(s.courses),cards);
+});
+
+test("a depleted varied catalogue fails promptly rather than looping forever",()=>{
+ assert.throws(()=>createVariedGolfCourses(5,"easy",0,false,{normal:[],finals:[],scenic:[],variant:golfCourseVariant}),/Insufficient varied golf courses/);
 });

@@ -1,5 +1,5 @@
 const exactKeys=(value,keys)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(key=>Object.hasOwn(value,key));
-async function decode(ctx,entry){const raw=atob(entry.base64);if(raw.length!==entry.bytes)return null;const buffer=await ctx.decodeAudioData(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer);return buffer&&[1,2].includes(buffer.numberOfChannels)&&Math.abs(buffer.duration*1000-entry.durationMs)<=Math.max(80,entry.durationMs*.005)?buffer:null;}
+async function decode(ctx,entry){const raw=atob(entry.base64);if(raw.length!==entry.bytes){return null;}const buffer=await ctx.decodeAudioData(Uint8Array.from(raw,c=>c.codePointAt(0)).buffer);return buffer&&[1,2].includes(buffer.numberOfChannels)&&Math.abs(buffer.duration*1000-entry.durationMs)<=Math.max(80,entry.durationMs*.005)?buffer:null;}
 
 // Only a privately supplied, reviewed pack may be pinned here. No payload or URL.
 export const ARCADE_SFX_DESCRIPTOR=Object.freeze({bytes:82747,sha256:"041ad868598e8b0fc2da9a024b61a7e30c5b8d8f7b72c9350ff4b5192ac416db"});
@@ -12,7 +12,7 @@ export function arcadeSoundStatus(win){return stores.get(win)?.status??"original
 function validEntry(entry,id){return exactKeys(entry,entries)&&["audio/mpeg","audio/ogg","audio/wav"].includes(entry.mime)&&entry.sourceId===id&&typeof entry.creator==="string"&&entry.creator.trim()&&entry.creator.length<=120&&Number.isInteger(entry.bytes)&&entry.bytes>0&&entry.bytes<=512000&&Number.isInteger(entry.durationMs)&&entry.durationMs>=40&&entry.durationMs<=12000&&typeof entry.base64==="string"&&entry.base64.length===Math.ceil(entry.bytes/3)*4&&/^[A-Za-z0-9+/]+={0,2}$/.test(entry.base64);}
 export async function importArcadeSounds(win,file,descriptor=ARCADE_SFX_DESCRIPTOR){
  clearArcadeSounds(win);const state=getStore(win),token=state.epoch;
- const fail=()=>{if(token===state.epoch)state.status="invalid";return false;};
+ const fail=()=>{if(token===state.epoch){state.status="invalid";}return false;};
  if(!descriptor||file?.size!==descriptor.bytes||file.size>6_000_000||typeof file.text!=="function")return fail();
  state.status="loading";
  try{

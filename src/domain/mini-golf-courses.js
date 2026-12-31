@@ -66,7 +66,7 @@ export function golfCourseVariant(original,difficulty){
 export function createGolfCourses(length=5,difficulty="easy",seed=0,{firstLayout="standard",compatibility=false}={}){
  if(!GOLF_ROUND_LENGTHS.includes(length)||!Number.isInteger(seed)||!["standard","dogleg","scenic","varied"].includes(firstLayout))throw new RangeError("Invalid golf round");
  if(typeof compatibility!=="boolean")throw new RangeError("Invalid golf bed model");
- if(firstLayout==="varied")return selectGolfBearings(createVariedGolfCourses(length,difficulty,seed,compatibility,normal,finals,GOLF_SCENIC_COURSES,golfCourseVariant),difficulty,compatibility,seed);
+ if(firstLayout==="varied")return selectGolfBearings(createVariedGolfCourses(length,difficulty,seed,compatibility,{normal,finals,scenic:GOLF_SCENIC_COURSES,variant:golfCourseVariant}),difficulty,compatibility,seed);
  const final=finals[((seed%finals.length)+finals.length)%finals.length];
  const chosen=firstLayout==="scenic"?[...GOLF_SCENIC_COURSES.slice(0,-1),...normal.slice(4,length-1),GOLF_SCENIC_COURSES.at(-1)]:[...(firstLayout==="dogleg"?[GOLF_DOGLEG_PROTOTYPE,...normal.slice(1,length-1)]:normal.slice(0,length-1)),final];
  return selectGolfBearings(chosen.map(c=>golfCourseVariant(c,difficulty)),difficulty,compatibility,seed);

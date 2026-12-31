@@ -94,7 +94,8 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     paintCourse(course,state,recommendation,animationPosition,results,swing,cameraRecommendation);
     const unavailable=unavailableLabel(rawStatus,displayStatus,final);
     set("aim",aimMarkup({actual,target,active,ring,bed,course,power,unavailable}));
-    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}"><span class="mg-turn-name">${idx+1}. ${esc(active?.name??"")}</span><b class="mg-strokes">BAHN ${num(score.strokes)}/9 SCHLÄGE</b></span><strong class="mg-status-message">${esc(displayStatus)}${!swing&&state.status==="waiting-takeout"&&state.players?.length?`<small>${esc(nextAfterClear(state))}</small>`:""}</strong><span class="mg-darts">PFEILE ${Math.min(3,darts)}/3</span>`);
+    const clearHint=!swing&&state.status==="waiting-takeout"&&state.players?.length?`<small>${esc(nextAfterClear(state))}</small>`:"";
+    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}"><span class="mg-turn-name">${idx+1}. ${esc(active?.name??"")}</span><b class="mg-strokes">BAHN ${num(score.strokes)}/9 SCHLÄGE</b></span><strong class="mg-status-message">${esc(displayStatus)}${clearHint}</strong><span class="mg-darts">PFEILE ${Math.min(3,darts)}/3</span>`);
   }
   function dispose(){scene?.dispose();root.remove();style.remove();}
   return {render,dispose};

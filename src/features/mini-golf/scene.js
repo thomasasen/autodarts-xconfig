@@ -41,7 +41,7 @@ function tree(ctx,x,y,h,r,theme){
 }
 function clipPoly(ctx,pts){ctx.beginPath();for(let i=0;i<pts.length;i++){if(i){ctx.lineTo(pts[i].x,pts[i].y);}else {ctx.moveTo(pts[i].x,pts[i].y);}}ctx.closePath();ctx.clip();}
 const ready=img=>Boolean(img&&(img.naturalWidth??img.width)>0&&img.complete!==false);
-function tile(ctx,img,pts,scale=1,angle=0){if(!ready(img)){return false;}const left=Math.max(0,Math.floor(Math.min(...pts.map(v=>v.x)))),right=Math.min(W,Math.ceil(Math.max(...pts.map(v=>v.x)))),top=Math.max(0,Math.floor(Math.min(...pts.map(v=>v.y)))),bottom=Math.min(H,Math.ceil(Math.max(...pts.map(v=>v.y))));if(left>=right||top>=bottom)return true;ctx.save();clipPoly(ctx,pts);const pattern=ctx.createPattern(img,"repeat");if(pattern){pattern.setTransform(new DOMMatrix().rotate(angle).scale(scale));ctx.fillStyle=pattern;ctx.fillRect(left,top,right-left,bottom-top);}ctx.restore();return Boolean(pattern);}
+function tile(ctx,img,pts,scale=1,angle=0){if(!ready(img)){return false;}const left=Math.max(0,Math.floor(Math.min(...pts.map(v=>v.x)))),right=Math.min(W,Math.ceil(Math.max(...pts.map(v=>v.x)))),top=Math.max(0,Math.floor(Math.min(...pts.map(v=>v.y)))),bottom=Math.min(H,Math.ceil(Math.max(...pts.map(v=>v.y))));if(left>=right||top>=bottom){return true;}ctx.save();clipPoly(ctx,pts);const pattern=ctx.createPattern(img,"repeat");if(pattern){pattern.setTransform(new DOMMatrix().rotate(angle).scale(scale));ctx.fillStyle=pattern;ctx.fillRect(left,top,right-left,bottom-top);}ctx.restore();return Boolean(pattern);}
 function drawCliff(ctx,edge,boundary,cliff,theme,mats,r){
  oval(ctx,800,837,640,55,"#153f4350");
  const center=boundary.reduce((p,v)=>({x:p.x+v.x/boundary.length,y:p.y+v.y/boundary.length}),{x:0,y:0});
@@ -61,7 +61,8 @@ function drawTurf(ctx,edge,p,b,theme,mats,r){
  const g=ctx.createLinearGradient(0,a.y,0,d.y);g.addColorStop(0,theme==="neon"?"#2c6277":"#81bd41");g.addColorStop(.55,theme==="neon"?"#377f79":"#80b935");g.addColorStop(1,theme==="neon"?"#204558":"#4d8c28");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  if(ready(mats.grass)){for(let y=b.y;y<b.y+b.h;y+=46){const y2=Math.min(b.y+b.h,y+46),z1=p({x:b.x,y}),z2=p({x:b.x+b.w,y}),z3=p({x:b.x+b.w,y:y2}),z4=p({x:b.x,y:y2});ctx.save();clipPoly(ctx,[z1,z2,z3,z4]);const pat=ctx.createPattern(mats.grass,"repeat");if(pat){pat.setTransform(new DOMMatrix().translate(z1.x,z1.y).scale(Math.min(1,z1.s*.7),Math.min(.7,z1.s*.48)));ctx.fillStyle=pat;ctx.fillRect(0,0,W,H);}ctx.restore();}ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();}
  for(let i=0;i<7;i++){const v=p({x:b.x+r()*b.w,y:b.y+r()*b.h}),rad=65+r()*150,g=ctx.createRadialGradient(v.x,v.y,0,v.x,v.y,rad);g.addColorStop(0,i%2?"#fbe99518":"#23452220");g.addColorStop(1,"#00000000");ctx.fillStyle=g;ctx.fillRect(v.x-rad,v.y-rad,rad*2,rad*2);}for(let i=0;i<12;i++){const yy=b.y+b.h*i/12,yy2=yy+b.h/24;poly(ctx,[p({x:b.x,y:yy}),p({x:b.x+b.w,y:yy}),p({x:b.x+b.w,y:yy2}),p({x:b.x,y:yy2})],"#f2f6d20c");}
- for(let i=0;i<(ready(mats.grass)?(activeCamera?.fast?950:3500):(activeCamera?.fast?3000:10000));i++){const xx=b.x+r()*b.w,yy=b.y+r()*b.h,s=p({x:xx,y:yy});if(s.x<0||s.x>W||s.y<0||s.y>H)continue;ctx.fillStyle=["#1d501d45","#d1eb765c","#5680207a"][i%3];ctx.fillRect(s.x,s.y,Math.min(2.8,1.3+s.s*r()*1.7),Math.min(2.2,.6+s.s*r()*2));}
+ const textured=ready(mats.grass),fast=activeCamera?.fast,detail=fast?[3000,950]:[10000,3500];
+ for(let i=0;i<detail[Number(textured)];i++){const xx=b.x+r()*b.w,yy=b.y+r()*b.h,s=p({x:xx,y:yy});if(s.x<0||s.x>W||s.y<0||s.y>H){continue;}ctx.fillStyle=["#1d501d45","#d1eb765c","#5680207a"][i%3];ctx.fillRect(s.x,s.y,Math.min(2.8,1.3+s.s*r()*1.7),Math.min(2.2,.6+s.s*r()*2));}
  if(theme==="neon"){ctx.fillStyle="#2637978a";ctx.fillRect(0,0,W,H);}else if(theme==="canyon"){ctx.fillStyle="#dcc4812b";ctx.fillRect(0,0,W,H);}else if(theme==="tropical"){ctx.fillStyle="#00c88a12";ctx.fillRect(0,0,W,H);}
  ctx.restore();
 }
@@ -289,9 +290,10 @@ function occludeBall(ctx,back,course,position){const {ground,center,r}=golfBallG
 }
 function contactEffect(ctx,swing){const e=swing?.event,age=swing?.eventAge;if(!e||!Number.isFinite(e.x)||!Number.isFinite(e.y)||!(age>=0&&age<220)){return;}const solid=["wall","bumper","slingshot"].includes(e.type),water=e.type==="water";if(!solid&&!water){return;}const q=projectGolf(e,solid?GOLF_BALL_RADIUS:0),f=age/220;
  ctx.save();ctx.globalAlpha=(1-f)*.8;ctx.strokeStyle=water?"#a7f5ff":"#fff2bd";ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(q.x,q.y,(3+f*10)*q.s,(2+f*6)*q.s,0,0,TAU);ctx.stroke();for(let i=0;i<4;i++){const a=i*TAU/4+.5;line(ctx,{x:q.x+Math.cos(a)*(3+f*7),y:q.y+Math.sin(a)*(2+f*4)},{x:q.x+Math.cos(a)*(5+f*13),y:q.y+Math.sin(a)*(3+f*7)},water?"#a7f5ff":"#ffdf95",1.1);}if(water){for(let i=0;i<8;i++){const a=i*TAU/8,drop={x:e.x+Math.cos(a)*12*f,y:e.y+Math.sin(a)*12*f},v=projectGolf(drop,Math.sin(f*Math.PI)*(5+i%3*3));oval(ctx,v.x,v.y,1.6,2.4,"#e1ffff");}}ctx.restore();}
-function golfer(ctx,origin,dir,phase,progress,color,frames,putt=false){
+function golfer(ctx,origin,dir,{phase,progress=0,shot},color,frames){
+ const putt=["sb","db"].includes(shot.bed);
  const base=projectGolf(origin),s=base.s*.98;const side=dir?.x<-.2?1:-1;let a=0;if(phase==="backswing"){a=-Math.sin(progress*Math.PI*.5);}else if(phase==="strike"){a=-1+2*progress;}else if(phase==="finish"){a=.8*(1-progress);}
- const x=base.x+side*35*s,y=base.y+18*s;const atlas=frames?.(color);if(atlas){const size=158*s,cell=(atlas.naturalWidth??atlas.width)/2,p=putt?(phase==="strike"?2:0):({backswing:1,strike:2,roll:3,finish:3})[phase]??0;const mirror=side===1?-1:1;
+ const x=base.x+side*35*s,y=base.y+18*s;const atlas=frames?.(color);if(atlas){const size=158*s,cell=(atlas.naturalWidth??atlas.width)/2,p=putt?Number(phase==="strike")*2:(({backswing:1,strike:2,roll:3,finish:3})[phase]??0);const mirror=side===1?-1:1;
  const footX=base.x+mirror*(.46875-.736)*size,footY=base.y+(.953125-.942)*size;
  ctx.save();ctx.translate(footX+20*s,footY+10*s);ctx.rotate(.31);const shade=ctx.createRadialGradient(0,0,1,0,0,34*s);shade.addColorStop(0,"#19301c78");shade.addColorStop(1,"#19301c00");oval(ctx,0,0,36*s,10*s,shade);ctx.restore();oval(ctx,footX,footY,18*s,5*s,"#1c2e2852");ctx.save();ctx.translate(base.x,base.y);ctx.scale(mirror,1);ctx.drawImage(atlas,(p%2)*cell,Math.floor(p/2)*cell,cell,cell,-.736*size,-.942*size,size,size);ctx.restore();return;}
  oval(ctx,x,y,23*s,9*s,"#243c2f59");
@@ -307,7 +309,7 @@ function golfer(ctx,origin,dir,phase,progress,color,frames,putt=false){
 
 // Camera is presentation only. The same transform covers scenery, colliders,
 // physical samples, guide, ball and contact masks. Reduced motion keeps overview.
-export function golfCamera(course,pos,rec,reduced=false,swing){return navigationCamera(course,pos,rec,{reduced,swing});}
+export function golfCamera(course,pos,rec,reduced,swing){return navigationCamera(course,pos,rec,{reduced,swing});}
 export function golfCompassLayout(pos,orientation,camera,course){
  const p=camera.project??projectGolf,ball=p(pos),center=ball,r=ROSE_RADIUS,cup=course&&p(course.hole),flag=course&&flagGeometry(course.hole,camera),labels=[];
  const cupBox=course&&projectGolfDisc(course.hole,course.hole.r??23,0,camera),box=cupBox&&{x1:Math.min(...cupBox.map(v=>v.x)),x2:Math.max(...cupBox.map(v=>v.x)),y1:Math.min(...cupBox.map(v=>v.y)),y2:Math.max(...cupBox.map(v=>v.y))};
@@ -322,7 +324,7 @@ function drawCompass(ctx,pos,course,camera,rec){const {center,labels}=golfCompas
  for(const v of labels){const selected=selectedNumber===v.number;line(ctx,{x:center.x+(v.x-center.x)*.45,y:center.y+(v.y-center.y)*.45},{x:center.x+(v.x-center.x)*.78,y:center.y+(v.y-center.y)*.78},selected?"#ffdb25":"#ffffffb0",selected?4:1.6);ctx.font=(selected?"950 49":"850 36")+"px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=5;ctx.strokeStyle="#102331";ctx.strokeText(v.number,v.x,v.y);ctx.fillStyle=selected?"#ffdb25":"white";ctx.fillText(v.number,v.x,v.y);}
 }
 function golfTrail(ctx,swing,course){const path=swing?.trail,fire=swing?.shot?.bed==="triple",wind=swing?.shot?.bed==="double";if(!path||path.length<2||(!fire&&!wind))return;
- const points=path.slice(fire?-12:-23).map(p=>projectGolf(p,GOLF_BALL_RADIUS));ctx.save();const b=course.bounds??{x:28,y:28,w:944,h:544},edge=course.boundary?.map(p=>projectGolf(p))??shape(b);ctx.beginPath();for(const polyline of [edge,...(course.walls??[]).map(o=>shape(o)),...(course.bumpers??[]).map(o=>projectGolfDisc(o,o.r)),...(course.water??[]).map(o=>shape(o))]){polyline.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();}ctx.clip("evenodd");for(let i=1;i<points.length;i++){const f=i/(points.length-1),a=points[i-1],b=points[i],w=fire?2+5*f:2+9*f;if(Math.hypot(b.x-a.x,b.y-a.y)<.2)continue;ctx.globalAlpha=f*.45;line(ctx,a,b,fire?"#ff6824":"#67d9ff",w*2);ctx.globalAlpha=f*.82;line(ctx,a,b,fire?"#ffcf56":"#e8ffff",w*.65);if(i%3===0){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),off=Math.sin(i*2.7)*w*1.1,v={x:a.x-dy/d*off,y:a.y+dx/d*off};ctx.globalAlpha=f*.65;if(fire){oval(ctx,v.x,v.y,2.1,2.1,"#ffac34");}else{line(ctx,v,{x:v.x-dx/d*11,y:v.y-dy/d*11},"#bcf5ff",1.7);}}}ctx.restore();}
+ const points=path.slice(fire?-12:-23).map(p=>projectGolf(p,GOLF_BALL_RADIUS));ctx.save();const b=course.bounds??{x:28,y:28,w:944,h:544},edge=course.boundary?.map(p=>projectGolf(p))??shape(b);ctx.beginPath();for(const polyline of [edge,...(course.walls??[]).map(o=>shape(o)),...(course.bumpers??[]).map(o=>projectGolfDisc(o,o.r)),...(course.water??[]).map(o=>shape(o))]){polyline.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();}ctx.clip("evenodd");for(let i=1;i<points.length;i++){const f=i/(points.length-1),a=points[i-1],b=points[i],w=fire?2+5*f:2+9*f;if(Math.hypot(b.x-a.x,b.y-a.y)<.2){continue;}ctx.globalAlpha=f*.45;line(ctx,a,b,fire?"#ff6824":"#67d9ff",w*2);ctx.globalAlpha=f*.82;line(ctx,a,b,fire?"#ffcf56":"#e8ffff",w*.65);if(i%3===0){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),off=Math.sin(i*2.7)*w*1.1,v={x:a.x-dy/d*off,y:a.y+dx/d*off};ctx.globalAlpha=f*.65;if(fire){oval(ctx,v.x,v.y,2.1,2.1,"#ffac34");}else{line(ctx,v,{x:v.x-dx/d*11,y:v.y-dy/d*11},"#bcf5ff",1.7);}}}ctx.restore();}
 function inwardDirection(course,origin,dir,camera){const angle=camera.angle*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle),preferred=dir.x*cos-dir.y*sin<-.2?1:-1;
  const inside=side=>{const x=origin.x+cos*side*42.2+sin*2/camera.pitch,y=origin.y-sin*side*42.2+cos*2/camera.pitch;if(course.boundary){return golfBoundaryClearance({x,y},course.boundary,11);}const b=course.bounds??{x:28,y:28,w:944,h:544};return x>=b.x+11&&x<=b.x+b.w-11&&y>=b.y+11&&y<=b.y+b.h-11;};
  return{x:-(inside(preferred)||!inside(-preferred)?preferred:-preferred),y:dir.y};}
@@ -345,18 +347,31 @@ export function createGolfScene(doc,getResourceText,onStatus=()=>{}){
   for(let i=0;i<im.data.length;i+=4){const f=mask[i]/255;if(!f||!im.data[i+3]){continue;}const lum=(im.data[i]*.3+im.data[i+1]*.59+im.data[i+2]*.11)/255;for(let k=0;k<3;k++){im.data[i+k]=im.data[i+k]*(1-f)+Math.min(255,rgb[k]*(lum*.9+.2))*f;}}
   g.putImageData(im,0,0);tints.set(color,c);return c;
  }
+ function cameraFor(course,pos,rec,reduced,swing){
+  const phase=swing?.phase??"ready";
+  if(lastCourse!==course){lastCamera=null;transitionStart=null;lastPhase=null;lastCourse=course;}
+  if(phase!==lastPhase){transitionStart=lastCamera;if(swing?.shot?.bed==="miss"&&phase==="strike"){missReady=lastCamera;}lastPhase=phase;}
+  let camera=golfCamera(course,pos,rec,reduced,swing);
+  if(!reduced&&phase==="backswing"){const target=golfCamera(course,pos,null,false,{...swing,progress:1});camera=blendGolfCamera(course,transitionStart,target,Math.min(1,swing.progress*1.35));}
+  else if(!reduced&&swing?.shot?.bed==="miss"){if(phase==="strike"){camera=blendGolfCamera(course,missReady,camera,Math.min(1,swing.progress*2));}else if(phase==="finish"&&missReady){camera=blendGolfCamera(course,transitionStart,missReady,swing.progress);}}
+  else if(!reduced&&phase==="settle"){const target=golfCamera(course,pos,rec,false);camera=blendGolfCamera(course,transitionStart,target,swing.progress);}
+  lastCamera=camera;camera.fast=Boolean(swing&&swing.phase!=="settle");return camera;
+ }
  function draw(course,state,rec,position,swing,cameraRecommendation){stopIdle();last=[course,state,rec,position,swing,cameraRecommendation];lastPaint=win?.performance?.now()??0;const moving=!media?.matches&&state.status!=="paused"&&state.status!=="series-over";
  if(moving&&!swing&&win?.requestAnimationFrame&&visible()){idleFrame=win.requestAnimationFrame(idleTick);}
  const index=state.activePlayerIndex??0,players=state.players??[],score=state.scores[index],pos=position??score?.position??course.start,origin=swing?.origin??pos;
- const phase=swing?.phase??"ready",reduced=Boolean(media?.matches);if(lastCourse!==course){lastCamera=null;transitionStart=null;lastPhase=null;lastCourse=course;}if(phase!==lastPhase){transitionStart=lastCamera;if(swing?.shot?.bed==="miss"&&phase==="strike")missReady=lastCamera;lastPhase=phase;}let camera=golfCamera(course,pos,cameraRecommendation??rec,reduced,swing);if(!reduced&&phase==="backswing"){const target=golfCamera(course,pos,null,false,{...swing,progress:1});camera=blendGolfCamera(course,transitionStart,target,Math.min(1,swing.progress*1.35));}else if(!reduced&&swing?.shot?.bed==="miss"){if(phase==="strike")camera=blendGolfCamera(course,missReady,camera,Math.min(1,swing.progress*2));else if(phase==="finish"&&missReady)camera=blendGolfCamera(course,transitionStart,missReady,swing.progress);}else if(!reduced&&phase==="settle"){const target=golfCamera(course,pos,cameraRecommendation??rec,false);camera=blendGolfCamera(course,transitionStart,target,swing.progress);}lastCamera=camera;camera.fast=Boolean(swing&&swing.phase!=="settle");activeCamera=camera;try{canvas.dataset.mgZoom=camera.z.toFixed(3);canvas.dataset.mgOrientation=String(course.orientation??0);canvas.dataset.mgBearing=String(camera.angle);canvas.dataset.mgPitch=String(camera.pitch);canvas.dataset.mgPhase=swing?.phase??"ready";const bp=camera.project(pos);canvas.dataset.mgBallX=String(bp.x);canvas.dataset.mgBallY=String(bp.y);canvas.dataset.mgTrail=swing?.trail?.length>2?({double:"wind",triple:"fire"})[swing.shot.bed]??"":"";
+ const camera=cameraFor(course,pos,cameraRecommendation??rec,Boolean(media?.matches),swing);activeCamera=camera;try{canvas.dataset.mgZoom=camera.z.toFixed(3);canvas.dataset.mgOrientation=String(course.orientation??0);canvas.dataset.mgBearing=String(camera.angle);canvas.dataset.mgPitch=String(camera.pitch);canvas.dataset.mgPhase=swing?.phase??"ready";const bp=camera.project(pos);canvas.dataset.mgBallX=String(bp.x);canvas.dataset.mgBallY=String(bp.y);canvas.dataset.mgTrail=swing?.trail?.length>2?({double:"wind",triple:"fire"})[swing.shot.bed]??"":"";
  const key=[camera.x,camera.y,camera.scale,camera.pitch,pos.x,pos.y,swing?.origin?.x,swing?.origin?.y].join(":");if(old!==course||staticKey!==key){const backdrop=backgrounds[course.theme];if(ready(backdrop)){bg.drawImage(backdrop,0,0,W,H);}else{sky(bg,course.theme);}ground(bg,course,mats);old=course;staticKey=key;}ctx.save();ctx.drawImage(back,0,0);drawFixtureMotion(ctx,course,moving?lastPaint/1000:0,swing);guidePath(ctx,rec,course,camera);golfTrail(ctx,swing,course);
- for(let i=0;i<players.length;i++){const o=state.scores[i];if(i!==index&&o.position&&!o.holed){ctx.save();ctx.globalAlpha=.5;ball(ctx,o.position,players[i].color??"#fff",false);ctx.restore();}}
- if(!score?.holed||position){const dx=course.hole.x-origin.x,dy=course.hole.y-origin.y,len=Math.hypot(dx,dy)||1;
- const dir=swing?.direction??{x:dx/len,y:dy/len};if(swing&&swing.phase!=="settle")golfer(ctx,origin,inwardDirection(course,origin,dir,camera),swing.phase,swing.progress??0,players[index]?.color??"#51d9ef",tint,["sb","db"].includes(swing.shot.bed));
+ otherBalls(state,players,index);
+ if(!score?.holed||position){drawActive(course,players,index,origin,pos,swing,camera);}
+ ctx.restore();if(!swing&&!score?.holed){drawCompass(ctx,pos,course,camera,rec);}}finally{activeCamera=null;}
+ }
+ function otherBalls(state,players,index){for(let i=0;i<players.length;i++){const o=state.scores[i];if(i!==index&&o.position&&!o.holed){ctx.save();ctx.globalAlpha=.5;ball(ctx,o.position,players[i].color??"#fff",false);ctx.restore();}}
+ }
+ function drawActive(course,players,index,origin,pos,swing,camera){const dx=course.hole.x-origin.x,dy=course.hole.y-origin.y,len=Math.hypot(dx,dy)||1;
+ const dir=swing?.direction??{x:dx/len,y:dy/len};if(swing&&swing.phase!=="settle"){golfer(ctx,origin,inwardDirection(course,origin,dir,camera),swing,players[index]?.color??"#51d9ef",tint);}
 
  ball(ctx,pos,players[index]?.color,true,!swing);occludeBall(ctx,back,course,pos);contactEffect(ctx,swing);if(swing?.impact>0){const p=projectGolf(origin);const putt=["sb","db"].includes(swing.shot.bed);ctx.strokeStyle=putt?"#a6f2ff":"#ffef80";ctx.lineWidth=putt?1.7:3;ctx.beginPath();ctx.ellipse(p.x,p.y,(putt?7:15)+(1-swing.impact)*(putt?10:23),(putt?4:9)+(1-swing.impact)*(putt?5:9),0,0,TAU);ctx.stroke();}
- }
- ctx.restore();if(!swing&&!score?.holed){drawCompass(ctx,pos,course,camera,rec);}}finally{activeCamera=null;}
  }
  return {canvas,draw,dispose(){disposed=true;stopIdle();last=null;tints.clear();}};
 }

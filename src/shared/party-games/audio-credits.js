@@ -43,7 +43,7 @@ export function createPartyGameCredits(documentRef,root,game){
   const reset=make(doc,"button","Originalton");reset.type="button";body.appendChild(reset);
   const status=make(doc,"p");status.setAttribute("role","status");body.appendChild(status);
   function syncLocal(){status.textContent=({original:"Originalton aktiv. Keine Datei gespeichert.",loading:"Klangpaket wird geprüft …",verified:"Privates Klangpaket aktiv (nur bis zum Neuladen).",invalid:"Klangpaket ungültig oder nicht freigegeben. Originalton bleibt aktiv."})[arcadeSoundStatus(win)];}
-  file.addEventListener("change",async()=>{const selected=file.files?.[0];file.value="";if(!selected)return;const job=importArcadeSounds(win,selected);syncLocal();await job;syncLocal();});
+  file.addEventListener("change",async()=>{const selected=file.files?.[0];file.value="";if(!selected){return;}const job=importArcadeSounds(win,selected);syncLocal();await job;syncLocal();});
   reset.addEventListener("click",()=>{clearArcadeSounds(win);syncLocal();});syncLocal();
   const attribution=make(doc,"p");attribution.appendChild(make(doc,"strong","Music by Eric Matyas"));attribution.appendChild(make(doc,"span"," · "));attribution.appendChild(link(doc,"soundimage.org",SOUNDIMAGE));attribution.appendChild(make(doc,"span"," · "));attribution.appendChild(link(doc,"Soundimage International Public License",SOUNDIMAGE_LICENSE));body.appendChild(attribution);
   const tracks=section(doc,body,"Musik von Eric Matyas");for(const title of SOUNDIMAGE_TITLES[game])tracks.appendChild(make(doc,"li",`${title} — Eric Matyas · soundimage.org`));body.appendChild(make(doc,"p","Aus bereitgestellten Originaldateien nach Ogg/Opus transkodiert, lautheitsnormalisiert und bei Bedarf mit kurzen Fades zur Klickunterdrückung versehen; keine neue Komposition.","xc-credits-note"));
@@ -54,7 +54,7 @@ export function createPartyGameCredits(documentRef,root,game){
   const detail=make(doc,"p");detail.appendChild(link(doc,"Vollständige Audioquellen, Lizenzhinweise und Änderungen",RELEASE_SOURCES));body.appendChild(detail);
   root.appendChild(dialog);
   let lastTrigger=null;
-  function dismiss(){if(!dialog.open&&dialog.getAttribute("open")===null)return;if(typeof dialog.close==="function"&&dialog.open)dialog.close();else dialog.removeAttribute("open");lastTrigger?.focus?.();}
+  function dismiss(){if(!dialog.open&&dialog.getAttribute("open")===null){return;}if(typeof dialog.close==="function"&&dialog.open){dialog.close();}else{dialog.removeAttribute("open");}lastTrigger?.focus?.();}
   close.addEventListener("click",dismiss);dialog.addEventListener("close",()=>lastTrigger?.focus?.());
   function addButton(parent){const button=make(doc,"button","Credits / SFX","xc-party-credits-button");button.type="button";button.setAttribute("aria-label",`Musik und Sound-Credits für ${GAME_NAMES[game]}`);button.setAttribute("aria-haspopup","dialog");button.addEventListener("click",()=>{lastTrigger=button;syncLocal();if(typeof dialog.showModal==="function"){if(!dialog.open)dialog.showModal();}else dialog.setAttribute("open","");close.focus?.();});parent.appendChild(button);return button;}
   return {addButton,close:dismiss,dispose(){if(dialog.open&&typeof dialog.close==="function")dialog.close();dialog.remove?.();}};
