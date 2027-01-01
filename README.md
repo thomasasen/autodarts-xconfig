@@ -23,7 +23,7 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 ## Lokale Arcade-Spiele: visuelle Spielerklärungen
 
-Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Die Karten im xConfig-Release-Kandidaten 3.16.1 erklären die lokalen Regeln; frühere Versionen behalten ihre unveränderlichen Karten. [Historische Optimierungsdemo (Full HD, 2:03, ohne Ton)](docs/party-games/media/arcade-optimization-round1-demo.mp4) · [Jurybericht](docs/party-games/arcade-optimization-jury-round1.md).
+Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Die Karten im xConfig 3.16.2 erklären die lokalen Regeln; frühere Versionen behalten ihre unveränderlichen Karten. [Historische Optimierungsdemo (Full HD, 2:03, ohne Ton)](docs/party-games/media/arcade-optimization-round1-demo.mp4) · [Jurybericht](docs/party-games/arcade-optimization-jury-round1.md).
 
 | Spiel | Karte 1: Ziel | Karte 2: Ergebnis | Regeln |
 | --- | --- | --- | --- |
@@ -31,6 +31,14 @@ Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffne
 | Vault Cracker | [Exakten Code treffen](docs/party-games/media/help/vault-cracker-round1-01.png) | [Schlösser und Sieg](docs/party-games/media/help/vault-cracker-round1-02.png) | [Spielanleitung](docs/party-games/games/vault-cracker.md#spielererklaerung) |
 | Retro Combat | [Angriff und Heilung](docs/party-games/media/help/retro-combat-round1-01.png) | [Perfect Combo und Antwort](docs/party-games/media/help/retro-combat-round1-02.png) | [Spielanleitung](docs/party-games/games/retro-combat.md#spielererklaerung) |
 | Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-r5-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-round1-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
+
+## Neu in xConfig 3.16.2: Infernos Flammen-Uppercut
+
+Der Triple-Spezialangriff lädt tief auf, steigt nach dem sichtbaren Gesichtskontakt dynamisch aufwärts und endet mit einer Landung. Der Gegner fällt zu Boden und steht wieder auf. Die Spielregeln und der Schaden bleiben unverändert.
+
+[Kurzes Gameplay-Video (Full HD, 4,64 s, ohne Ton)](docs/party-games/media/retro-combat-uppercut-v3.16.2.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md) · [Digitaler Prüfbericht](docs/party-games/retro-combat-uppercut-r1.md).
+
+<p><a href="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-contact.jpg" width="350" alt="Inferno: sichtbarer Uppercut-Gesichtskontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-rise.jpg" width="350" alt="Inferno: steigender Uppercut aus Gegenrichtung"></a></p>
 
 ## Arcade-Animationen in xConfig 3.16.1 – aktuelle Spielaufnahmen
 

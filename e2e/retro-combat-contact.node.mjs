@@ -1,3 +1,4 @@
+/* global process, document, getComputedStyle, DOMMatrix, DOMPoint, window, RCAnim, console */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -103,3 +104,14 @@ test("every fighter punches actual face or blocking limb in both directions at t
 });
 
 
+
+test("Inferno uppercut makes exact anatomical contact with every defender in both directions at three aspect ratios",{timeout:60000},async()=>{
+ const bundle=await contactBundle(),browser=await chromium.launch({headless:true,args:["--mute-audio"]});
+ try{for(const size of sizes){
+  const page=await browser.newPage({viewport:size});await init(page,size,bundle.outputFiles[0].text);
+  const cases=signatures.filter(c=>c.attacker==="inferno"&&c.move==="uppercut");
+  const rows=await page.evaluate(cases=>window.runContactCases(cases),cases);
+  assert.equal(rows.length,16);console.log(JSON.stringify({size,...summarize(rows)}));verify(rows);
+  await page.close();
+ }}finally{await browser.close();}
+});

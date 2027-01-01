@@ -158,13 +158,13 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
   function showEffect(asset,x,y,scale,opacity=1,flip=false,back=false){if(!asset){return;}
     const data={url:asset.url,css:{left:x+"%",top:y+"%",width:scale+"%",opacity:String(opacity),zIndex:back?"0":"2",transform: `translate(-50%,-50%) scaleX(${flip?-1:1})`}};if(frameSprites)frameFx=data;else commitEffect(data);}
   function hideEffect(){if(frameSprites){frameFx=null;frameSpark=null;}else {commitEffect(null);commitSpark(null);}}
-  function blockSpark(p,elapsed,blocked=true,level=1,contact=null,contactFrame=0){
+  function blockSpark(p,elapsed,blocked=true,level=1,contact=null,contactFrame=0,scale=1){
     if(!spark||reducedMotion){return;}
     const dir=p===0?1:-1;let grade="single";
     if(blocked){grade="block";}else if(level>=3){grade="triple";}else if(level===2){grade="double";}
     const size=blocked?5:[0,3.8,5.6,7.2][Math.max(1,Math.min(3,level))];let phase="held";
     if(elapsed<30){phase="core";}else if(elapsed<90){phase="burst";}else if(elapsed<180){phase="embers";}
-    const data={blocked,grade,phase,contactFrame,css:{left:(contact?.sparkX??homes[1-p])+"%",top:(contact?.sparkY??50)+"%",width:size+"%",opacity:"1",transform:`translate(-50%,-50%) scaleX(${dir})`}};
+    const data={blocked,grade,phase,contactFrame,css:{left:(contact?.sparkX??homes[1-p])+"%",top:(contact?.sparkY??50)+"%",width:(size*scale)+"%",opacity:"1",transform:`translate(-50%,-50%) scaleX(${dir})`}};
     if(frameSprites){frameSpark=data;}else{commitSpark(data);}
   }
   function renderDazed(i,phase=idlePhase){const n=reducedMotion?0:Math.sin(phase*Math.PI/7);const pose=phase%14<7?"daze":"daze2";renderSprite(i,RETRO_DEFENSE_SPRITES[fighter(i)]?.[pose]?pose:"daze");if(!reducedMotion)spriteTransform(i,`translateX(-50%) rotate(${n*4.2}deg) scaleX(${i===1?-1:1})`);}
@@ -286,6 +286,49 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       sound(job.id,"signature-launch","projectile");
     }
   }
+  function isInfernoUppercut(s){return s.element==="inferno"&&s.sig.pose==="uppercut";}
+  // Original Inferno poses: approach, load on bent knees, low fist, upward drive.
+  // Exact contact remains the existing measured geometry and scoring marker.
+  function uppercutWindup(s){
+    const {p,dir,t,sig,geometry,set,job}=s,q=clamp(t/sig.contact),home=homes[p],close=geometry.x;
+    let pose="wind",pos=home-dir*.9*smooth(q/.19),up=0,asset=null;
+    if(q>=.19&&q<.58){const m=lunge((q-.19)/.39,home-dir*.9,close-dir*3.1);pos=m.x;pose=m.pose;}
+    else if(q>=.58&&q<.77){pose="wind";pos=close-dir*3.1;}
+    else if(q>=.77&&q<.88){pose="bodypunch";pos=close-dir*(3.1-1.6*smooth((q-.77)/.11));}
+    else if(q>=.88&&q<.965){pose="jump";pos=close-dir*(1.5-.85*smooth((q-.88)/.085));up=1.6*Math.sin(Math.PI*(q-.88)/.085);}
+    else if(q>=.965){pose="uppercut";pos=close-dir*.65*(1-smooth((q-.965)/.035));asset=geometry.asset;}
+    renderSprite(p,pose,pos,up,asset);
+    // Hand-bound flame follows the authored low and rising fist, rather than a free-floating projectile.
+    if(q>=.58){const anchors={wind:[.34,.4],bodypunch:[.97,.46],jump:[.96,.29]},xy=anchors[pose];
+      const point=xy?assetPoint(p,spriteAsset(p,pose),xy):null,hand=point?{x:pos+point.x,y:76.5-up-point.up}:handPoint(p,pose,pos,up,geometry);
+      showEffect(set.orb,hand.x,hand.y,2.7+1.5*smooth((q-.58)/.42),.52,p===1,true);}
+    sound(job.id,"signature-charge","charge");
+  }
+  function uppercutHold(s){
+    const {p,dir,geometry,frame,level,elapsed,contactMs,set,impactX,impactY,sig}=s;
+    const up=[0,1.35,3.8][frame],shift=[0,.32,1.15][frame];
+    renderSprite(p,"uppercut",geometry.x-dir*shift,up,geometry.asset);
+    spriteLayer(p,2);showReceiverContact(p,"uppercut",false,frame,level);
+    // Foreground spark identifies contact without hiding both faces and the fist.
+    blockSpark(p,elapsed-contactMs,false,level,geometry,frame,.49);
+    showEffect(set.impact||set.special,impactX+dir*2.7,impactY-2.7,sig.size*[.32,.46,.54][frame],[.38,.55,.42][frame],p===1,true);
+  }
+  function uppercutRecover(s){
+    const {p,o,dir,geometry,sig,post,job,set,level}=s;
+    // A compact upward follow-through, descent and planted recovery. The defender
+    // still receives the existing single knockdown sequence and original fall duration.
+    const q=clamp(post/(job.motionLength*(1-sig.contact))),home=homes[p],close=geometry.x-dir*1.15;
+    let pose,pos,up=0,asset=null;
+    if(q<.46){const f=q/.46;pose="uppercut";pos=close+(home-close)*.36*smooth(f);up=3.8+Math.min(10,Math.max(4,geometry.sparkY-22))*Math.sin(Math.PI*f/2);asset=geometry.asset;}
+    else if(q<.76){const f=(q-.46)/.30;pose="jump";pos=close+(home-close)*(.36+.51*smooth(f));up=(3.8+Math.min(10,Math.max(4,geometry.sparkY-22)))*(1-smooth(f));}
+    else if(q<.89){pose="land";pos=close+(home-close)*.87;}
+    else {pos=home-(home-(close+(home-close)*.87))*(1-smooth((q-.89)/.11));pose=q<.96?"back":"guard";}
+    renderSprite(p,pose,pos,up,asset);
+    if(q<.46){const hand=handPoint(p,pose,pos,up,geometry);showEffect(set.orb,hand.x,hand.y,3.1*(1-q/.46),.42*(1-q/.46),p===1,true);}
+    if(job.fallMs)showKnockdown(o,dir,sig.pose,level,post/job.fallMs);
+    else if(job.snapshot?.health?.[o]===0)renderSprite(o,"hit");
+    if(!job.recoilShake){job.recoilShake=true;shake(level,dir);}
+  }
   function signatureMeleeWindup(s){
     const {p,dir,element,sig,set,t,setup,geometry,job}=s;
     const q=clamp(t/sig.contact),q2=clamp((t-setup)/(sig.contact-setup)),travel=signatureTravel(element,q2);
@@ -357,8 +400,10 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     const s={p,o,dir,element,sig,level,set,col,range,elapsed,contactMs,post,frame,t,geometry,impactX,impactY,setup,launch,job};
     if(!hit){
       if(range)signatureRangeWindup(s);
+      else if(isInfernoUppercut(s))uppercutWindup(s);
       else signatureMeleeWindup(s);
-    }else if(slow)signatureHold(s);
+    }else if(slow){if(isInfernoUppercut(s))uppercutHold(s);else signatureHold(s);}
+    else if(isInfernoUppercut(s))uppercutRecover(s);
     else signatureRecover(s);
     if(hit)sound(job.id,"signature-impact","combo-impact");
     dartLabel(job,hit,col);

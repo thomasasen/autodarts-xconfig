@@ -26,7 +26,20 @@ const custom={
  // with the arm. Do not copy any of the thigh into the rotating arm.
  wraith:{arm:"150,41 182,38 275,34 275,73 205,68 198,86 196,107 178,129 166,132 168,116 174,109 182,83 170,75 150,70",body:"164,41 182,38 275,34 275,73 205,68 198,86 196,107 178,129 166,132 168,116 174,109 182,83 170,75 164,70"}
 };
-const uppercut={p:[119,111],end:[184,13],arm:"112,101 131,78 167,31 178,0 202,0 212,25 199,57 160,105 138,128 112,129",body:"126,101 131,78 167,31 178,0 202,0 212,25 199,57 160,105 138,128 126,129"};
+// Inferno's authored raised fist remains intact. Lower-body compression and a
+// modest forward torso shear put that intact fist at the measured face, with
+// no arm cutout or detached pixels. All geometry is generated once per strike.
+function articulateInfernoUppercut(asset,targetUp){
+ const hand=[184,13],waist=164,shear=.24,upperScale=.94;
+ const h=Math.ceil(targetUp+hand[1]*upperScale),w=Math.ceil(asset.w+waist*shear);
+ const waistY=waist*upperScale,lowerScale=(h-waistY)/(asset.h-waist);
+ if(lowerScale<=0)return null;
+ const bands=Array.from({length:16},(_,i)=>{const y=waist+(asset.h-waist)*i/16,q=(i+1)/16;return {y,height:(asset.h-waist)/16+.8,xScale:1-.18*q*q};});
+ const bandDefs=bands.map((b,i)=>`<clipPath id="leg${i}"><rect y="${b.y}" width="${asset.w}" height="${b.height}"/></clipPath>`).join("");
+ const bandUses=bands.map((b,i)=>`<g transform="translate(${asset.w*.45} 0) scale(${b.xScale} 1) translate(${-asset.w*.45} 0)"><use href="#src" clip-path="url(#leg${i})"/></g>`).join("");
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><image id="src" width="${asset.w}" height="${asset.h}" href="${asset.url}"/><clipPath id="torso"><rect width="${asset.w}" height="${waist+1}"/></clipPath>${bandDefs}</defs><g transform="translate(0 ${waistY}) scale(1 ${lowerScale}) translate(0 ${-waist})">${bandUses}</g><g transform="matrix(1 0 ${-shear} ${upperScale} ${waist*shear} 0)"><use href="#src" clip-path="url(#torso)"/></g></svg>`;
+ return {asset:{url:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg),w,h},anchor:[(hand[0]+(waist-hand[1])*shear)/w,(h-targetUp)/h],angle:0,stanceScale:upperScale,legScale:lowerScale,sourceGroundOffset:0,error:0};
+}
 const poly=(a,w,cut)=>{const [sx,sy,,,top,bot,et,eb]=a;return `${sx+cut},${sy-18} ${sx+24},${top} ${w},${et} ${w},${eb} ${sx+24},${bot} ${sx+cut},${sy+19}`;};
 const points=s=>s.split(" ").map(p=>p.split(",").map(Number));
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -38,9 +51,10 @@ const waists={inferno:[143,135],tidal:[143,139],quake:[149,166],volt:[130,145],t
 export function articulateRetroPunch(fighter,pose,asset,targetUp){
  const a=arms[fighter];
  if(!a||!asset?.url||!Number.isFinite(targetUp)||!(pose==="highpunch"||(fighter==="inferno"&&pose==="uppercut")))return null;
- const special=pose==="uppercut"?uppercut:null,[sx,sy]=special?.p??a,[ex,ey]=special?.end??a.slice(2,4);
- const arm=special?.arm??custom[fighter]?.arm??poly(a,asset.w,-8);
- const body=special?.body??custom[fighter]?.body??poly(a,asset.w,6);
+ if(pose==="uppercut")return articulateInfernoUppercut(asset,targetUp);
+ const [sx,sy]=a,[ex,ey]=a.slice(2,4);
+ const arm=custom[fighter]?.arm??poly(a,asset.w,-8);
+ const body=custom[fighter]?.body??poly(a,asset.w,6);
  targetUp=Math.round(targetUp*1000)/1000;
  const excess=targetUp-(asset.h-ey),stretch=pose==="highpunch"&&excess>45?Math.min(1.13,(upright[fighter]+18)/asset.h,1+(excess-35)/350):1;
  // A rising punch straightens the crouched stance and tucks the forward foot

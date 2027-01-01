@@ -12,6 +12,18 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.16.2] - 2027-01-01
+
+### Fixed
+
+- Nutzerwirkung: Infernos Flammen-Uppercut lädt tief auf, trifft sichtbar am Gesicht, steigt mit drei lesbaren Impact-Frames nach oben und landet anschließend. Der Gegner fällt wie bisher zu Boden und steht wieder auf.
+  Technik: Intakte Originalpose ohne Arm-Ausschnitt, exakt projizierter Kontakt, kleinere Treffereffekte und eigener Bewegungsablauf. Schaden, Trefferzeitpunkt, Soundereignis, Regeln und andere Kämpfer bleiben unverändert.
+
+### Documentation
+
+- Nutzerwirkung: Kurze stumme Full-HD-Spielaufnahme und zwei tatsächliche Kontakt-/Aufstiegsbilder.
+  Technik: [Digitaler Prüfbericht](docs/party-games/retro-combat-uppercut-r1.md), fiktive unabhängige Jury Ø 1,17; physischer Board-/TV-/Audiotest bleibt offen.
+
 ## [3.16.1] - 2027-01-01
 
 Dieser Release-Kandidat enthält die Änderungen seit der letzten veröffentlichten Version 3.15.1 einschließlich der für 3.16.0 vorbereiteten Verbesserungen. Der unveränderliche [Tag v3.16.0](https://github.com/thomasasen/autodarts-xconfig/tree/v3.16.0) wurde nach einer fehlgeschlagenen Mini-Golf-Browserprüfung nicht veröffentlicht; die damaligen Tests erwarteten die alte Anzeige „Eingelocht“, obwohl die Oberfläche bereits „✓ · Gesamt…“ verwendete. Der neue Kandidat korrigiert diese veraltete Testannahme und ergänzt die Animationsüberarbeitung. Die öffentliche Release-Historie überspringt deshalb 3.16.0.
@@ -2776,6 +2788,7 @@ Dieser Release-Kandidat enthält die Änderungen seit der letzten veröffentlich
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.16.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.1...v3.16.2
 [3.16.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.1
 [3.15.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.0...v3.15.1
 [3.15.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.14.0...v3.15.0

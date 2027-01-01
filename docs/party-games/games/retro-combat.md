@@ -18,7 +18,15 @@
 
 [Karte 1: Angriff und Heilung](../media/help/retro-combat-round1-01.png) · [Karte 2: Perfect Combo und Antwort](../media/help/retro-combat-round1-02.png)
 
-## Aktuelle Spielaufnahme – xConfig 3.16.1
+## Neuer Uppercut – xConfig 3.16.2
+
+Infernos Triple-Spezialangriff: tiefe Ausholbewegung, ansteigender Faustkontakt zum Gesicht, drei lesbare Impact-Frames, Aufwärtssprung und Landung. Der getroffene Kämpfer fällt wie zuvor und steht anschließend wieder auf. Der Trefferschaden und die Spielregeln bleiben unverändert.
+
+[Full-HD-Gameplay-Ausschnitt (4,64 s, stumm)](../media/retro-combat-uppercut-v3.16.2.mp4) · [Prüfnachweis](../retro-combat-uppercut-r1.md).
+
+<p><a href="../media/readme/retro-combat-v3.16.2-uppercut-contact.jpg"><img src="../media/readme/retro-combat-v3.16.2-uppercut-contact.jpg" width="350" alt="Uppercut-Kontakt"></a> <a href="../media/readme/retro-combat-v3.16.2-uppercut-rise.jpg"><img src="../media/readme/retro-combat-v3.16.2-uppercut-rise.jpg" width="350" alt="Aufwärtsbewegung aus Gegenrichtung"></a></p>
+
+## Bisherige Spielaufnahme – xConfig 3.16.1
 
 [Gameplay-Demo aller vier Spiele (Full HD, stumm)](../media/arcade-animation-v3.16.1.mp4) · 0:18 Beginn dieses Spiels. Zusätzliche kurze Kampfakzente machen Aufladung, Block, Perfect Combo und Finisher unterscheidbar. Normale Spielgeschwindigkeit, reale Eingaben in zeitlicher Folge; Regeln, Schaden und Trefferfolge bleiben unverändert. Kein physischer Boardtest.
 

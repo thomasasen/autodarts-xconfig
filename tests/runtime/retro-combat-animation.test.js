@@ -264,3 +264,19 @@ test("prefers-reduced-motion keeps only a static banner and never uses an animat
  assert.equal(recording.calls.length,0);assert.equal(f.container.querySelector(".rc-motion-energy").hidden,true);assert.equal(f.container.querySelector(".rc-motion-contact").hidden,true);
  assert.ok([...f.container.querySelectorAll(".rc-motion-banner")].some(n=>!n.hidden&&n.dataset.static==="true"));f.animation.reset();assert.ok([...f.container.querySelectorAll(".rc-motion-accent")].every(n=>n.hidden));f.animation.dispose();assert.equal(f.tasks.size,0);
 });
+
+test("Inferno triple uppercut loads low, rises into one exact contact, jumps and lands in both mirrored directions",()=>{
+ for(const side of [0,1]){
+  const f=fixture(false,side?["tidal","inferno"]:["inferno","tidal"]),attacker=f.nodes["fighter-"+side],defender=f.nodes["fighter-"+(1-side)],spark=f.container.querySelector('[data-rc="block-spark"]');
+  const state={...f.state,activePlayerIndex:side,health:side?[80,100]:[100,80]};
+  f.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"lowkick",segment:"T19",level:3,ring:"T",ringTier:3,damage:20},state);
+  let firstRaised=-1,firstContact=-1,peak=0;const before=[],after=[],frames=new Map();
+  for(let t=0;t<=2672;t+=16){if(t)f.step(16);const a=attacker.dataset.pose,d=defender.dataset.pose;
+   if(a==="uppercut"&&firstRaised<0)firstRaised=t;if(!spark.hidden){firstContact=firstContact<0?t:firstContact;frames.set(spark.dataset.contactFrame,parseFloat(attacker.style.bottom));assert.ok(parseFloat(spark.style.width)<4);}else if(firstContact<0){if(before.at(-1)!==a)before.push(a);assert.equal(d,"guard");}else{if(after.at(-1)!==a)after.push(a);peak=Math.max(peak,parseFloat(attacker.style.bottom));}
+  }
+  assert.ok(before.indexOf("wind")<before.indexOf("bodypunch"));assert.ok(before.indexOf("bodypunch")<before.indexOf("jump"));assert.ok(before.indexOf("jump")<before.indexOf("uppercut"));
+  assert.equal(firstContact,848);assert.ok(firstContact-firstRaised<=48);assert.deepEqual([...frames.keys()],["0","1","2"]);assert.ok(frames.get("0")<frames.get("1")&&frames.get("1")<frames.get("2"));
+  assert.ok(peak>32);assert.ok(after.indexOf("uppercut")<after.indexOf("jump"));assert.ok(after.indexOf("jump")<after.indexOf("land"));assert.ok(after.indexOf("land")<after.indexOf("guard"));
+  assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.phases.find(x=>x.phase==="impact").time,848);assert.equal(f.phases.find(x=>x.phase==="end").time,2672);assert.equal(f.sounds.filter(x=>x.kind==="combo-impact").length,1);assert.deepEqual(f.phases.find(x=>x.phase==="impact").health,state.health);f.animation.dispose();assert.equal(f.tasks.size,0);
+ }
+});

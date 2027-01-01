@@ -140,3 +140,7 @@ Weiterveröffentlichung.
 ## Freigabe-Nachprüfung xConfig 3.16.1
 
 [Unabhängige Freigabe-Nachprüfung](arcade-release-red-team-v3.16.1.md) · [Mediennachweise](arcade-animation-media-v3.16.1.md) · [Aktuelles Gameplay-Video](media/arcade-animation-v3.16.1.mp4). Die digitale Bewertung von exakt 1,20 ersetzt keine technischen Release-Gates oder realen Hardwaretests.
+
+## Uppercut-Nachprüfung xConfig 3.16.2
+
+[Digitaler Prüfbericht und Jury](retro-combat-uppercut-r1.md) · [Neues Uppercut-Spielvideo](media/retro-combat-uppercut-v3.16.2.mp4). Nur Infernos bestehender Triple-Spezialangriff wurde animiert überarbeitet; sämtliche Spielregeln und früheren Nachweise bleiben gültig.
