@@ -5,6 +5,7 @@ import { createRetroMotionAccents } from "./motion-accents.js";
 import { articulateRetroPunch, RETRO_FACE_PIXELS, RETRO_SHIN_PIXELS } from "./contact-geometry.js";
 
 const homes=[26.6,73.4];
+function isInfernoUppercut(s){return s.element==="inferno"&&s.sig.pose==="uppercut";}
 const clamp=(x)=>Math.max(0,Math.min(1,x));
 const smooth=(x)=>{const a=clamp(x);return a*a*(3-2*a);};
 const names={tidal:"FROSTBRECHER",quake:"ERDBEBEN",volt:"DONNERGERICHT",tempest:"STURMWIRBEL",monolith:"STEINBRECHER",inferno:"PHÖNIX",thorn:"DORNENWUCHER",wraith:"SEELENSTURM"};
@@ -286,14 +287,13 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
       sound(job.id,"signature-launch","projectile");
     }
   }
-  function isInfernoUppercut(s){return s.element==="inferno"&&s.sig.pose==="uppercut";}
   // Original Inferno poses: approach, load on bent knees, low fist, upward drive.
   // Exact contact remains the existing measured geometry and scoring marker.
   function uppercutWindup(s){
     const {p,dir,t,sig,geometry,set,job}=s,q=clamp(t/sig.contact),home=homes[p],close=geometry.x;
     let pose="wind",pos=home-dir*.9*smooth(q/.19),up=0,asset=null;
     if(q>=.19&&q<.58){const m=lunge((q-.19)/.39,home-dir*.9,close-dir*3.1);pos=m.x;pose=m.pose;}
-    else if(q>=.58&&q<.77){pose="wind";pos=close-dir*3.1;}
+    else if(q>=.58&&q<.77){pos=close-dir*3.1;}
     else if(q>=.77&&q<.88){pose="bodypunch";pos=close-dir*(3.1-1.6*smooth((q-.77)/.11));}
     else if(q>=.88&&q<.965){pose="jump";pos=close-dir*(1.5-.85*smooth((q-.88)/.085));up=1.6*Math.sin(Math.PI*(q-.88)/.085);}
     else if(q>=.965){pose="uppercut";pos=close-dir*.65*(1-smooth((q-.965)/.035));asset=geometry.asset;}
@@ -320,7 +320,7 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     const q=clamp(post/(job.motionLength*(1-sig.contact))),home=homes[p],close=geometry.x-dir*1.15;
     let pose,pos,up=0,asset=null;
     if(q<.46){const f=q/.46;pose="uppercut";pos=close+(home-close)*.36*smooth(f);up=3.8+Math.min(10,Math.max(4,geometry.sparkY-22))*Math.sin(Math.PI*f/2);asset=geometry.asset;}
-    else if(q<.76){const f=(q-.46)/.30;pose="jump";pos=close+(home-close)*(.36+.51*smooth(f));up=(3.8+Math.min(10,Math.max(4,geometry.sparkY-22)))*(1-smooth(f));}
+    else if(q<.76){const f=(q-.46)/.3;pose="jump";pos=close+(home-close)*(.36+.51*smooth(f));up=(3.8+Math.min(10,Math.max(4,geometry.sparkY-22)))*(1-smooth(f));}
     else if(q<.89){pose="land";pos=close+(home-close)*.87;}
     else {pos=home-(home-(close+(home-close)*.87))*(1-smooth((q-.89)/.11));pose=q<.96?"back":"guard";}
     renderSprite(p,pose,pos,up,asset);
