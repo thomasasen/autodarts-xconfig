@@ -33,11 +33,7 @@ Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffne
 | Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-r5-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-round1-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
 
 ## Neu in xConfig 3.16.2: Infernos Flammen-Uppercut
-
-Der Triple-Spezialangriff lädt tief auf, steigt nach dem sichtbaren Gesichtskontakt dynamisch aufwärts und endet mit einer Landung. Der Gegner fällt zu Boden und steht wieder auf. Die Spielregeln und der Schaden bleiben unverändert.
-
-[Kurzes Gameplay-Video (Full HD, 4,64 s, ohne Ton)](docs/party-games/media/retro-combat-uppercut-v3.16.2.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md) · [Digitaler Prüfbericht](docs/party-games/retro-combat-uppercut-r1.md).
-
+Der Triple-Spezialangriff lädt tief auf, steigt nach dem sichtbaren Gesichtskontakt dynamisch aufwärts und endet mit einer Landung. Der Gegner fällt zu Boden und steht wieder auf. Die Spielregeln und der Schaden bleiben unverändert. [Kurzes Gameplay-Video (Full HD, 4,64 s, ohne Ton)](docs/party-games/media/retro-combat-uppercut-v3.16.2.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md) · [Digitaler Prüfbericht](docs/party-games/retro-combat-uppercut-r1.md).
 <p><a href="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-contact.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-contact.jpg" width="350" alt="Inferno: sichtbarer Uppercut-Gesichtskontakt"></a> <a href="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-rise.jpg"><img src="docs/party-games/media/readme/retro-combat-v3.16.2-uppercut-rise.jpg" width="350" alt="Inferno: steigender Uppercut aus Gegenrichtung"></a></p>
 
 ## Arcade-Animationen in xConfig 3.16.1 – aktuelle Spielaufnahmen
