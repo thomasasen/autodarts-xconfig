@@ -19,7 +19,55 @@ test("the 16 additional non-media xConfig transforms preserve exact browser DOM,
   for(const x of builds){const p=await browser.newPage({viewport:{width:1280,height:1000},reducedMotion:"reduce"});pages.push(p);p.on("pageerror",e=>errors.push(e.message));await p.route("**/*",r=>{network.push(r.request().url());return r.abort()});await p.setContent('<!doctype html><section id="ad-xconfig-panel-host"></section>');await p.addScriptTag({content:x.outputFiles[0].text});await p.evaluate(()=>{const s=document.createElement("style");s.textContent=window.audit.styleText;document.head.append(s);document.querySelector("#ad-xconfig-panel-host").style.display="block";});}
   const ids=await pages[0].evaluate(()=>["",...window.audit.features.filter(f=>f.featureKey!=="board-surround").map(f=>f.featureKey)]);assert.equal(ids.length,29);
   const hash=x=>createHash("sha256").update(x).digest("hex");
-  for(const id of ids){const data=[];for(const p of pages){await p.evaluate(id=>{const a=window.audit;document.querySelector("#ad-xconfig-panel-host").replaceChildren(a.buildShellContent(document,{activeSettingsFeatureKey:id,updateStatus:{},settingsTransfer:{}},a.features));},id);await p.evaluate(async()=>{await document.fonts.ready;await Promise.race([Promise.all([...document.images].filter(img=>img.loading!=="lazy").map(img=>img.decode().catch(()=>{}))),new Promise(r=>window.setTimeout(r,350))]);});const dom=await p.locator("#ad-xconfig-panel-host").evaluate(n=>n.outerHTML),png=await p.screenshot({animations:"disabled"});data.push([hash(dom),hash(png)]);}
+  const render=async(p,id)=>{
+   await p.evaluate(id=>{const a=window.audit;document.querySelector("#ad-xconfig-panel-host").replaceChildren(a.buildShellContent(document,{activeSettingsFeatureKey:id,updateStatus:{},settingsTransfer:{}},a.features));},id);
+   // Exact viewport PNGs need decoded *visible* lazy assets, not a 350ms
+   // deadline that silently accepts incomplete paint.
+   await p.evaluate(async()=>{
+    await document.fonts.ready;
+    const visible=[...document.images].filter(img=>{const r=img.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<window.innerHeight&&r.bottom>0&&r.left<window.innerWidth&&r.right>0;});
+    await Promise.all(visible.map(img=>img.decode()));
+    await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+   });
+   return p.locator("#ad-xconfig-panel-host").evaluate(n=>n.outerHTML);
+  };
+  const stationary=async(p,time)=>{
+   const snapshot=await p.evaluate(async time=>{
+    const animations=document.getAnimations();for(const a of animations)a.pause();
+    await Promise.all(animations.map(a=>a.ready));for(const a of animations)a.currentTime=time;
+    await new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve)));
+    return animations.map(a=>[a.playState,a.currentTime]);
+   },time);
+   assert.ok(snapshot.every(([state,t])=>state==="paused"&&t===time),"animation clock not stationary");
+   return snapshot.length;
+  };
+  const screenshot=async(p)=>hash(await p.screenshot({animations:"allow"}));
+  for(const id of ids){const data=[];for(const p of pages){
+   // Deterministic two renders on every page, never a retry-to-match loop.
+   // Identical cold DOMs have produced different 12px image-edge rasters;
+   // warm decoded/composited assets before canonical pixel capture, while
+   // still comparing the cold DOM and asserting its exact rerender parity.
+   const cold=await render(p,id);await stationary(p,0);await screenshot(p);
+   const dom=await render(p,id);assert.equal(hash(cold),hash(dom),"cold/warm DOM differs for "+(id||"overview"));
+   const pngs=[],phaseDoms=[];
+   for(const time of id==="checkout-target-highlights"?[0,300]:[0]){
+    const count=await stationary(p,time);
+    if(id==="checkout-target-highlights")assert.ok(count>0,"checkout animation must exist");
+    pngs.push(await screenshot(p));phaseDoms.push(hash(await p.locator("#ad-xconfig-panel-host").evaluate(n=>n.outerHTML)));
+   }
+   if(id==="checkout-target-highlights"){
+    assert.notEqual(pngs[0],pngs[1],"distinct animation phases should render differently");
+    // A real pixel-only change outside the compared host must still be caught.
+    // Use the exact same screenshot pathway, then verify full restoration.
+    if(p===pages[1]){
+     const mutation=await p.addStyleTag({content:"[data-adxconfig-checkout-target-highlights-preview]{opacity:.85!important}"});
+     await stationary(p,300);assert.notEqual(await screenshot(p),pngs[1],"visual mutation escaped exact PNG gate");
+     assert.equal(hash(await p.locator("#ad-xconfig-panel-host").evaluate(n=>n.outerHTML)),phaseDoms[1],"pixel-only mutation changed host DOM");
+     await mutation.evaluate(n=>n.remove());await stationary(p,300);
+     assert.equal(await screenshot(p),pngs[1],"restored visual snapshot must match exactly");
+    }
+   }
+   data.push([hash(cold),hash(dom),...phaseDoms,...pngs]);}
    assert.deepEqual(data[0],data[1],"DOM/pixels differ for "+(id||"overview"));}
   const configOutputs=[];for(const p of pages)configOutputs.push(await p.evaluate(()=>{
    const a=window.audit,opts={exportedAt:"2026-12-30T12:00:00Z",appVersion:"3.13.0",descriptors:a.xconfigDescriptors};
