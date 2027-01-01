@@ -1,6 +1,7 @@
 import { RETRO_ARENAS, RETRO_SPRITES, RETRO_EFFECTS, RETRO_OUTCOMES } from "./assets.js";
 import { RETRO_DEFENSE_SPRITES } from "./defense-assets.js";
 import { retroDartFeedback, retroVictoryFeedback } from "./feedback.js";
+import { createRetroMotionAccents } from "./motion-accents.js";
 import { articulateRetroPunch, RETRO_FACE_PIXELS, RETRO_SHIN_PIXELS } from "./contact-geometry.js";
 
 const homes=[26.6,73.4];
@@ -82,13 +83,14 @@ function signatureMeleePose({sig,element,t,setup,launch},punching,chamber){
 }
 function receiveContactPose(pose,blocked){if(!blocked){return "guard";}return pose==="lowkick"?"blockLow":"blockHigh";}
 function receiverAnchor(pose,blocked,receivePose){if(blocked){return receivePose;}if(pose==="lowkick"){return "leg";}return pose==="cast"?"body":"head";}
-export function createRetroCombatAnimation({container,windowRef,audio,now=()=>performance.now(),schedule=setTimeout,unschedule=clearTimeout,onIdle=()=>{},onPhase=()=>true}) {
+export function createRetroCombatAnimation({container,windowRef,audio,now=()=>performance.now(),schedule=setTimeout,unschedule=clearTimeout,onIdle=()=>{},onPhase=()=>true,motionBackend="native"}) {
   const $=(key)=>container.querySelector(`[data-rc="${key}"]`);
   const stage=$("stage"), sprites=[$("fighter-0"),$("fighter-1")], fx=$("fx"), impact=$("impact"),impactTitle=$("impact-title"),impactDetail=$("impact-detail");
   const spark=container.ownerDocument?.createElement("span");if(spark){spark.className="rc-block-spark";spark.dataset.rc="block-spark";spark.hidden=true;spark.setAttribute("aria-hidden","true");const shards=container.ownerDocument.createElement("i");shards.className="rc-spark-shards";spark.appendChild(shards);stage?.appendChild(spark);}
   const frameRequest=windowRef?.requestAnimationFrame?.bind(windowRef)??((fn)=>schedule(()=>fn(now()),16));
   const frameCancel=windowRef?.cancelAnimationFrame?.bind(windowRef)??unschedule;
   const reducedMotion=Boolean(windowRef?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const accents=createRetroMotionAccents({stage,impact,prompt:$("prompt"),backend:motionBackend,reducedMotion,now});
   let queue=[],players=[],current=null,timer=null,stageId=null,disposed=false,counter=0,dead=null,winner=null,idleTimer=null,idlePhase=0,running=false;
   const fired=new Set();let dazed=null, finishedSpecial=false;let frameSprites=null,frameFx=null,frameSpark=null;const renderedSprites=[null,null];let renderedFx=null,renderedSpark=null;let lastOutcome=null,outcomeTimer=null;const OUTCOME_HOLD_MS=1800;
   function fighter(i){return players[i]?.fighter||["inferno","tidal"][i];}
@@ -175,7 +177,7 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     // Keep the accepted result through a subsequent ordinary windup. A new
     // contact replaces it immediately; the Combo announcement stays legible.
     if(lastOutcome&&now()<lastOutcome.until&&job.action!=="perfect"&&job.action!=="perfect-heal"){displayOutcome();return;}label(f.title,color,f.before,subtle);}
-  function sound(id,phase,kind){const key=id+":"+phase;if(fired.has(key))return;fired.add(key);const j=current;audio?.effect(kind,{pose:j?.pose,level:j?.event?.level??1,ring:j?.event?.ring,durationMs:Math.max(100,j?.length?j.length-(now()-j.start):1000),fighter:fighter(j?.player??0),defenderFighter:fighter(1-(j?.player??0)),variantKey:`${j?.snapshot?.seed??0}:${j?.snapshot?.visit?.id??0}:${j?.snapshot?.visit?.darts?.length??0}:${j?.event?.segment??j?.action??""}:${phase}`,stage:stageId});}
+  function sound(id,phase,kind){const key=id+":"+phase;if(fired.has(key))return;fired.add(key);const j=current;audio?.effect(kind,{pose:j?.pose,level:j?.event?.level??1,ring:j?.event?.ring,durationMs:Math.max(100,j?.length?j.length-(now()-j.start):1000),fighter:fighter(j?.player??0),defenderFighter:fighter(1-(j?.player??0)),variantKey:`${j?.snapshot?.seed??0}:${j?.snapshot?.visit?.id??0}:${j?.snapshot?.visit?.darts?.length??0}:${j?.event?.segment??j?.action??""}:${phase}`,stage:stageId});accents.cue(j,kind);}
   function victorySound(job){const key=job.id+":win";if(fired.has(key))return;fired.add(key);const data={flawless:job.snapshot.health[job.player]===100,matchEnded:job.snapshot.matchWinner===job.player};if(typeof audio?.victory==="function")audio.victory(data);else audio?.effect("victory");}
   function shake(level=3,dir=1){if(!stage||reducedMotion)return;stage.classList.remove("is-shake");stage.dataset.shakeStrength=level===2?"double":"triple";stage.dataset.shakeDirection=dir===1?"right":"left";stage.getBoundingClientRect();stage.classList.add("is-shake");}
   function clearIdle(){if(idleTimer!==null){unschedule(idleTimer);idleTimer=null;}}
@@ -465,12 +467,13 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     timer=null;if(disposed||!current)return;
     const job=current,u=clamp((now()-job.start)/job.length);
     beginFrame();if(reducedMotion)animateReduced(job,u);else animateAt(u,job);endFrame();
+    accents.frame(job,{fx:frameFx,spark:frameSpark,color:colors[fighter(job.player)]});
     if(job.event?.type==="dart"&&!job.impacted&&u>=impactAt(job)){job.impacted=true;onPhase(job,"impact");}
     if(u<1||(job.action==="prompt"&&job.voicePending&&now()-job.start<2600)){timer=frameRequest(tick);return;}
     if(job.action==="prompt"&&job.voicePending){job.voicePending=false;audio?.cancelTransient?.();}
     if(job.action==="ko"){dazed=1-job.player;idlePhase=0;}
     if(job.action==="finish"||job.action==="win"){dead=1-job.player;winner=job.player;dazed=null;finishedSpecial=job.action==="finish"||!!job.specialAftermath;}
-    current=null;onPhase(job,"end");if(queue.length)startNext();else{idle();onIdle();}
+    accents.clear();current=null;onPhase(job,"end");if(queue.length)startNext();else{idle();onIdle();}
   }
   function startNext(){
     if(disposed||current||!queue.length)return;clearIdle();cancelOutcomeTimer();const job=queue.shift();if(!job.feedback)clearOutcome();
@@ -523,8 +526,8 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     const job=make(event,state);
     if(job){queue.push({...job,id:++counter,event,snapshot:state});if(job.action==="finish")queue.push({id:++counter,player:job.player,action:"win",length:1750,victory:retroVictoryFeedback(state,job.player),specialAftermath:true,event,snapshot:state});startNext();}
   }
-  let preload=[];function setFighters(next){clearOutcome();players=next??[];running=true;dead=null;winner=null;dazed=null;finishedSpecial=false;preload=[];try{const unique=new Set();for(const p of players){const set=RETRO_SPRITES[p.fighter];for(const asset of [...Object.values(set||{}),...Object.values(RETRO_DEFENSE_SPRITES[p.fighter]||{}),...Object.values(RETRO_EFFECTS[p.fighter]||{})]){if(!asset?.url||unique.has(asset.url))continue;unique.add(asset.url);const pre=new windowRef.Image();pre.src=asset.url;preload.push(pre);Promise.resolve(pre.decode?.()).catch(()=>{});}}}catch { /* optional selected-fighter preloading */ }idle();}
+  let preload=[];function setFighters(next){accents.clear();clearOutcome();players=next??[];running=true;dead=null;winner=null;dazed=null;finishedSpecial=false;preload=[];try{const unique=new Set();for(const p of players){const set=RETRO_SPRITES[p.fighter];for(const asset of [...Object.values(set||{}),...Object.values(RETRO_DEFENSE_SPRITES[p.fighter]||{}),...Object.values(RETRO_EFFECTS[p.fighter]||{})]){if(!asset?.url||unique.has(asset.url))continue;unique.add(asset.url);const pre=new windowRef.Image();pre.src=asset.url;preload.push(pre);Promise.resolve(pre.decode?.()).catch(()=>{});}}}catch { /* optional selected-fighter preloading */ }idle();}
   function setStage(next){if(!next||next===stageId)return;stageId=next;if(stage&&RETRO_ARENAS[next])stage.style.backgroundImage=`url("${RETRO_ARENAS[next]}")`;audio?.music(next);}
-  function reset(){clearOutcome();running=false;preload.length=0;clearIdle();if(timer!==null)frameCancel(timer);timer=null;queue=[];current=null;dead=null;winner=null;dazed=null;finishedSpecial=false;stageId=null;fired.clear();idle();}
-  return {setFighters,setStage,enqueue,isAnimating:()=>!!current||queue.length>0,pendingCount:()=>queue.filter(j=>j.event?.type==="dart").length+(current?.event?.type==="dart"?1:0),reset,dispose(){disposed=true;reset();spark?.remove();}};
+  function reset(){accents.clear();clearOutcome();running=false;preload.length=0;clearIdle();if(timer!==null)frameCancel(timer);timer=null;queue=[];current=null;dead=null;winner=null;dazed=null;finishedSpecial=false;stageId=null;fired.clear();idle();}
+  return {setFighters,setStage,enqueue,isAnimating:()=>!!current||queue.length>0,pendingCount:()=>queue.filter(j=>j.event?.type==="dart").length+(current?.event?.type==="dart"?1:0),reset,dispose(){disposed=true;reset();accents.dispose();spark?.remove();}};
 }

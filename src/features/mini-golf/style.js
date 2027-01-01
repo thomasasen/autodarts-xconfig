@@ -79,6 +79,13 @@ export const MINI_GOLF_STYLES = `
 @media(max-height:650px){.mg-results{width:88%;padding:6px;max-height:76%}.mg-results .mg-result-row{padding:3px 6px}.mg-results .mg-result-grid{gap:4px}.mg-player-sub{font-size:clamp(10px,.95vw,15px)}}
 @media(orientation:portrait){.mg-results{width:96%;max-height:96%;padding:7px}.mg-results .mg-result-grid{grid-template-columns:1fr}}
 
+/* Event accents are decorative, never dim or move the authoritative target/status text. */
+.mg-target-card,.mg-status-message,.mg-results>strong{position:relative}
+.mg-accent-cue{position:absolute;pointer-events:none;left:8%;right:8%;bottom:1px;height:3px;border-radius:4px;background:currentColor;opacity:0;transform-origin:center}
+.mg-hole-cue,.mg-result-cue{background:#ffdf77;bottom:-4px}
+.mg-results .mg-result-row[data-winner="true"]{border-color:#ffdf77;box-shadow:inset 0 0 0 1px #ffdf7738}
+@media(prefers-reduced-motion:reduce){.mg-accent-cue{display:none}}
+
 /* Eight roster rows must fit above the status even with the demo controls
    wrapped at a 960×540 video display; active name remains large in the footer. */
 @media(max-height:600px){

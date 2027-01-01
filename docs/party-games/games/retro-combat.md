@@ -12,11 +12,18 @@
 
 ## Spielerklärung (zwei Bildkarten)
 
-Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+Öffne eine Karte in voller Größe. Die unveränderten Regelkarten erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen; aktuelle Bewegungsabläufe zeigt die neue Demo. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
 
 <p><a href="../media/help/retro-combat-round1-01.png"><img src="../media/help/retro-combat-round1-01.png" width="450" alt="Retro Combat: Angriff und Heilung"></a> <a href="../media/help/retro-combat-round1-02.png"><img src="../media/help/retro-combat-round1-02.png" width="450" alt="Retro Combat: Perfect Combo und Antwort"></a></p>
 
 [Karte 1: Angriff und Heilung](../media/help/retro-combat-round1-01.png) · [Karte 2: Perfect Combo und Antwort](../media/help/retro-combat-round1-02.png)
+
+## Aktuelle Spielaufnahme – xConfig 3.16.1
+
+[Gameplay-Demo aller vier Spiele (Full HD, stumm)](../media/arcade-animation-v3.16.1.mp4) · 0:18 Beginn dieses Spiels. Zusätzliche kurze Kampfakzente machen Aufladung, Block, Perfect Combo und Finisher unterscheidbar. Normale Spielgeschwindigkeit, reale Eingaben in zeitlicher Folge; Regeln, Schaden und Trefferfolge bleiben unverändert. Kein physischer Boardtest.
+
+<p><a href="../media/readme/retro-combat-v3.16.1-combo.jpg"><img src="../media/readme/retro-combat-v3.16.1-combo.jpg" width="350" alt="Perfect Combo"></a> <a href="../media/readme/retro-combat-v3.16.1-finish.jpg"><img src="../media/readme/retro-combat-v3.16.1-finish.jpg" width="350" alt="Finisher-Ziel mit einem Dart übrig"></a></p>
+
 
 <a id="retro-combat-gameplay-demo-51-sekunden"></a>
 

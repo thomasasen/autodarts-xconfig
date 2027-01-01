@@ -12,7 +12,9 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
-## [3.16.0] - 2027-01-01
+## [3.16.1] - 2027-01-01
+
+Dieser Release-Kandidat enthält die Änderungen seit der letzten veröffentlichten Version 3.15.1 einschließlich der für 3.16.0 vorbereiteten Verbesserungen. Der unveränderliche [Tag v3.16.0](https://github.com/thomasasen/autodarts-xconfig/tree/v3.16.0) wurde nach einer fehlgeschlagenen Mini-Golf-Browserprüfung nicht veröffentlicht; die damaligen Tests erwarteten die alte Anzeige „Eingelocht“, obwohl die Oberfläche bereits „✓ · Gesamt…“ verwendete. Der neue Kandidat korrigiert diese veraltete Testannahme und ergänzt die Animationsüberarbeitung. Die öffentliche Release-Historie überspringt deshalb 3.16.0.
 
 ### Added
 
@@ -32,10 +34,17 @@ direkt zu einer versionierten Release-Sektion.
 - Nutzerwirkung: Kleinere Installation und effizientere Mini-Golf-Berechnungen; ein optionaler Leistungsmodus reduziert die visuelle Last weiter.
   Technik: Elf verlustfreie WebP-Runtime-Derivate ersetzen große Inline-PNGs; begrenzte exakte Such- und Grafik-Caches, unveränderter 25-MiB-Paketgrenzwert. Keine Behauptung problemloser Bildraten auf jedem Gerät.
 
+### Fixed
+
+- Nutzerwirkung: Cannon Clash zeigt den Siegesmoment sichtbar zum Ende des bestehenden Burgeinsturzes; Retro Combat betont besondere Angriffe, Blocks, Combo und Finisher mit passenderen visuellen Akzenten.
+  Technik: Korrigierte CSS-Kaskade und Synchronisierung, begrenzte native Web-Animations-Effekte; Trefferwertung, Kontaktphasen, Sound und Spielablauf bleiben unverändert.
+- Nutzerwirkung: Vault Cracker zeigt Treffer, Schlossöffnung und Fehlversuche klarer; Mini Golf hebt Ziele, bestätigtes Einlochen und das Ergebnis hervor, ohne Angaben oder Eingabe zu verzögern.
+  Technik: Ereignisgebundene dekorative Animationen, keine forcierten Layout-Neustarts, Abbruch bei Pause/Reset/Entfernung; reduzierte Bewegung und sichtbare statische Endzustände bleiben unterstützt. Anime.js wurde vergleichend geprüft, aber nicht aufgenommen.
+
 ### Documentation
 
 - Nutzerwirkung: Acht aktualisierte bebilderte Karten, Text-Alternative, nachvollziehbare Regeln und technische Nachweise für alle vier lokalen Arcade-Spiele.
-  Technik: Fiktive unabhängige Jury, deterministische Simulation und lokale Browser-Fixtures; realer Board-/TV-/Audio-Praxistest bleibt offen. Historische Videos sind als solche gekennzeichnet.
+  Technik: Fiktive unabhängige Jury, deterministische Simulation und lokale Browser-Fixtures; realer Board-/TV-/Audio-Praxistest bleibt offen. Neue 60-Sekunden-Gameplay-Demo (Full HD, ohne Ton), acht aktuelle Screenshots und aktualisierte Anleitungen; ältere Videos sind als historische Referenzen gekennzeichnet.
 
 ## [3.15.1] - 2026-12-31
 
@@ -2767,7 +2776,7 @@ direkt zu einer versionierten Release-Sektion.
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
-[3.16.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.0
+[3.16.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.1
 [3.15.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.0...v3.15.1
 [3.15.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.14.0...v3.15.0
 [3.14.0]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.13.0...v3.14.0

@@ -1,6 +1,7 @@
 import {createRequire} from "node:module";
 /* global window, document, MiniGolf, process, MutationObserver */
 import test from "node:test";
+import {awaitGolfSettled,assertGolfHole} from "./helpers/mini-golf-contract.mjs";
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {userscriptScopedPlugins,USERSCRIPT_ASSET_LOADERS,USERSCRIPT_BROWSER_TARGETS,USERSCRIPT_MINIFY_WHITESPACE,buildUserscriptBanner} from "../scripts/userscript-build-config.mjs";
@@ -17,9 +18,8 @@ test("actual Mini Golf tile, solo five hole completion and deterministic pinball
  const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"});try{
  const {el,errors,requests}=await open(page);await page.getByRole("button",{name:"Spieler 2 entfernen"}).click();await el("difficulty").selectOption("hard");await el("start").click();assert.equal(await el("sim").isVisible(),true);assert.equal(await page.locator(".mg-player").count(),1);
  const fire=async(number,bed)=>{await el("number").fill(String(number));await el("bed").selectOption(bed);await el("fire").click();};
- const idle=()=>page.waitForFunction(()=>!["AUSHOLEN","SCHLAG","BALL ROLLT","BALL GESTOPPT","FEHLWURF"].includes(document.querySelector(".mg-status-message")?.textContent));
  await fire(6,"inner");await el("undo").click();assert.match(await page.locator(".mg-strokes").textContent(),/BAHN 0\/9/);
- let total=0;const courses=createGolfCourses(5,"hard",0);for(let h=0;h<courses.length;h++){const c=courses[h],route=solveGolfCourse(c,{difficulty:"hard"});assert.ok(route);await page.waitForFunction(name=>document.querySelector(".mg-course-name")?.textContent===name,c.name);let count=0;for(const shot of route){await fire(shot.number,shot.bed);count++;total++;if(count===3&&count<route.length){await el("takeout").click();count=0;}}await idle();assert.match(await page.locator(".mg-player-sub").textContent(),/Eingelocht/);await el("takeout").click();}
+ let total=0;const courses=createGolfCourses(5,"hard",0);for(let h=0;h<courses.length;h++){const c=courses[h],route=solveGolfCourse(c,{difficulty:"hard"});assert.ok(route);await page.waitForFunction(name=>document.querySelector(".mg-course-name")?.textContent===name,c.name);let count=0;for(const shot of route){await fire(shot.number,shot.bed);count++;total++;await awaitGolfSettled(page);if(count===3&&count<route.length){await el("takeout").click();count=0;}}await assertGolfHole(page,route.length,total);await el("takeout").click();}
  await page.locator(".mg-results").waitFor();assert.match(await page.locator(".mg-results").textContent(),new RegExp(total+" Schl"));assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);await page.evaluate(()=>window.stop());assert.equal(await page.locator(".mg-shell").count(),0);assert.equal(await page.locator("main button").count(),1);
  }finally{await browser.close();}
 });
@@ -29,8 +29,8 @@ test("actual Mini Golf eight players and no clipped panels on two landscape size
 test("visible cup trajectory survives committed score; prominent result remains with takeout", {timeout:30000}, async()=>{
  const browser=await chromium.launch({headless:true,args:["--mute-audio"]}),page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"no-preference"});try{
  const {el,errors}=await open(page);await page.getByRole("button",{name:"Spieler 2 entfernen"}).click();await el("difficulty").selectOption("hard");await el("start").click();const c=createGolfCourses(5,"hard",0)[0],route=solveGolfCourse(c,{difficulty:"hard"});assert.equal(route.length,2);for(const shot of route){await el("number").fill(String(shot.number));await el("bed").selectOption(shot.bed);await el("fire").click();if(shot!==route.at(-1))await page.waitForFunction(()=>document.querySelector(".mg-status-message")?.textContent.includes("DEIN WURF"));}
- await page.waitForFunction(()=>document.querySelector(".mg-player-sub")?.textContent.includes("Eingelocht")&&document.querySelector(".mg-status-message")?.textContent==="BALL ROLLT");
- assert.equal(await page.locator("[data-mg-active-ball]").count(),1);await page.waitForFunction(()=>document.querySelector(".mg-status-message")?.textContent.includes("LOCH GESCHAFFT"));
+ await page.waitForFunction(()=>document.querySelector(".mg-player-sub")?.textContent==="\u2713 \u00b7 Gesamt 2"&&document.querySelector(".mg-status-message")?.textContent==="BALL ROLLT"&&document.querySelectorAll("[data-mg-active-ball]").length===1,null,{timeout:10000});
+ await assertGolfHole(page,2,2);
  assert.equal(await page.locator("[data-mg-active-ball]").count(),0);assert.match(await page.locator(".mg-status-message").textContent(),/LOCH GESCHAFFT.*PFEILE ENTNEHMEN/);await page.waitForTimeout(1400);assert.match(await page.locator(".mg-status-message").textContent(),/LOCH GESCHAFFT/);
  assert.equal(await el("takeout").isEnabled(),true);assert.deepEqual(errors,[]);await page.evaluate(()=>window.stop());
  }finally{await browser.close();}

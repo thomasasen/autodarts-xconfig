@@ -23,7 +23,7 @@ Bei einer frischen Installation und beim Anwenden von `Empfohlene Standards` ble
 
 ## Lokale Arcade-Spiele: visuelle Spielerklärungen
 
-Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Die Karten in xConfig 3.16.0 erklären die lokalen Regeln; frühere Versionen behalten ihre unveränderlichen Karten. [Historische Optimierungsdemo (Full HD, 2:03, ohne Ton)](docs/party-games/media/arcade-optimization-round1-demo.mp4) · [Jurybericht](docs/party-games/arcade-optimization-jury-round1.md).
+Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffnen. Die Karten im xConfig-Release-Kandidaten 3.16.1 erklären die lokalen Regeln; frühere Versionen behalten ihre unveränderlichen Karten. [Historische Optimierungsdemo (Full HD, 2:03, ohne Ton)](docs/party-games/media/arcade-optimization-round1-demo.mp4) · [Jurybericht](docs/party-games/arcade-optimization-jury-round1.md).
 
 | Spiel | Karte 1: Ziel | Karte 2: Ergebnis | Regeln |
 | --- | --- | --- | --- |
@@ -31,6 +31,16 @@ Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffne
 | Vault Cracker | [Exakten Code treffen](docs/party-games/media/help/vault-cracker-round1-01.png) | [Schlösser und Sieg](docs/party-games/media/help/vault-cracker-round1-02.png) | [Spielanleitung](docs/party-games/games/vault-cracker.md#spielererklaerung) |
 | Retro Combat | [Angriff und Heilung](docs/party-games/media/help/retro-combat-round1-01.png) | [Perfect Combo und Antwort](docs/party-games/media/help/retro-combat-round1-02.png) | [Spielanleitung](docs/party-games/games/retro-combat.md#spielererklaerung) |
 | Mini Golf | [Richtung und Kraft](docs/party-games/media/help/mini-golf-r5-01.png) | [Schläge und Ergebnis](docs/party-games/media/help/mini-golf-round1-02.png) | [Spielanleitung](docs/party-games/games/mini-golf.md#spielererklaerung) |
+
+## Arcade-Animationen in xConfig 3.16.1 – aktuelle Spielaufnahmen
+
+[Gameplay-Demo aller vier Spiele (Full HD, ca. 61 Sekunden, ohne Ton)](docs/party-games/media/arcade-animation-v3.16.1.mp4). Tatsächlich ausgeführte lokale Simulationen in normalem Spieltempo; kein physisches Dartboard und keine Musik. Die Abschnitte beginnen bei 0:00 (Cannon), 0:06 (Vault), 0:18 (Retro) und 0:52 (Mini Golf). Die folgenden Bilder öffnen die Originalaufnahmen; weitere aktuelle Screenshots, Regeln und Erklärungen stehen in den jeweiligen Spielanleitungen oben.
+
+| Cannon Clash · Siegessequenz | Vault Cracker · Schloss geöffnet | Retro Combat · Combo | Mini Golf · Loch geschafft |
+| --- | --- | --- | --- |
+| [![Cannon Clash: Burg fällt, Sieger eingeblendet](docs/party-games/media/readme/cannon-clash-v3.16.1-winner.jpg)](docs/party-games/media/readme/cannon-clash-v3.16.1-winner.jpg) | [![Vault Cracker: Grün signalisiert das geöffnete Schloss](docs/party-games/media/readme/vault-cracker-v3.16.1-unlock.jpg)](docs/party-games/media/readme/vault-cracker-v3.16.1-unlock.jpg) | [![Retro Combat: Perfect Combo](docs/party-games/media/readme/retro-combat-v3.16.1-combo.jpg)](docs/party-games/media/readme/retro-combat-v3.16.1-combo.jpg) | [![Mini Golf: tatsächliches Einlochen](docs/party-games/media/readme/mini-golf-v3.16.1-hole.jpg)](docs/party-games/media/readme/mini-golf-v3.16.1-hole.jpg) |
+
+Die folgenden älteren Referenzen bleiben zur Dokumentation der früheren Spielstände erhalten.
 
 <a id="retro-combat-gameplay-demo-51-sekunden"></a> <a id="retro-combat-gameplay-vorschau-25-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-50-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-70-sekunden"></a> <a id="retro-combat-aktuelle-gameplay-demo-76-sekunden"></a>
 
@@ -43,17 +53,12 @@ Wähle auf der lokalen Spielkachel **?**, um die zwei Einsteigerkarten zu öffne
 [Gameplay-Referenz v3.14.0 mit Ton (Full HD, 54,6 s)](docs/party-games/media/retro-combat-demo-v3.14.0.mp4) · [Spielanleitung](docs/party-games/games/retro-combat.md)
 
 <a id="vault-cracker-demo-video-32-sekunden"></a>
-## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
+## Vault Cracker: historische Gameplay-Vorschau v3.11.0 (25 Sekunden)
 
-**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Knackt die fünf Schlösser mit exakten Dart-Summen. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/vault-cracker.md). [Aktuelle Bedienungsansicht (Testfixture)](docs/party-games/media/readme/vault-cracker-round1-controls.jpg).
+**Tresor knacken · 1-8 Spieler · Gemeinsam oder gegeneinander.** Knackt die fünf Schlösser mit exakten Dart-Summen. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/vault-cracker.md). [Historische Bedienungsansicht (Optimierungsrunde 1)](docs/party-games/media/readme/vault-cracker-round1-controls.jpg).
 
 <p><a href="docs/party-games/media/readme/vault-cracker-code.jpg"><img src="docs/party-games/media/readme/vault-cracker-code.jpg" width="350" alt="Exakt 1 Punkt fehlt zum nächsten Schloss" title="Exakt 1 Punkt fehlt zum nächsten Schloss"></a> <a href="docs/party-games/media/readme/vault-cracker-open.jpg"><img src="docs/party-games/media/readme/vault-cracker-open.jpg" width="350" alt="Vorzeitiger Sieger mit 1 von 5 Codes" title="Vorzeitiger Sieger mit 1 von 5 Codes"></a></p>
-<details>
-<summary>▶ Gameplay-Vorschau ansehen (25 s)</summary>
-
-https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5
-
-</details>
+[Historische Gameplay-Vorschau ansehen (25 s)](https://github.com/user-attachments/assets/b7cc9383-b23b-409c-abee-a2885e3f36e5)
 
 [Originalvideo mit Ton ansehen oder herunterladen (32 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/vault-cracker-demo-v3.11.0.mp4) · [Spielanleitung](docs/party-games/games/vault-cracker.md)
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.11.0 mit dem leisen Originalsoundtrack Code Red. [Musiklizenz und vollständige Quelle (GPL-2.0-only)](docs/party-games/music/code-red/README.md).
@@ -63,12 +68,7 @@ Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches
 **Burgen-Duell · 2-8 Spieler · Blau gegen Rot.** Darttreffer lösen sichtbare Kanonenangriffe aus. Die vollständigen Regeln stehen in der [Spielanleitung](docs/party-games/games/cannon-clash.md).
 
 <p><a href="docs/party-games/media/readme/cannon-clash-attack.jpg"><img src="docs/party-games/media/readme/cannon-clash-attack.jpg" width="350" alt="BIG HIT mit T20: 60 Punkte und Burgschaden" title="BIG HIT mit T20: 60 Punkte und Burgschaden"></a> <a href="docs/party-games/media/readme/cannon-clash-victory.jpg"><img src="docs/party-games/media/readme/cannon-clash-victory.jpg" width="350" alt="ON FIRE x3: gegnerische Burg bei 0 XP" title="ON FIRE x3: gegnerische Burg bei 0 XP"></a></p>
-<details>
-<summary>▶ Gameplay-Vorschau ansehen (22 s)</summary>
-
-https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc
-
-</details>
+[Historische Gameplay-Vorschau ansehen (22 s)](https://github.com/user-attachments/assets/0bbf811c-5c3e-41f0-b0dd-13d2bdef25fc)
 
 [Originalvideo mit Ton ansehen oder herunterladen (22 s)](https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/main/docs/party-games/media/cannon-clash-demo-v3.10.3.mp4) · [Spielanleitung](docs/party-games/games/cannon-clash.md)
 Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches Video: xConfig 3.10.3 mit originalen Spielgeräuschen.
@@ -84,7 +84,7 @@ Screenshots: mit simulierten Würfen, nicht von einem echten Board. Historisches
 
 Cannon Clash, Vault Cracker, Retro Combat und Mini Golf verwenden dieselbe Spieler-Konfiguration: Name, Mensch oder Bot Stufe 1–11, bei Bots zusätzlich Tempo (realistisch oder schnell). Spielabhängige Auswahl wie Teams, Anzahl der Plätze und Fighter bleibt erhalten. Das echte Board ist vom Simulationsmodus getrennt; die lokalen Spielgrafiken werden nicht als native Dartboards erkannt. Retro Combat nutzt die gesamte Spielfläche, Vault Cracker passt Schrift und Anzeige an die Fensterhöhe an. Beim Schließen wird die unveränderte native Autodarts-Oberfläche wieder sichtbar. Bei Cannon Clash, Vault Cracker und Retro Combat erscheint eine sichtbare Aktivierungshilfe, wenn der Board Manager verbunden ist, aber die Wurferkennung gestoppt wurde, die den lokalen Board Manager in einer neuen Registerkarte öffnet. Dort die Erkennung manuell starten und anschließend die lokale Partie erneut verbinden.
 
-[Gemeinsame Tastenhilfe, sichere Board-Pause, Vollbild und Bildschirm-Wachhaltung](docs/party-games/README.md#einheitliche-bedienung-der-lokalen-arcade-spiele). [Optimierungsrunde 2: Arcade-Abend, Probeturnus und Highlights](docs/party-games/arcade-optimization-round2-plan.md). [Konfigurationsprüfung Runde 3](docs/party-games/arcade-optimization-round3-config-plan.md). [Bot-Strategie und Fairness Runde 4](docs/party-games/arcade-optimization-jury-round4.md). [Bot-Vorausplanung und alle elf Stufen Runde 5](docs/party-games/arcade-optimization-jury-round5.md). [Freigabeprüfung 3.16.0](docs/party-games/arcade-release-red-team-20270101.md).
+[Gemeinsame Tastenhilfe, sichere Board-Pause, Vollbild und Bildschirm-Wachhaltung](docs/party-games/README.md#einheitliche-bedienung-der-lokalen-arcade-spiele). [Optimierungsrunde 2: Arcade-Abend, Probeturnus und Highlights](docs/party-games/arcade-optimization-round2-plan.md). [Konfigurationsprüfung Runde 3](docs/party-games/arcade-optimization-round3-config-plan.md). [Bot-Strategie und Fairness Runde 4](docs/party-games/arcade-optimization-jury-round4.md). [Bot-Vorausplanung und alle elf Stufen Runde 5](docs/party-games/arcade-optimization-jury-round5.md). [Historische Kandidatenprüfung 3.16.0 (nicht veröffentlicht)](docs/party-games/arcade-release-red-team-20270101.md). [Animationsüberarbeitung 3.16.1](docs/party-games/arcade-animation-red-team-r1.md).
 
 ## Installieren
 

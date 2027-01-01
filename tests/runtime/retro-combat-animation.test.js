@@ -6,10 +6,10 @@ import { RETRO_DEFENSE_SPRITES } from "../../src/features/retro-combat/defense-a
 
 import { createRetroCombatState, reduceRetroCombat, RETRO_COMBAT_FIGHTERS } from "../../src/domain/retro-combat-rules.js";
 
-function fixture(reduced=false,roster=["inferno","tidal"]) {
+function fixture(reduced=false,roster=["inferno","tidal"],motionBackend="native") {
   const doc=new FakeDocument(),container=doc.createElement("div"),nodes={};
   doc.body.appendChild(container);
-  for(const key of ["stage","fighter-0","fighter-1","fx","impact","impact-title","impact-detail"]){
+  for(const key of ["stage","fighter-0","fighter-1","fx","impact","impact-title","impact-detail","prompt"]){
     const node=doc.createElement(key.startsWith("fighter")||key==="fx"?"img":"div");
     node.setAttribute("data-rc",key);container.appendChild(node);nodes[key]=node;
   }
@@ -19,7 +19,7 @@ function fixture(reduced=false,roster=["inferno","tidal"]) {
   function step(ms){const until=now+ms;while(true){const next=[...tasks].filter(([,task])=>task.due<=until).sort((a,b)=>a[1].due-b[1].due)[0];if(!next)break;tasks.delete(next[0]);now=next[1].due;next[1].fn();}now=until;}
   const players=roster.map((fighter,i)=>({fighter,name:i?"B":"A",id:String(i),kind:"human"}));
   const audio={effect(kind){sounds.push({kind,time:now});},announce(text){sounds.push({kind:text,time:now});}};
-  const animation=createRetroCombatAnimation({container,windowRef:{matchMedia:()=>({matches:reduced})},audio,now:()=>now,schedule,unschedule,onPhase(job,phase){phases.push({action:job.action,phase,time:now,health:job.snapshot.health,event:job.event});}});
+  const animation=createRetroCombatAnimation({container,windowRef:{matchMedia:()=>({matches:reduced})},audio,now:()=>now,schedule,unschedule,motionBackend,onPhase(job,phase){phases.push({action:job.action,phase,time:now,health:job.snapshot.health,event:job.event});}});
   animation.setFighters(players);
   return {animation,step,nodes,sounds,phases,tasks,container,state:{players,health:[100,38],activePlayerIndex:0,round:1}};
 }
@@ -232,4 +232,35 @@ test("defender block absorbs contact while staying planted and never enters a da
   for(let i=0;i<100;i++){f.step(16);assert.equal(parseFloat(d.style.left),home);assert.notEqual(d.dataset.pose,"down");assert.notEqual(d.dataset.pose,"airhit");if(!spark.hidden){held=true;transforms.add(d.style.transform);}}
   assert.ok(held);assert.equal(transforms.size,3);assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.sounds.filter(x=>x.kind==="block").length,1);f.animation.dispose();
  }
+});
+
+
+// A recording adapter with no RAF of its own demonstrates the accent cue
+// contract without browser timing. Both visual policies execute the same
+// authored sprite and actual scoring/sound phases under the same test clock.
+function motionRecorder(){const calls=[],canceled=[];return {calls,canceled,backend(element,frames,timing){const record={element,frames,timing};calls.push(record);return {finished:new Promise(()=>{}),cancel(){canceled.push(record);}};}};}
+function ordinaryTrace(f){return {sprites:[f.nodes["fighter-0"],f.nodes["fighter-1"]].map(n=>({pose:n.dataset.pose,src:n.src,left:n.style.left,bottom:n.style.bottom,transform:n.style.transform})),fx:{src:f.nodes.fx.src,hidden:f.nodes.fx.hidden,left:f.nodes.fx.style.left,top:f.nodes.fx.style.top},title:f.nodes["impact-title"].textContent,detail:f.nodes["impact-detail"].textContent,sounds:[...f.sounds],phases:[...f.phases]};}
+test("decorative motion preserves authored sprite, projectile, hit, scoring and sound timeline exactly",()=>{
+ const recording=motionRecorder(),a=fixture(false,["tidal","inferno"],"off"),b=fixture(false,["tidal","inferno"],recording.backend);
+ const sequence=[{type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"T20",ring:"T",ringTier:3,level:3,damage:20},{type:"dart",playerIndex:1,kind:"blocked",move:"lowkick",segment:"MISS",damage:0},{type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"T19",ring:"T",ringTier:3,level:3,damage:30,baseDamage:20,perfectCombo:true,perfectComboDamage:10},{type:"finisher-available",playerIndex:0,prompt:"FINISH HIM"},{type:"finisher-triggered",playerIndex:0}];
+ for(const event of sequence){a.animation.enqueue(event,a.state);b.animation.enqueue(event,b.state);}
+ for(let t=0;t<15000;t+=80){a.step(80);b.step(80);assert.deepEqual(ordinaryTrace(a),ordinaryTrace(b));}
+ // 16 authored cue boundaries across charge/travel/contact/Combo/Finish; two layers per cue.
+ assert.equal(recording.calls.length,32);
+ assert.ok(recording.calls.every(x=>x.frames.every(frame=>Object.keys(frame).every(key=>["opacity","transform"].includes(key)))));
+ assert.ok(recording.calls.every(x=>x.timing.duration>0&&x.timing.duration<=820));
+ assert.ok(recording.calls.some(x=>x.element.parentNode?.dataset.rcMotion==="energy"));assert.ok(recording.calls.some(x=>x.element.parentNode?.dataset.rcMotion==="contact"));assert.ok(recording.calls.some(x=>x.element.parentNode?.dataset.rcMotion==="banner"));
+ a.animation.dispose();b.animation.dispose();assert.equal(a.tasks.size,0);assert.equal(b.tasks.size,0);assert.equal(recording.canceled.length,recording.calls.length);assert.equal(b.container.querySelectorAll(".rc-motion-accent").length,0);
+});
+test("decorative charge follows the existing hand anchor and correction/reset removes all accents",()=>{
+ const recording=motionRecorder(),f=fixture(false,["tidal","inferno"],recording.backend);
+ f.animation.enqueue({type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"T20",ring:"T",ringTier:3,level:3,damage:20},f.state);
+ const energy=f.container.querySelector(".rc-motion-energy");let observed=0;
+ for(let i=0;i<35;i++){f.step(16);if(!energy.hidden){assert.equal(energy.style.left,f.nodes.fx.style.left);assert.equal(energy.style.top,f.nodes.fx.style.top);observed++;}}
+ assert.ok(observed>0);f.animation.reset();assert.equal(energy.hidden,true);assert.ok(recording.canceled.length>0);assert.equal(f.tasks.size,0);f.animation.dispose();
+});
+test("prefers-reduced-motion keeps only a static banner and never uses an animated accent backend",()=>{
+ const recording=motionRecorder(),f=fixture(true,["inferno","tidal"],recording.backend);f.animation.enqueue({type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"T19",level:3,damage:30,baseDamage:20,perfectCombo:true,perfectComboDamage:10},f.state);f.step(450);
+ assert.equal(recording.calls.length,0);assert.equal(f.container.querySelector(".rc-motion-energy").hidden,true);assert.equal(f.container.querySelector(".rc-motion-contact").hidden,true);
+ assert.ok([...f.container.querySelectorAll(".rc-motion-banner")].some(n=>!n.hidden&&n.dataset.static==="true"));f.animation.reset();assert.ok([...f.container.querySelectorAll(".rc-motion-accent")].every(n=>n.hidden));f.animation.dispose();assert.equal(f.tasks.size,0);
 });

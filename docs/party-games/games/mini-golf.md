@@ -8,22 +8,29 @@
 
 
 <a id="spielererklaerung"></a>
-**xConfig 3.16.0:** aktuelle Bildkarten und Originalansichten der tatsächlich ausgeführten Browser-Simulation, mit drei unabhängig wählbaren Zielhilfen, überarbeiteter Scorecard und neuen Varied-Bahnen.
+**Statische Regelkarten und historische Prüfaufnahmen:** mit drei unabhängig wählbaren Zielhilfen, überarbeiteter Scorecard und neuen Varied-Bahnen.
 
 [Volle Hilfe](../media/readme/mini-golf-round1-hard-full.jpg) · [Richtung](../media/readme/mini-golf-round1-hard-direction.jpg) · [Ohne Hilfe](../media/readme/mini-golf-round1-hard-off.jpg) · [Neue Bahn](../media/readme/mini-golf-round1-new-course.jpg) · [Pfeile entnehmen](../media/readme/mini-golf-round1-takeout.jpg) · [Scorecard](../media/readme/mini-golf-round1-scorecard.jpg).
 
 
 ## Spielerklärung (zwei Bildkarten)
 
-Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+Öffne eine Karte in voller Größe. Die unveränderten Regelkarten erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen; aktuelle Bewegungsabläufe zeigt die neue Demo. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
 
 <p><a href="../media/help/mini-golf-r5-01.png"><img src="../media/help/mini-golf-r5-01.png" width="450" alt="Mini Golf: Richtung und Kraft"></a> <a href="../media/help/mini-golf-round1-02.png"><img src="../media/help/mini-golf-round1-02.png" width="450" alt="Mini Golf: Schläge und Ergebnis"></a></p>
 
 [Karte 1: Richtung und Kraft](../media/help/mini-golf-r5-01.png) · [Karte 2: Schläge und Ergebnis](../media/help/mini-golf-round1-02.png)
 
-## Mini Golf (Lokal) – Stand xConfig 3.16.0
+## Aktuelle Spielaufnahme – xConfig 3.16.1
 
-Eigenständige, originale lokale Variante: 1–8 Menschen/Bots, 5/10/15/20 Löcher (19 normale Layouts und drei Flipper-Finalen), vier exakte Kraftzonen oder ausdrücklich gewählter Drei-Kraft-Kompatibilitätsmodus. Die Zahl gibt die Wurfrichtung anhand der eingeblendeten festen Zahlenrose an (20 oben, 6 rechts, 3 unten, 11 links; alle zwanzig Segmente in echter Reihenfolge). Die Bahnansicht selbst kann von einer Bahn zur nächsten drehen, niemals die Zahlenrose. Single innen ist leicht, Triple mittel, Single außen kräftig, Double stark. SB ist ein kurzer, DB ein noch kürzerer physikalischer Putt zum Loch, ohne Einlochmagnet. MISS zählt einen Schlag ohne Ballbewegung (kurze Luftschlag-Animation). Jede Aufnahme umfasst drei gewertete Pfeile; nur Einlochen oder neun Bahnschläge beenden sie früher. Erst danach wechselt das bestätigte leere Board den Spieler. Eine frühere Entnahme behält den Spieler und die bereits gewerteten Schläge; die verbleibenden Pfeile werden weiter gezählt. Niedrigste Gesamtschlagzahl gewinnt; bei Gleichstand mehr eingelochte Bahnen, anschließend geteilter Platz.
+[Gameplay-Demo aller vier Spiele (Full HD, stumm)](../media/arcade-animation-v3.16.1.mp4) · 0:52 Beginn dieses Spiels. Zielwechsel, Einlochen und Ergebnis erhalten kurze optische Akzente. Die Zahl und der Ring bleiben ununterbrochen lesbar; die Animation ändert weder Physik noch Wertung. Der Ausschnitt zeigt zwei echte simulierte D2 auf der ersten Bahn. Kein physischer Boardtest.
+
+<p><a href="../media/readme/mini-golf-v3.16.1-target.jpg"><img src="../media/readme/mini-golf-v3.16.1-target.jpg" width="350" alt="Ziel D2 am ersten Abschlag"></a> <a href="../media/readme/mini-golf-v3.16.1-hole.jpg"><img src="../media/readme/mini-golf-v3.16.1-hole.jpg" width="350" alt="Loch geschafft nach zwei Schlägen"></a></p>
+
+
+## Mini Golf (Lokal) – Stand xConfig 3.16.1
+
+Eigenständige, originale lokale Variante: 1–8 Menschen/Bots, 5/10/15/20 Löcher (19 normale Layouts und drei Flipper-Finalen), vier exakte Kraftzonen oder ausdrücklich gewählter Drei-Kraft-Kompatibilitätsmodus. Die Zahl gibt die Wurfrichtung anhand der eingeblendeten festen Zahlenrose an (20 oben, 6 rechts, 3 unten, 11 links; alle zwanzig Segmente in echter Reihenfolge). Die Bahnansicht selbst kann von einer Bahn zur nächsten drehen, niemals die Zahlenrose. Bei vier Kraftzonen ist Single innen leicht, Triple mittel, Single außen kräftig, Double stark. Im Drei-Kraft-Kompatibilitätsmodus sind beide Singles leicht; Triple bleibt mittel, Double stark. SB ist ein kurzer, DB ein noch kürzerer physikalischer Putt zum Loch, ohne Einlochmagnet. MISS zählt einen Schlag ohne Ballbewegung (kurze Luftschlag-Animation). Jede Aufnahme umfasst drei gewertete Pfeile; nur Einlochen oder neun Bahnschläge beenden sie früher. Erst danach wechselt das bestätigte leere Board den Spieler. Eine frühere Entnahme behält den Spieler und die bereits gewerteten Schläge; die verbleibenden Pfeile werden weiter gezählt. Niedrigste Gesamtschlagzahl gewinnt; bei Gleichstand mehr eingelochte Bahnen, anschließend geteilter Platz.
 
 **Schwierigkeit und Zielhilfe sind getrennte Einstellungen.** Die physische Schwierigkeit betrifft Fangradius und Fanggeschwindigkeit des Lochs sowie sichtbare Hindernisabmessungen: Leicht 23/135 und schmaler, Mittel 19/113 in Standardgröße, Schwer 16/98 und größer. Fünf neue, eigenständig gestaltete Herausforderungen der abwechslungsreichen Runde verwenden eine stärker abgestufte Hindernisgröße (72/100/128 %, bei der Zwillingslagune 122 % in Schwer). Das ändert dieselben sichtbaren physischen Konturen, nicht Dartnummern, Ballradius, Ring-Kraft oder Board-Bed. Die ursprünglichen Bahnen behalten ihre zertifizierten Profile (86/100/110 %).
 

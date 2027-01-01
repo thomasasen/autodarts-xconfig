@@ -282,7 +282,7 @@ export function buildStyleText() {
 @keyframes xc-cc-smoke-big{0%{opacity:0;transform:scale(.7)}18%{opacity:.95;transform:scale(1.35)}100%{opacity:0;transform:translateY(-21px) scale(2.1)}}
 .${ROOT_CLASS} .xc-cc-castle--hit{animation:xc-cc-castle-hit 320ms ease-out;transform-box:fill-box;transform-origin:50% 100%}
 .${ROOT_CLASS} .xc-cc-banner--hit{animation:xc-cc-banner-hit 380ms cubic-bezier(.16,1.4,.36,1) both}
-.${ROOT_CLASS} .xc-cc-banner--win{animation:xc-cc-banner-win 650ms cubic-bezier(.16,1.4,.36,1) both}
+.${ROOT_CLASS} .xc-cc-banner.xc-cc-banner--win{animation:xc-cc-banner-win 650ms cubic-bezier(.16,1.4,.36,1) both}
 .${ROOT_CLASS} .xc-cc-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .${ROOT_CLASS} .xc-cc-confetti-piece{position:absolute;top:-24px;display:block;border-radius:2px;animation:xc-cc-confetti-fall linear forwards}
 @keyframes xc-cc-banner-in{from{transform:translateY(-8px) scale(.85);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
@@ -316,6 +316,8 @@ export function buildStyleText() {
 .${ROOT_CLASS} .xc-cc-collapse-fragment,.${ROOT_CLASS} .xc-cc-collapse-block{animation:xc-cc-collapse-fragment var(--xc-duration) var(--xc-delay) cubic-bezier(.36,.05,.78,.9) both}
 .${ROOT_CLASS} .xc-cc-collapse-dust-puff{animation:xc-cc-collapse-dust 700ms var(--xc-dust-delay) ease-out both;transform-box:fill-box;transform-origin:center}
 .${ROOT_CLASS}.xc-cc-win-delayed .xc-cc-banner-layer,.${ROOT_CLASS}.xc-cc-win-delayed .xc-cc-outcome{animation:xc-cc-victory-reveal 250ms ${CASTLE_COLLAPSE_MS}ms ease-out both}
+/* Keep the winner pop visible: its parent is hidden through castle collapse. */
+.${ROOT_CLASS}.xc-cc-win-delayed .xc-cc-banner--win{animation-delay:${CASTLE_COLLAPSE_MS}ms}
 @keyframes xc-cc-ripple{from{opacity:.12;transform:translateX(-8px) scaleX(.8)}to{opacity:.62;transform:translateX(10px) scaleX(1.13)}}
 @keyframes xc-cc-glide{0%{transform:translate(-23px,9px)}55%{transform:translate(78px,-21px)}100%{transform:translate(152px,2px)}}
 @keyframes xc-cc-flicker{from{transform:scale(.94,.88) skewX(5deg)}to{transform:scale(1.06,1.08) skewX(-5deg);fill:#fcd34d}}

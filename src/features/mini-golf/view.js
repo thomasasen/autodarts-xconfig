@@ -1,6 +1,8 @@
 import { arcadeHighlightEntries, arcadeHighlightCardMarkup } from "../../shared/party-games/arcade-highlights.js";
 import { SEGMENT_ORDER } from "../../shared/dartboard-geometry.js";
 import { MINI_GOLF_STYLES } from "./style.js";
+import { createArcadeMotionScope } from "../../shared/party-games/arcade-motion.js";
+import { createGolfPresentation } from "./presentation.js";
 import { createGolfScene, isGolfGraphicsMode, recommendationLabel } from "./scene.js";
 
 const PALETTE = ["#9bf171","#f9cb5b","#62cdff","#fa8db4","#dab7ff","#ff8c56","#65eed1","#d7dded"];
@@ -36,7 +38,7 @@ function aimMarkup({actual,target,active,ring,bed,course,power,unavailable,direc
     const powerRows=ring.map(z=>'<i data-ring="'+z[0]+'" data-on="'+(bed===z[0])+'"></i>').join(""),ringRows=ring.map(z=>'<span class="mg-ring-row" data-selected="'+(bed===z[0])+'">'+esc(z[1])+' · '+["","kurz","mittel","kräftig","maximal"][z[2]]+'</span>').join("");
     const obstacleKey=course?.bumpers?.length||course?.spinners?.length||course?.slingshots?.length?'<div class="mg-bull-key">Bumper · Spinner · Slingshot</div>':"",tunnelKey=course?.tunnels?.length?'<div class="mg-bull-key">Tunnel: EIN → AUS</div>':"";
     let targetLabel="KEIN ZIEL";if(actual){targetLabel=bed==="miss"?"DANEBEN · +1 SCHLAG":"TREFFER";}else if(target){targetLabel=active?.kind==="bot"?"BOT-TIPP":"EMPFOHLENER DART";}
-    return '<div class="mg-target-card"><span class="mg-label">'+targetLabel+'</span><strong class="mg-target-number'+(bed.includes("bull")||bed==="miss"?" mg-target-bull":"")+'">'+esc(target?.text??"-")+'</strong><span class="mg-target-zone">'+esc(target?.ring??unavailable)+'</span></div><details class="mg-coach-details"><summary>Ring- und Bull-Hilfe</summary><div class="mg-bull-key">Zahl = Richtung · Ring = Kraft<br>SB: Äußerer Bull · kurz<br>DB: Bullseye · sehr kurz<br>Direkt zum Loch, ohne Magnet</div><div class="mg-power" aria-label="Ringzonen von innen nach außen · Kraft '+power+'">'+powerRows+'</div><div class="mg-ring-key">'+ringRows+'</div>'+obstacleKey+tunnelKey+'</details>';
+    return '<div class="mg-target-card"><span class="mg-target-cue mg-accent-cue" aria-hidden="true"></span><span class="mg-label">'+targetLabel+'</span><strong class="mg-target-number'+(bed.includes("bull")||bed==="miss"?" mg-target-bull":"")+'">'+esc(target?.text??"-")+'</strong><span class="mg-target-zone">'+esc(target?.ring??unavailable)+'</span></div><details class="mg-coach-details"><summary>Ring- und Bull-Hilfe</summary><div class="mg-bull-key">Zahl = Richtung · Ring = Kraft<br>SB: Äußerer Bull · kurz<br>DB: Bullseye · sehr kurz<br>Direkt zum Loch, ohne Magnet</div><div class="mg-power" aria-label="Ringzonen von innen nach außen · Kraft '+power+'">'+powerRows+'</div><div class="mg-ring-key">'+ringRows+'</div>'+obstacleKey+tunnelKey+'</details>';
 }
 function nextAfterClear(state){const count=state.players.length;for(let i=1;i<=count;i++){const n=(state.activePlayerIndex+i)%count;if(!state.scores[n].done){return "Danach Spieler "+(n+1);}}return state.holeIndex+1<state.courses.length?"Danach nächste Bahn":"Danach Ergebnis";}
 function unavailableLabel(rawStatus,displayStatus,final){
@@ -58,6 +60,7 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     const el=documentRef.createElement(tag);el.className=`mg-${cls}${cls==="players"||cls==="aim"?" mg-panel":""}`;root.append(el);regions[cls]=el;
   }
   regions.status.setAttribute("aria-live","polite");regions.aim.setAttribute("aria-live","polite");regions.aim.setAttribute("aria-atomic","true");
+  const presentation=createGolfPresentation({root,motion:createArcadeMotionScope({document:documentRef})});
   const cache={};
   const set=(key,markup)=>{if(cache[key]!==markup){regions[key].innerHTML=markup;cache[key]=markup;}};
   let scene,sceneMarker,sceneMarkup,graphicsMode="quality";
@@ -98,15 +101,17 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     const final=["finished","complete","series-over"].includes(rawStatus)||state.status==="series-over";
     root.setAttribute("data-final",String(final));
     const standings=state.standings?.length?state.standings:players.map((p,i)=>({index:i,name:p.name,total:num(scoreFor(state,p,i).total),holesHoled:num(scoreFor(state,p,i).holesHoled),holeInOnes:num(scoreFor(state,p,i).holeInOnes),best:scoreFor(state,p,i).history?.length?Math.min(...scoreFor(state,p,i).history.map(h=>h.strokes)):null})).sort((a,b)=>a.total-b.total||b.holesHoled-a.holesHoled);
-    const resultRows=final?standings.map(row=>'<div class="mg-result-row"><span>'+esc(row.place??standings.findIndex(x=>x.total===row.total&&x.holesHoled===row.holesHoled)+1)+'. '+esc(row.name)+'</span><b>'+num(row.total)+' Schläge · '+num(row.holesHoled)+' eingelocht</b><small>'+num(row.holeInOnes)+' Hole-in-One · Beste Bahn: '+esc(row.best??"–")+'</small></div>').join(""):"";
+    const resultRows=final?standings.map(row=>{const place=row.place??standings.findIndex(x=>x.total===row.total&&x.holesHoled===row.holesHoled)+1;return '<div class="mg-result-row" data-winner="'+(place===1)+'"><span>'+esc(place)+'. '+esc(row.name)+'</span><b>'+num(row.total)+' Schläge · '+num(row.holesHoled)+' eingelocht</b><small>'+num(row.holeInOnes)+' Hole-in-One · Beste Bahn: '+esc(row.best??"–")+'</small></div>';}).join(""):"";
     const scorecard=final?'<details class="mg-scorecard"><summary>Schläge je Bahn ansehen</summary><div class="mg-scorecard-scroll"><table aria-label="Schläge je Bahn"><thead><tr><th scope="col">Spieler</th>'+state.courses.map((_,i)=>'<th scope="col">'+(i+1)+'</th>').join("")+'<th scope="col">Σ</th></tr></thead><tbody>'+standings.map(row=>{const s=scoreFor(state,players[row.index],row.index);return '<tr><th scope="row" title="'+esc(row.name)+'">'+esc(row.name)+'</th>'+state.courses.map((_,i)=>'<td>'+esc(s.history?.[i]?.strokes??"–")+'</td>').join("")+'<td>'+num(row.total)+'</td></tr>';}).join("")+'</tbody></table></div></details>':"";
-    const results=final?'<div class="mg-results"><strong>TURNIERERGEBNIS</strong><div class="mg-result-grid">'+resultRows+'</div>'+scorecard+arcadeHighlightCardMarkup(arcadeHighlightEntries("golf",state))+'</div>':"";
+    const results=final?'<div class="mg-results"><strong>TURNIERERGEBNIS<span class="mg-result-cue mg-accent-cue" aria-hidden="true"></span></strong><div class="mg-result-grid">'+resultRows+'</div>'+scorecard+arcadeHighlightCardMarkup(arcadeHighlightEntries("golf",state))+'</div>':"";
     paintCourse(course,state,recommendation,animationPosition,results,swing,cameraRecommendation);
     const unavailable=unavailableLabel(rawStatus,displayStatus,final);
     set("aim",final?"":aimMarkup({actual,target,active,ring,bed,course,power,unavailable,directionHint:actual?null:directionHint,freeAim:!actual&&freeAim}));
     const clearHint=!swing&&state.status==="waiting-takeout"&&state.players?.length?`<small>${esc(nextAfterClear(state))}</small>`:"";
-    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}"><span class="mg-turn-name">${idx+1}. ${esc(active?.name??"")}</span><b class="mg-strokes">BAHN ${num(score.strokes)}/9 SCHLÄGE</b></span><strong class="mg-status-message">${esc(displayStatus)}${clearHint}</strong><span class="mg-darts">PFEILE ${Math.min(3,darts)}/3</span>`);
+    set("status",`<span class="mg-turn" title="${esc(active?.name??"")}"><span class="mg-turn-name">${idx+1}. ${esc(active?.name??"")}</span><b class="mg-strokes">BAHN ${num(score.strokes)}/9 SCHLÄGE</b></span><strong class="mg-status-message">${esc(displayStatus)}${clearHint}<span class="mg-hole-cue mg-accent-cue" aria-hidden="true"></span></strong><span class="mg-darts">PFEILE ${Math.min(3,darts)}/3</span>`);
+    presentation.update({kind,target,bed,holeIndex:state.holeIndex??0,playerIndex:idx,strokes:num(score.strokes),holed:Boolean(score.holed),swinging:Boolean(swing),displayStatus,final,paused:state.status==="paused"||rawStatus==="paused"||displayStatus.startsWith("VERBINDUNG UNTERBROCHEN")});
   }
-  function dispose(){scene?.dispose();root.remove();style.remove();}
-  return {render,setGraphicsMode,dispose};
+  function resetPresentation(){presentation.reset();}
+  function dispose(){resetPresentation();scene?.dispose();root.remove();style.remove();}
+  return {render,setGraphicsMode,resetPresentation,dispose};
 }

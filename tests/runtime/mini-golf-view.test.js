@@ -125,7 +125,7 @@ test("result shows tied places, best hole, hole-in-one and accessible per-hole s
  state.scores[0]={...state.scores[0],history:[{strokes:4,holed:true}],total:4};
  state.standings=[{index:0,place:1,name:"A",total:4,holesHoled:1,holeInOnes:0,best:4},{index:1,place:1,name:"B",total:4,holesHoled:1,holeInOnes:1,best:1}];
  f.view.render(state);
- assert.match(f.course.innerHTML,/1\. A.*1\. B/s);assert.match(f.course.innerHTML,/1 Hole-in-One · Beste Bahn: 1/);
+ assert.match(f.course.innerHTML,/1\. A.*1\. B/s);assert.equal((f.course.innerHTML.match(/data-winner="true"/g)??[]).length,2);assert.match(f.course.innerHTML,/1 Hole-in-One · Beste Bahn: 1/);
  assert.match(f.course.innerHTML,/Schläge je Bahn ansehen.*<th scope="col">1<\/th>.*<td>4<\/td>/s);
  assert.equal(f.aim.innerHTML,"");assert.equal((f.status.innerHTML.match(/TURNIER BEENDET/g)??[]).length,1);
 });

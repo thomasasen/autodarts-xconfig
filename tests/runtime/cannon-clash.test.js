@@ -1855,6 +1855,8 @@ test("castle collapse uses independent clipped pieces and delays win presentatio
   }
   const styles=buildStyleText();
   assert.match(styles,/xc-cc-collapse-fragment var\(--xc-duration\)/);
+  assert.match(styles,/xc-cc-win-delayed \.xc-cc-banner--win\{animation-delay:900ms\}/);
+  assert.match(styles,/\.xc-cc-banner\.xc-cc-banner--win\{animation:xc-cc-banner-win/);
   assert.doesNotMatch(styles,/xc-cc-falling:not\(:empty\)/);
   assert.doesNotMatch(styles,/@keyframes xc-cc-collapse\{/);
 });

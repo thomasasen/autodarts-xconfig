@@ -191,7 +191,7 @@ function asRoster(initialPlayers) {
 
 export function mountRetroCombatDemo(container, {
   production = false, windowRef = container?.ownerDocument?.defaultView, gmRequest, fetchLobby, onClose,
-  random = Math.random, now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout, initialPlayers,tournamentSession,
+  random = Math.random, now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout, initialPlayers,tournamentSession,motionBackend="native",
 } = {}) {
   if (!container?.ownerDocument) throw new TypeError("Retro Combat requires a container");
   const doc = container.ownerDocument;
@@ -278,7 +278,7 @@ export function mountRetroCombatDemo(container, {
     if (phase === "start" || phase === "impact" || phase === "prompt" || phase === "end") render();
     return true;
   }
-  const animation = createRetroCombatAnimation({ container, windowRef, audio, now, schedule, unschedule, onIdle: visualIdle, onPhase: visualPhase });
+  const animation = createRetroCombatAnimation({ container, windowRef, audio, now, schedule, unschedule, onIdle: visualIdle, onPhase: visualPhase,motionBackend });
   function clearVisual({keepMusic=false}={}) {
     visualQueue.length = 0; shownBonuses.clear(); stopMusicOnIdle = false; visualStage = null;
     animation.reset(); audio.cancelTransient(); if(!keepMusic)audio.stopMusic(); display = null; finishPromptKey = null; victoryPrompt = null; presentedAction = null; cinematicPrompt=null;

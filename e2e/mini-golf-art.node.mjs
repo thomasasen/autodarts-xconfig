@@ -1,6 +1,7 @@
 import {createRequire} from "node:module";
 /* global document, window, URL, Image, requestAnimationFrame, process, MiniGolf */
 import test from "node:test";
+import {awaitGolfSettled,assertGolfHole} from "./helpers/mini-golf-contract.mjs";
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 import {chromium} from "playwright";
@@ -35,8 +36,8 @@ test("canonical loader caches verified original art offline, rejects corrupted/m
   hashes.push(createHash("sha256").update(data).digest("hex"));
   if(process.env.AD_MG_SCREENSHOTS)await page.screenshot({path:process.env.AD_MG_SCREENSHOTS+"/dogleg-resource-"+scenario+".png"});
   const reads=await page.evaluate(()=>window.resourceReads.filter(x=>x==="mini-golf-art-v1").length);assert.equal(reads,scenario==="missing"?0:1);
-  if(scenario==="verified"){const route=solve(course,{difficulty:"easy"});assert.ok(route.length<=3);for(const shot of route){await el("number").fill(String(shot.number));await el("bed").selectOption(shot.bed);await el("fire").click();await page.waitForTimeout(220);}
-   assert.match(await page.locator(".mg-player-sub").textContent(),/Eingelocht/);assert.match(await page.locator(".mg-strokes").textContent(),new RegExp("BAHN "+route.length+"/9"));await el("takeout").click();await page.waitForFunction(()=>!document.querySelector(".mg-course-name")?.textContent.includes("Bergkurve"));
+  if(scenario==="verified"){const route=solve(course,{difficulty:"easy"});assert.ok(route.length<=3);for(const shot of route){await el("number").fill(String(shot.number));await el("bed").selectOption(shot.bed);await el("fire").click();await awaitGolfSettled(page);}
+   await assertGolfHole(page,route.length,route.length);await el("takeout").click();await page.waitForFunction(()=>!document.querySelector(".mg-course-name")?.textContent.includes("Bergkurve"));
   }else{await el("number").fill(String(rec.shot.number));await el("bed").selectOption(rec.shot.bed);await el("fire").click();assert.match(await page.locator(".mg-strokes").textContent(),/BAHN 1\/9/);}
   await page.evaluate(()=>window.__adXConfig.setFeatureEnabled("mini-golf",false));await page.waitForFunction(()=>!document.querySelector(".mg-shell"));
   assert.deepEqual(errors,[]);assert.ok(requests.every(url=>/^https:\/\/(?:raw\.githubusercontent\.com\/thomasasen\/autodarts-xconfig\/main\/dist|github\.com\/thomasasen\/autodarts-xconfig\/releases\/latest\/download)\/autodarts-xconfig\.meta\.js\?_adxconfig_ts=\d+$/.test(url)),JSON.stringify(requests));await page.close();
@@ -60,8 +61,8 @@ test("Scenic five-world actual production route, verified original resource and 
    assert.ok(await page.locator("[data-mg-field-guide]").getAttribute("data-mg-field-guide"));
    if(process.env.AD_MG_SCREENSHOTS)await page.screenshot({path:process.env.AD_MG_SCREENSHOTS+"/scenic-"+course.theme+".png"});
    const route=solveGolfCourse(course,{difficulty:"easy"});assert.ok(route&&route.length<=9);let visit=0;
-   for(const [i,s] of route.entries()){await el("number").fill(String(s.number));await el("bed").selectOption(s.bed);await el("fire").click();total++;visit++;await page.waitForFunction(()=>!["BALL ROLLT","AUSHOLEN","SCHLAG","BALL GESTOPPT"].includes(document.querySelector(".mg-status-message")?.textContent));if(visit===3&&i!==route.length-1){await el("takeout").click();visit=0;}}
-   assert.match(await page.locator(".mg-player-sub").textContent(),/Eingelocht/);await el("takeout").click();
+   for(const [i,s] of route.entries()){await el("number").fill(String(s.number));await el("bed").selectOption(s.bed);await el("fire").click();total++;visit++;await awaitGolfSettled(page);if(visit===3&&i!==route.length-1){await el("takeout").click();visit=0;}}
+   await assertGolfHole(page,route.length,total);await el("takeout").click();
   }
   await page.locator(".mg-results").waitFor();assert.match(await page.locator(".mg-results").textContent(),new RegExp(total+" Schl"));assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
   if(process.env.AD_MG_SCREENSHOTS)await page.screenshot({path:process.env.AD_MG_SCREENSHOTS+"/scenic-result.png"});
@@ -85,8 +86,8 @@ test("actual new default varied round and decorative render lifecycle",{timeout:
   const a=await flag();await page.waitForTimeout(540);const c=await flag();if(scenario.reducedMotion==="reduce"){assert.equal(a,c);}else{assert.notEqual(a,c);}
   await el("pause").click();const paused=await flag();await page.waitForTimeout(350);assert.equal(await flag(),paused);await el("pause").click();
   if(process.env.AD_MG_SCREENSHOTS)await page.screenshot({path:process.env.AD_MG_SCREENSHOTS+"/varied-"+scenario.seed+"-"+scenario.width+".png"});
-  const route=solveGolfCourse(first,{difficulty:"easy"});let visit=0;for(const [i,shot] of route.entries()){await el("number").fill(String(shot.number));await el("bed").selectOption(shot.bed);await el("fire").click();visit++;await page.waitForFunction(()=>!["BALL ROLLT","AUSHOLEN","SCHLAG","BALL GESTOPPT"].includes(document.querySelector(".mg-status-message")?.textContent));if(visit===3&&i!==route.length-1){await el("takeout").click();visit=0;}}
-  assert.match(await page.locator(".mg-player-sub").textContent(),/Eingelocht/);await el("takeout").click();await page.waitForFunction(name=>document.querySelector(".mg-course-name")?.textContent===name,courses[1].name);
+  const route=solveGolfCourse(first,{difficulty:"easy"});let visit=0;for(const [i,shot] of route.entries()){await el("number").fill(String(shot.number));await el("bed").selectOption(shot.bed);await el("fire").click();visit++;await awaitGolfSettled(page);if(visit===3&&i!==route.length-1){await el("takeout").click();visit=0;}}
+  await assertGolfHole(page,route.length,route.length);await el("takeout").click();await page.waitForFunction(name=>document.querySelector(".mg-course-name")?.textContent===name,courses[1].name);
   await el("quit").click();assert.equal(await el("lobby").isVisible(),true);await page.evaluate(()=>window.stop());assert.equal(await page.locator(".mg-shell").count(),0);assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);await page.close();
  }}finally{await browser.close();}
 });

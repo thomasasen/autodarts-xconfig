@@ -35,5 +35,6 @@ const SEGMENTS=["12,0 72,0 83,10 72,20 12,20 1,10","75,23 85,12 96,23 96,63 85,7
 export function renderSegmentNumber(node, value) {
   const str=String(value);if(node.dataset.number===str)return;node.dataset.number=str;
   if(!/^\d{1,3}$/.test(str)){node.replaceChildren();return;}
-  node.classList.remove("is-updating");void node.getBoundingClientRect();node.classList.add("is-updating");node.innerHTML=`<svg viewBox="-15 0 ${str.length*106+5} 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${[...str].map((n,i)=>`<g transform="translate(${i*106} 0) skewX(-5)">${SEGMENTS.map((p,j)=>`<polygon points="${p}" class="${DIGITS[Number(n)].includes(j)?"vc-seg-lit":"vc-seg-unlit"}"/>`).join("")}</g>`).join("")}</svg>`;
+  node.innerHTML=`<svg viewBox="-15 0 ${str.length*106+5} 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${[...str].map((n,i)=>`<g transform="translate(${i*106} 0) skewX(-5)">${SEGMENTS.map((p,j)=>`<polygon points="${p}" class="${DIGITS[Number(n)].includes(j)?"vc-seg-lit":"vc-seg-unlit"}"/>`).join("")}</g>`).join("")}</svg>`;
+  return node.firstElementChild;
 }

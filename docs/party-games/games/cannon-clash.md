@@ -13,11 +13,18 @@
 
 ## Spielerklärung (zwei Bildkarten)
 
-Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+Öffne eine Karte in voller Größe. Die unveränderten Regelkarten erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen; aktuelle Bewegungsabläufe zeigt die neue Demo. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
 
 <p><a href="../media/help/cannon-clash-r5-01.png"><img src="../media/help/cannon-clash-r5-01.png" width="450" alt="Cannon Clash: In drei Schritten zum Spiel"></a> <a href="../media/help/cannon-clash-round1-02.png"><img src="../media/help/cannon-clash-round1-02.png" width="450" alt="Cannon Clash: Bonus und Fairness"></a></p>
 
 [Karte 1: In drei Schritten zum Spiel](../media/help/cannon-clash-r5-01.png) · [Karte 2: Bonus und Fairness](../media/help/cannon-clash-round1-02.png)
+
+## Aktuelle Spielaufnahme – xConfig 3.16.1
+
+[Gameplay-Demo aller vier Spiele (Full HD, stumm)](../media/arcade-animation-v3.16.1.mp4) · 0:00 Beginn dieses Spiels. Die zerstörte Burg erscheint zuerst; anschließend wird der Sieger mit kurzer, klarer Einblendung und Konfetti sichtbar. Die Simulation nutzt eine kurze Testpartie. Die Wertung und Bedienung bleiben unverändert. Kein physischer Boardtest.
+
+<p><a href="../media/readme/cannon-clash-v3.16.1-winner.jpg"><img src="../media/readme/cannon-clash-v3.16.1-winner.jpg" width="350" alt="Burgschaden und Siegerbanner"></a></p>
+
 
 <a id="cannon-clash-demo-video-22-sekunden"></a>
 

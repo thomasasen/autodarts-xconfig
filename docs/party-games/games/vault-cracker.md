@@ -6,21 +6,28 @@
   `1.jpg`–`5.jpg`), UI-Dialog: `../ui/vault-cracker-detail.png`
 - **Medien-URL:** `https://experiences.autodarts.com/public/vault-cracker/b3e41bf1c93385db/media/`
 
-Die gemeinsame [Arcade-Tastenhilfe und sichere Board-Pause](../README.md#einheitliche-bedienung-der-lokalen-arcade-spiele) gilt auch hier. Die Spielregeln und Zeitwertung bleiben unverändert. Beispiel: Code 21 bedeutet genau 21 Punkte, etwa T7 oder D10 + S1; es gibt kein nummeriertes Feld 21. [Aktuelle Vollbild-Steuerung (Board-Snapshot-Testfixture)](../media/readme/vault-cracker-round1-controls.jpg).
+Die gemeinsame [Arcade-Tastenhilfe und sichere Board-Pause](../README.md#einheitliche-bedienung-der-lokalen-arcade-spiele) gilt auch hier. Die Spielregeln und Zeitwertung bleiben unverändert. Beispiel: Code 21 bedeutet genau 21 Punkte, etwa T7 oder D10 + S1; es gibt kein nummeriertes Feld 21. [Historische Vollbild-Steuerung (Optimierungsrunde 1)](../media/readme/vault-cracker-round1-controls.jpg).
 
 <a id="spielererklaerung"></a>
 
 ## Spielerklärung (zwei Bildkarten)
 
-Öffne eine Karte in voller Größe. Die Bilder erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
+Öffne eine Karte in voller Größe. Die unveränderten Regelkarten erklären ausschließlich das lokale xConfig-Spiel anhand echter Spielsimulationen; aktuelle Bewegungsabläufe zeigt die neue Demo. Maßgeblich sind die Regeln der lokalen Umsetzung; die weiter unten zitierte native Autodarts-API dient nur zur Dokumentation und kann abweichen.
 
 <p><a href="../media/help/vault-cracker-round1-01.png"><img src="../media/help/vault-cracker-round1-01.png" width="450" alt="Vault Cracker: Exakten Code treffen"></a> <a href="../media/help/vault-cracker-round1-02.png"><img src="../media/help/vault-cracker-round1-02.png" width="450" alt="Vault Cracker: Schlösser und Sieg"></a></p>
 
 [Karte 1: Exakten Code treffen](../media/help/vault-cracker-round1-01.png) · [Karte 2: Schlösser und Sieg](../media/help/vault-cracker-round1-02.png)
 
+## Aktuelle Spielaufnahme – xConfig 3.16.1
+
+[Gameplay-Demo aller vier Spiele (Full HD, stumm)](../media/arcade-animation-v3.16.1.mp4) · 0:06 Beginn dieses Spiels. Ein Treffer bestätigt Punkte und Restcode, ein exakt geöffnetes Schloss leuchtet grün, Überwerfen rot mit dauerhaftem Abziehhinweis. Die fünf geöffneten Schlösser und der Schatz zeigen das Ergebnis; Punkte, Zeitwertung und Bedienung bleiben unverändert. Kein physischer Boardtest.
+
+<p><a href="../media/readme/vault-cracker-v3.16.1-unlock.jpg"><img src="../media/readme/vault-cracker-v3.16.1-unlock.jpg" width="350" alt="Schloss geöffnet und neuer Restcode"></a> <a href="../media/readme/vault-cracker-v3.16.1-bust.jpg"><img src="../media/readme/vault-cracker-v3.16.1-bust.jpg" width="350" alt="Überworfen – Pfeile abziehen"></a> <a href="../media/readme/vault-cracker-v3.16.1-final.jpg"><img src="../media/readme/vault-cracker-v3.16.1-final.jpg" width="350" alt="Alle fünf Schlösser geöffnet"></a></p>
+
+
 <a id="vault-cracker-demo-video-32-sekunden"></a>
 
-## Vault Cracker: Gameplay-Vorschau (25 Sekunden)
+## Vault Cracker: historische Gameplay-Vorschau v3.11.0 (25 Sekunden)
 
 **Tresor knacken · 1–8 Spieler · Gemeinsam oder gegeneinander**
 
