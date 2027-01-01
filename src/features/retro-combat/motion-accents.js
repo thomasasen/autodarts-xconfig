@@ -31,13 +31,23 @@ function accentCue(job,kind){
  if(kind==="perfect"||kind==="perfect-heal")return "combo";
  return null;
 }
+function hide(track){
+ if(!track){return;}
+ for(const handle of track.handles){handle?.cancel?.();}
+ track.handles=[];track.node.hidden=true;track.node.dataset.static="false";track.follow=false;track.until=0;
+}
+function contactGrade(job,type){
+ if(type==="block"){return "block";}
+ if(job.action==="perfect"||job.action==="finish"){return "triple";}
+ return String(job.event?.level??1);
+}
 export function createRetroMotionAccents({stage,impact,prompt,backend="native",reducedMotion=false,now=()=>performance.now()}={}){
  const doc=stage?.ownerDocument;if(!doc||backend==="off")return {cue(){},frame(){},clear(){},dispose(){}};
  const scope=createArcadeMotionScope({backend,document:doc});
  const energy=makeTrack(doc,stage,"energy"),contact=makeTrack(doc,stage,"contact"),combo=makeTrack(doc,impact,"banner"),finish=makeTrack(doc,prompt,"banner"),tracks=[energy,contact,combo,finish].filter(Boolean);
  let cueQueue=[],activeJob=null,disposed=false;
- function hide(track){if(!track)return;for(const handle of track.handles)handle?.cancel?.();track.handles=[];track.node.hidden=true;track.node.dataset.static="false";track.follow=false;track.until=0;}
- function clear(){scope.cancelAll();for(const t of tracks)hide(t);cueQueue=[];activeJob=null;}
+ function hideTracks(){for(const track of tracks){hide(track);}}
+ function clear(){scope.cancelAll();hideTracks();cueQueue=[];activeJob=null;}
  function play(track,type,color,duration,{anchor=null,direction=1,grade="",follow=false}={}){
   if(!track||disposed||!MOTION[type])return;
   if(reducedMotion&&type!=="combo"&&type!=="finish")return;
@@ -48,26 +58,50 @@ export function createRetroMotionAccents({stage,impact,prompt,backend="native",r
   track.handles.push(scope.animate(track.main,preset.main,{duration:length,easing:"cubic-bezier(.22,.72,.24,1)",fill:"none"}));
   const delay=Math.min(70,length*.2);track.handles.push(scope.animate(track.second,preset.second,{duration:Math.max(1,length-delay),delay,easing:"cubic-bezier(.22,.72,.24,1)",fill:"none"}));
  }
- function cue(job,kind){if(disposed||!job)return;const type=accentCue(job,kind);if(type)cueQueue.push({job,type});}
- function frame(job,{fx=null,spark=null,color="#ffd47e"}={}){
-  if(disposed||!job)return;
-  if(activeJob!==job){for(const track of tracks)hide(track);activeJob=job;
-   if(job.action==="prompt")play(finish,"finish","#ffb8d7",job.length);
-   else if(job.action==="finish")play(combo,"finish",color,job.length);
+ function cue(job,kind){
+  if(disposed||!job){return;}
+  const type=accentCue(job,kind);
+  if(type){cueQueue.push({job,type});}
+ }
+ function startJob(job,color){
+  hideTracks();activeJob=job;
+  if(job.action==="prompt"){play(finish,"finish","#ffb8d7",job.length);}
+  else if(job.action==="finish"){play(combo,"finish",color,job.length);}
+ }
+ function playCue(job,type,{fx,spark,color,remaining,direction}){
+  if(type==="charge"||type==="launch"){
+   if(fx){play(energy,type,color,remaining,{anchor:fx,direction,follow:true});}
+  }else if(type==="block"||type==="impact"){
+   hide(energy);const anchor=spark??fx;
+   if(anchor){play(contact,type,type==="block"?"#a8defb":color,remaining,{anchor,direction,grade:contactGrade(job,type)});}
+  }else if(type==="combo"){
+   play(combo,"combo",job.action==="perfect-heal"?"#a4ffd7":"#ffe998",remaining);
   }
-  const time=now(),remaining=Math.max(1,job.length-(time-job.start)),direction=job.player===0?1:-1;
-  for(const item of cueQueue.length?cueQueue.splice(0):[]){if(item.job!==job)continue;const type=item.type;
-   if(type==="charge"||type==="launch"){if(fx)play(energy,type,color,remaining,{anchor:fx,direction,follow:true});}
-   else if(type==="block"||type==="impact"){
-    hide(energy);const anchor=spark??fx;
-    if(anchor)play(contact,type,type==="block"?"#a8defb":color,remaining,{anchor,direction,grade:type==="block"?"block":job.action==="perfect"||job.action==="finish"?"triple":String(job.event?.level??1)});
-   }else if(type==="combo")play(combo,"combo",job.action==="perfect-heal"?"#a4ffd7":"#ffe998",remaining);
-  }
+ }
+ function followEnergy(fx,direction){
   // Already computed frameFx is the only moving anchor; no additional reads,
   // layout queries, timers or frame callbacks. Clear as soon as the source
   // effect disappears so no detached charge ring can be rendered.
-  if(energy?.follow){if(fx)position(energy,fx,direction);else hide(energy);}
-  for(const track of tracks)if(track.until&&time>=track.until)hide(track);
+  if(!energy?.follow){return;}
+  if(fx){position(energy,fx,direction);}else{hide(energy);}
  }
- return {cue,frame,clear,dispose(){if(disposed)return;disposed=true;clear();for(const track of tracks)track.node.remove?.();}};
+ function frame(job,{fx=null,spark=null,color="#ffd47e"}={}){
+  if(disposed||!job){return;}
+  if(activeJob!==job){startJob(job,color);}
+  const time=now(),remaining=Math.max(1,job.length-(time-job.start)),direction=job.player===0?1:-1;
+  for(const item of cueQueue.length?cueQueue.splice(0):[]){
+   if(item.job!==job){continue;}
+   playCue(job,item.type,{fx,spark,color,remaining,direction});
+  }
+  followEnergy(fx,direction);
+  for(const track of tracks){
+   if(track.until&&time>=track.until){hide(track);}
+  }
+ }
+ function dispose(){
+  if(disposed){return;}
+  disposed=true;clear();
+  for(const track of tracks){track.node.remove?.();}
+ }
+ return {cue,frame,clear,dispose};
 }

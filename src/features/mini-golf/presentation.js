@@ -28,8 +28,9 @@ export function createGolfPresentation({ root, motion }) {
   }
   function update({ kind, target, bed, holeIndex, playerIndex, strokes, holed, swinging, displayStatus, final, paused }) {
     if (paused) { reset(); return; }
+    const acceptedStrokeSuffix = kind === "actual" ? ":" + strokes : "";
     const targetKey = !final && target && bed !== "miss" && ["actual", "recommendation"].includes(kind)
-      ? `${kind}:${target.text}:${bed}:${holeIndex}:${playerIndex}${kind === "actual" ? ":" + strokes : ""}` : null;
+      ? `${kind}:${target.text}:${bed}:${holeIndex}:${playerIndex}${acceptedStrokeSuffix}` : null;
     const acknowledged = !final && !swinging && holed && /^(HOLE IN ONE!|LOCH GESCHAFFT)(?:$|\s)/.test(displayStatus);
     const holeKey = acknowledged ? `${holeIndex}:${playerIndex}:${strokes}` : null;
     cue("aim", targetKey, ".mg-target-cue", 280);

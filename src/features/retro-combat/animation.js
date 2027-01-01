@@ -177,7 +177,7 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     // Keep the accepted result through a subsequent ordinary windup. A new
     // contact replaces it immediately; the Combo announcement stays legible.
     if(lastOutcome&&now()<lastOutcome.until&&job.action!=="perfect"&&job.action!=="perfect-heal"){displayOutcome();return;}label(f.title,color,f.before,subtle);}
-  function sound(id,phase,kind){const key=id+":"+phase;if(fired.has(key))return;fired.add(key);const j=current;audio?.effect(kind,{pose:j?.pose,level:j?.event?.level??1,ring:j?.event?.ring,durationMs:Math.max(100,j?.length?j.length-(now()-j.start):1000),fighter:fighter(j?.player??0),defenderFighter:fighter(1-(j?.player??0)),variantKey:`${j?.snapshot?.seed??0}:${j?.snapshot?.visit?.id??0}:${j?.snapshot?.visit?.darts?.length??0}:${j?.event?.segment??j?.action??""}:${phase}`,stage:stageId});accents.cue(j,kind);}
+  function sound(id,phase,kind){const key=id+":"+phase;if(fired.has(key)){return;}fired.add(key);const j=current;audio?.effect(kind,{pose:j?.pose,level:j?.event?.level??1,ring:j?.event?.ring,durationMs:Math.max(100,j?.length?j.length-(now()-j.start):1000),fighter:fighter(j?.player??0),defenderFighter:fighter(1-(j?.player??0)),variantKey:`${j?.snapshot?.seed??0}:${j?.snapshot?.visit?.id??0}:${j?.snapshot?.visit?.darts?.length??0}:${j?.event?.segment??j?.action??""}:${phase}`,stage:stageId});accents.cue(j,kind);}
   function victorySound(job){const key=job.id+":win";if(fired.has(key))return;fired.add(key);const data={flawless:job.snapshot.health[job.player]===100,matchEnded:job.snapshot.matchWinner===job.player};if(typeof audio?.victory==="function")audio.victory(data);else audio?.effect("victory");}
   function shake(level=3,dir=1){if(!stage||reducedMotion)return;stage.classList.remove("is-shake");stage.dataset.shakeStrength=level===2?"double":"triple";stage.dataset.shakeDirection=dir===1?"right":"left";stage.getBoundingClientRect();stage.classList.add("is-shake");}
   function clearIdle(){if(idleTimer!==null){unschedule(idleTimer);idleTimer=null;}}
@@ -526,8 +526,22 @@ export function createRetroCombatAnimation({container,windowRef,audio,now=()=>pe
     const job=make(event,state);
     if(job){queue.push({...job,id:++counter,event,snapshot:state});if(job.action==="finish")queue.push({id:++counter,player:job.player,action:"win",length:1750,victory:retroVictoryFeedback(state,job.player),specialAftermath:true,event,snapshot:state});startNext();}
   }
-  let preload=[];function setFighters(next){accents.clear();clearOutcome();players=next??[];running=true;dead=null;winner=null;dazed=null;finishedSpecial=false;preload=[];try{const unique=new Set();for(const p of players){const set=RETRO_SPRITES[p.fighter];for(const asset of [...Object.values(set||{}),...Object.values(RETRO_DEFENSE_SPRITES[p.fighter]||{}),...Object.values(RETRO_EFFECTS[p.fighter]||{})]){if(!asset?.url||unique.has(asset.url))continue;unique.add(asset.url);const pre=new windowRef.Image();pre.src=asset.url;preload.push(pre);Promise.resolve(pre.decode?.()).catch(()=>{});}}}catch { /* optional selected-fighter preloading */ }idle();}
+  // Keep the selected images alive and use the same collection to deduplicate URLs.
+  const preload=new Map();
+  function setFighters(next){
+    accents.clear();clearOutcome();players=next??[];running=true;dead=null;winner=null;dazed=null;finishedSpecial=false;preload.clear();
+    try{
+      for(const p of players){
+        const set=RETRO_SPRITES[p.fighter];
+        for(const asset of [...Object.values(set||{}),...Object.values(RETRO_DEFENSE_SPRITES[p.fighter]||{}),...Object.values(RETRO_EFFECTS[p.fighter]||{})]){
+          if(!asset?.url||preload.has(asset.url)){continue;}
+          const pre=new windowRef.Image();pre.src=asset.url;preload.set(asset.url,pre);Promise.resolve(pre.decode?.()).catch(()=>{});
+        }
+      }
+    }catch { /* optional selected-fighter preloading */ }
+    idle();
+  }
   function setStage(next){if(!next||next===stageId)return;stageId=next;if(stage&&RETRO_ARENAS[next])stage.style.backgroundImage=`url("${RETRO_ARENAS[next]}")`;audio?.music(next);}
-  function reset(){accents.clear();clearOutcome();running=false;preload.length=0;clearIdle();if(timer!==null)frameCancel(timer);timer=null;queue=[];current=null;dead=null;winner=null;dazed=null;finishedSpecial=false;stageId=null;fired.clear();idle();}
+  function reset(){accents.clear();clearOutcome();running=false;preload.clear();clearIdle();if(timer!==null){frameCancel(timer);}timer=null;queue=[];current=null;dead=null;winner=null;dazed=null;finishedSpecial=false;stageId=null;fired.clear();idle();}
   return {setFighters,setStage,enqueue,isAnimating:()=>!!current||queue.length>0,pendingCount:()=>queue.filter(j=>j.event?.type==="dart").length+(current?.event?.type==="dart"?1:0),reset,dispose(){disposed=true;reset();accents.dispose();spark?.remove();}};
 }
