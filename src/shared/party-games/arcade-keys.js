@@ -89,8 +89,12 @@ export function installArcadeKeys({ documentRef, root, actions = {}, isActive = 
   }
   function onKey(event) {
     const key = arcadeShortcut(event);
-    if (!key || !root.isConnected || root.closest("[hidden],[inert]") || !isActive() || activeModal(documentRef, root)) return;
+    if (!key || !root.isConnected || root.closest("[hidden],[inert]") || !isActive()) return;
     if (event.target && event.target !== documentRef && event.target !== documentRef.body && !root.contains(event.target)) return;
+    if (key === "help" && dialog?.open && dialog.contains(event.target) && dialog.getAttribute("aria-label") === "Arcade-Tastenhilfe") {
+      event.preventDefault(); close(); return;
+    }
+    if (activeModal(documentRef, root)) return;
     if (key === "help") {
       event.preventDefault();
       show("help");

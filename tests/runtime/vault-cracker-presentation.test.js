@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createVaultCrackerState, beginVaultCracker, submitVaultCrackerDart, confirmVaultCrackerTakeout, tickVaultCracker } from "../../src/domain/vault-cracker-rules.js";
-import { vaultCrackerPresentation } from "../../src/features/vault-cracker/presentation.js";
+import { createVaultCrackerState, beginVaultCracker, submitVaultCrackerDart, confirmVaultCrackerTakeout, tickVaultCracker, isReachableVaultCrackerTotal } from "../../src/domain/vault-cracker-rules.js";
+import { vaultCrackerPresentation, vaultCrackerBeginnerRoute, vaultCrackerSummaryStatus } from "../../src/features/vault-cracker/presentation.js";
 const players=[{id:"a",name:"Alice",kind:"human"},{id:"b",name:"Ben",kind:"human"}];
 const codes=[21,22,23,24,25];
 const begin=(mode="battle",clockMs=1000)=>beginVaultCracker(createVaultCrackerState({players,mode,difficulty:"easy",codes,clockMs}),0).state;
@@ -100,4 +100,36 @@ test("beginner advice warns low-level Vault bots even on Easy without changing s
  for(const difficulty of ["easy","medium","hard"])for(const mode of ["collab","battle"])for(const level of [1,2]){const advice=vaultCrackerBeginnerAdvice({difficulty,mode,players:[human,bot(level)]});assert.equal(advice.warning,true);assert.match(advice.text,/Bot-Stufe 1–2.*fünf Codes.*fünf Minuten.*unwahrscheinlich.*höhere Bot-Stufe/);if(difficulty!=="easy")assert.match(advice.text,/Tipp: Leicht/);if(mode==="battle")assert.match(advice.text,/Gemeinsam mit stärkerem Mitspieler/);else assert.match(advice.text,/stärkerem Mitspieler gemeinsam/);}
  assert.equal(vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"battle",players:[human,bot(3)]}).warning,false);assert.equal(vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"collab",players:[human]}).text,"");
  const tournament=vaultCrackerBeginnerAdvice({difficulty:"hard",mode:"battle",players:[human,bot(2)],tournament:true});assert.match(tournament.text,/Leicht.*nächsten Arcade-Abend/);assert.doesNotMatch(tournament.text,/oder Gemeinsam/);
+});
+
+test("easy checkout hints use only real dart fields and remaining darts",()=>{
+  for(let darts=1;darts<=3;darts++)for(let total=1;total<=65;total++){
+    const route=vaultCrackerBeginnerRoute(total,darts);
+    assert.equal(route.length>0,isReachableVaultCrackerTotal(total,darts));
+    assert.ok(route.length<=darts);
+    const scores=route.map(label=>{
+      const match=/^([SDT])([1-9]|1[0-9]|20|25)$/.exec(label);
+      assert.ok(match,label);
+      assert.notEqual(label,"T25");
+      return Number(match[2])*({S:1,D:2,T:3}[match[1]]);
+    });
+    if(route.length)assert.equal(scores.reduce((sum,n)=>sum+n,0),total);
+  }
+  assert.deepEqual(vaultCrackerBeginnerRoute(21,3),["S20","S1"]);
+  assert.deepEqual(vaultCrackerBeginnerRoute(1,1),["S1"]);
+  assert.deepEqual(vaultCrackerBeginnerRoute(23,1),[]);
+  let state=begin("collab");
+  assert.match(vaultCrackerPresentation(state).banner.detail,/Tipp: S20 \+ S1/);
+  state=dart(state,20,10);
+  assert.match(vaultCrackerPresentation(state).banner.detail,/Tipp: S1/);
+  assert.doesNotMatch(vaultCrackerPresentation({...state,difficulty:"medium"}).banner.detail,/Tipp:/);
+  assert.doesNotMatch(vaultCrackerPresentation(state,{boardMode:true,boardStatus:"fault"}).banner.detail,/Tipp:/);
+  assert.doesNotMatch(vaultCrackerPresentation(dart(state,60,20)).banner.detail,/Tipp:/);
+});
+
+test("final unfinished player label is not active; other statuses stay accurate",()=>{
+  assert.equal(vaultCrackerSummaryStatus("active",false),"Aktiv");
+  assert.equal(vaultCrackerSummaryStatus("active",true),"Nicht fertig");
+  assert.equal(vaultCrackerSummaryStatus("cracked",true),"Geknackt");
+  assert.equal(vaultCrackerSummaryStatus("timed-out",true),"Zeit abgelaufen");
 });

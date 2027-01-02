@@ -51,6 +51,25 @@ test("view exposes exact segments, actual HP, and persistent human takeout", () 
   assert.equal(retroCombatPresentation(s).canTakeout, true);
 });
 
+test("simulation shortcuts cover the visible attack and healing numbers and refresh on takeout", () => {
+  let s = ready();
+  function assertShortcuts(state) {
+    const view = retroCombatPresentation(state);
+    const numbers = [...new Set([...view.targets.attack, ...view.targets.recovery])];
+    assert.deepEqual(view.quickSegments, [
+      ...numbers.flatMap(number => ["S", "D", "T"].map(ring => ring + number)), "S25", "D25", "MISS",
+    ]);
+    assert.equal(new Set(view.quickSegments).size, view.quickSegments.length);
+    assert.deepEqual(retroCombatPresentation(state, { boardMode: true }).quickSegments, []);
+    return view.quickSegments;
+  }
+  const first = assertShortcuts(s);
+  for (let i = 0; i < 3; i++) s = go(s, "dart", { segment: "MISS" });
+  assert.equal(retroCombatPresentation(s).canDart, false);
+  s = go(s, "takeout", { empty: true });
+  assert.equal(retroCombatPresentation(s).canDart, true);
+  assert.notDeepEqual(assertShortcuts(s), first);
+});
 test("optional finisher instruction and terminal result cannot masquerade as another scoring turn", () => {
   let s = ready();
   s = { ...s, health: [100, 7] };
@@ -60,6 +79,7 @@ test("optional finisher instruction and terminal result cannot masquerade as ano
   assert.deepEqual(view.health, [100, 0]);
   assert.equal(view.canDart, true);
   assert.match(view.detail,new RegExp(String(s.finisherTarget)));
+  assert.deepEqual(view.quickSegments, ["S", "D", "T"].map(ring => ring + s.finisherTarget).concat("MISS"));
   s = go(s, "dart", { segment: "T"+s.finisherTarget });
   view = retroCombatPresentation(s);
   assert.equal(view.darts.at(-1).kind, "finisher");

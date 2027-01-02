@@ -12,6 +12,21 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.16.4] - 2027-01-02
+
+Die physische Board-/TV-/Audio-Abnahme steht aus.
+
+### Changed
+
+- Nutzerwirkung: Cannon Clash führt Einsteiger im Testmodus mit „Spiel starten“ statt „Next“ zum ersten Wurf; die Modi und Burg-HP sind klarer erklärt.
+  Technik: Ausschließlich lokalisierte Beschriftungen und Hinweise; Board- und Wertungsablauf unverändert.
+- Nutzerwirkung: Vault Cracker zeigt im Modus Leicht passende Wurfwege an und benennt nicht abgeschlossene Spiele im Ergebnis eindeutig.
+  Technik: Gültige, begrenzte Hinweise aus den vorhandenen Segmentwerten; Zeitwertung und Bot-Strategie unverändert.
+- Nutzerwirkung: Retro Combat erklärt den Perfect-Bonus und bietet die aktuellen Zielzahlen im Testmodus direkt als S/D/T-Würfe an.
+  Technik: Dynamische, deduplizierte Simulationsbedienelemente; Kampf, Trefferzeitpunkt, Animation und reales Board unverändert.
+- Nutzerwirkung: Mini Golf erklärt Single-Zonen und wechselnde Startspieler, zeigt den Sieger an und weist deutlicher auf den eigenen Folgezug hin. Die Tastenhilfe lässt sich mit H wieder schließen.
+  Technik: Ausschließlich Darstellung und fokussierte Dialogbedienung; Physik, Regeln, Wertung und andere Dialoge unverändert.
+
 ## [3.16.3] - 2027-01-02
 
 Die physische Board-/TV-/Audio-Abnahme steht aus.
@@ -2807,6 +2822,7 @@ Dieser Release-Kandidat enthält die Änderungen seit der letzten veröffentlich
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.16.4]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.3...v3.16.4
 [3.16.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.2...v3.16.3
 [3.16.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.1...v3.16.2
 [3.16.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.1

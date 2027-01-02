@@ -34,6 +34,12 @@ const FIGHTER_NAMES = { tidal: "Tidal", quake: "Quake", volt: "Volt", tempest: "
 const ARENA_NAMES = { foundry: "Foundry", temple: "Storm Temple" };
 const PLAYABLE = new Set(["active-visit", "waiting-finisher", "waiting-takeout"]);
 
+function simulationQuickSegments(targets, finisherTarget) {
+  const numbers = finisherTarget == null ? [...new Set([...targets.attack, ...targets.recovery])] : [finisherTarget];
+  const segments = numbers.flatMap(number => ["S", "D", "T"].map(ring => ring + number));
+  if (finisherTarget == null) segments.push("S25", "D25");
+  return [...segments, "MISS"];
+}
 export function retroCombatPresentation(state, { boardMode = false, boardStatus = null, boardOwner = null, boardNotice = "" } = {}) {
   const player = state.players[state.activePlayerIndex];
   const bot = player?.kind === "bot";
@@ -78,11 +84,12 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   if(state.paceMode==="accelerated"&&active&&actionTitle!=="NICHT WERFEN"){
     actionDetail+=paceBonus?` · KAMPFDRUCK +${paceBonus} HP je Angriff`:" · Kampfdruck ab Paar 7";
   }
+  const targets = state.visit?.targets ?? { attack: [], recovery: [] };
   const outcome = ended ? { winner: state.players[state.matchWinner]?.name ?? "", wins: [...state.wins] } : null;
   return { player, playerIndex: state.activePlayerIndex, bot, prompt, detail, ended, outcome, actionTitle, actionDetail,exchangeLabel,
     canDart: !boardMode && !bot && (active || finish),
     canTakeout: !boardMode && !bot && (takeout || finish || (active && state.visit?.darts.length > 0)),
-    targets: state.visit?.targets ?? { attack: [], recovery: [] }, darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state), perfectHeal: getRetroCombatComboProgress(state,"recovery"), finisherTarget: state.finisherTarget,
+    targets, quickSegments: boardMode ? [] : simulationQuickSegments(targets, finish ? state.finisherTarget : null), darts: state.visit?.darts ?? [], perfect: getRetroCombatPerfectComboProgress(state), perfectHeal: getRetroCombatComboProgress(state,"recovery"), finisherTarget: state.finisherTarget,
     health: state.health, wins: state.wins, arena: ARENA_NAMES[state.stage] ?? "Arena",
     difficulty: DIFFICULTY[state.difficulty],paceBonus,atFull:getRetroCombatScoringHealth(state)[state.activePlayerIndex]===100,
     recoveryBasis:getRetroCombatScoringHealth(state)[state.activePlayerIndex],pairStart:state.exchange?.startHealth??null,
@@ -118,7 +125,7 @@ function markup() {
   <main class="rc-lobby" data-rc="lobby">
     <section class="rc-card rc-setup"><div class="rc-setup-body">
       <h2>1 · Spieler wählen</h2>
-      <small class="rc-scroll-hint">Weitere Auswahl und Board-Adresse: nach unten scrollen.</small>
+      <small class="rc-scroll-hint">PPR = Referenzpunkte pro 3 Darts beim Zielen auf T20. Weitere Auswahl und Board-Adresse: nach unten scrollen.</small>
       <div class="rc-lobby-players" data-rc="roster"></div>
       <div class="rc-lobby-actions" data-rc="board-settings" hidden>
         <h3>Dartboard einrichten</h3>
@@ -142,10 +149,10 @@ function markup() {
       </div>
       <small data-rc="duration-note" class="rc-duration-note" role="status" aria-live="polite"></small>
       <details class="rc-advanced" data-rc="advanced">
-        <summary>Erweiterte Regeln <small data-rc="advanced-summary">Classic · +10 HP</small></summary>
+        <summary>Erweiterte Regeln <small data-rc="advanced-summary">Classic · +10 HP Perfect-Bonus</small></summary>
         <div class="rc-settings">
           <label>Duellmodus <select data-rc="round-mode"><option value="classic">Classic - sofortiges K.O.</option><option value="exchange">Fair - Gegenrunde</option></select></label>
-          <label>Trefferwertung <select data-rc="balance-mode"><option value="classic">Classic +10</option><option value="tactical">Taktisch +12</option></select></label>
+          <label>Trefferwertung <select data-rc="balance-mode"><option value="classic">Classic (+10 HP Perfect-Bonus)</option><option value="tactical">Taktisch (+12 HP Perfect-Bonus)</option></select></label>
           <label class="rc-trait-toggle"><input type="checkbox" data-rc="traits" disabled> Fighter-Fähigkeiten (nur Fair)</label>
           <label class="rc-trait-toggle"><input type="checkbox" data-rc="pace" disabled> Tempo: Kampfdruck (nur Fair · Schwer)</label>
           <small data-rc="rule-dependencies" class="rc-rule-dependencies"></small>
@@ -176,9 +183,10 @@ function markup() {
         </div></footer>
     </section>
     <div class="rc-control-tray"><span role="status" aria-live="polite" data-rc="message"></span>
-      <div class="rc-sim" data-rc="sim"><form data-rc="dart-form"><label>Segment <input data-rc="segment" autocomplete="off" value="S20" maxlength="4" aria-label="Exaktes simuliertes Dartsegment"></label>
+      <div class="rc-sim" data-rc="sim"><form data-rc="dart-form"><label>Segment <input data-rc="segment" aria-describedby="rc-sim-segment-help" autocomplete="off" value="S20" maxlength="4" aria-label="Exaktes simuliertes Dartsegment"></label>
         <button type="submit" data-rc="fire">Dart werfen</button></form>
-        <div data-rc="quick">${["S20", "D20", "T20", "MISS", "S25", "D25"].map(s => `<button type="button" data-segment="${s}">${s}</button>`).join("")}</div>
+        <small id="rc-sim-segment-help">S = Single (einfach), D = Double (doppelt), T = Triple (dreifach), z. B. T20. MISS = Fehlwurf.</small>
+        <div data-rc="quick" role="group" aria-label="Schnellwürfe für aktuelle Ziele"></div>
         <button type="button" data-rc="takeout">Pfeile abgezogen</button></div>
       <button type="button" data-rc="pause" hidden>Pause</button><button type="button" data-rc="resume" hidden>Fortsetzen</button>
       <button type="button" data-rc="undo" hidden>Letzten Dart zurück</button><button type="button" data-rc="correct" hidden>Dart korrigieren</button>
@@ -339,7 +347,7 @@ export function mountRetroCombatDemo(container, {
     const difficulty=$("difficulty").value,bestOf=Number($("best-of").value),roundMode=$("round-mode").value;
     const advice=retroCombatDurationAdvice({difficulty,bestOf,roundMode,players:roster,paceMode:$("pace").checked?"accelerated":"standard",tournament:Boolean(tournamentSession)});
     text("duration-note",advice.text);$("duration-note").classList.toggle("is-warning",advice.warning);
-    const mode=roundMode==="exchange"?"Fair":"Classic",bonus=$("balance-mode").value==="tactical"?"+12 HP":"+10 HP";
+    const mode=roundMode==="exchange"?"Fair":"Classic",bonus=$("balance-mode").value==="tactical"?"+12 HP Perfect-Bonus":"+10 HP Perfect-Bonus";
     const advanced=[mode,bonus,$("traits").checked?"Fähigkeiten":null,$("pace").checked?"Kampfdruck":null].filter(Boolean).join(" · ");
     text("advanced-summary",advanced);text("setup-summary",`${DIFFICULTY[difficulty]} · ${bestOf===1?"Einzelrunde":"Best of "+bestOf} · ${advanced}`);
   }
@@ -440,7 +448,16 @@ export function mountRetroCombatDemo(container, {
     renderHighlights(finalResult?arcadeHighlightEntries("retro",state):[]);
     if(finalResult)text("result-score",state.players[0].name+" "+view.outcome.wins[0]+":"+view.outcome.wins[1]+" "+state.players[1].name);
     $("sim").hidden = boardMode || finalResult; $("segment").disabled = !view.canDart; $("fire").disabled = !view.canDart;
-    for (const control of $("quick").querySelectorAll("button")) control.disabled = !view.canDart;
+    const quick = $("quick"), segmentKey = view.quickSegments.join("|");
+    if (quick.dataset.segmentKey !== segmentKey) {
+      quick.replaceChildren(...view.quickSegments.map(segment => {
+        const button = doc.createElement("button");
+        button.type = "button"; button.dataset.segment = segment; button.textContent = segment;
+        return button;
+      }));
+      quick.dataset.segmentKey = segmentKey;
+    }
+    for (const control of quick.querySelectorAll("button")) control.disabled = !view.canDart;
     $("takeout").disabled = !view.canTakeout;
     $("undo").hidden = boardMode || !view.darts.length || !PLAYABLE.has(state.status) || view.bot || view.darts.at(-1)?.kind?.startsWith("finisher");
     $("pause").hidden = !PLAYABLE.has(state.status) || (boardMode && (boardInfo.status !== "playing" || boardInfo.owner === "handoff" || correctionPending));

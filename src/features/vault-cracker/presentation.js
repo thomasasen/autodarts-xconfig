@@ -1,5 +1,27 @@
 import { getActiveVault, isReachableVaultCrackerTotal } from "../../domain/vault-cracker-rules.js";
 
+const SINGLE_TARGETS = Array.from({ length: 20 }, (_, i) => ({ label: "S" + (20 - i), score: 20 - i }));
+const NARROW_TARGETS = [
+  { label: "S25", score: 25 }, { label: "D25", score: 50 },
+  ...Array.from({ length: 20 }, (_, i) => ({ label: "D" + (20 - i), score: 2 * (20 - i) })),
+  ...Array.from({ length: 20 }, (_, i) => ({ label: "T" + (20 - i), score: 3 * (20 - i) })),
+];
+
+// A legal example, not a bot strategy: prefer large single fields whenever possible.
+export function vaultCrackerBeginnerRoute(total, darts) {
+  if (!isReachableVaultCrackerTotal(total, darts) || total <= 0) return [];
+  const target = [...SINGLE_TARGETS, ...NARROW_TARGETS].find(({ score }) =>
+    score <= total && isReachableVaultCrackerTotal(total - score, darts - 1));
+  if (!target) return [];
+  return [target.label, ...vaultCrackerBeginnerRoute(total - target.score, darts - 1)];
+}
+
+export function vaultCrackerSummaryStatus(status, finished) {
+  if (status === "cracked") return "Geknackt";
+  if (status === "timed-out") return "Zeit abgelaufen";
+  return finished ? "Nicht fertig" : "Aktiv";
+}
+
 // Presentation does not advance domain state or guess an unconfirmed turn.
 export function vaultCrackerPresentation(state, { boardMode = false, boardStatus = null, boardOwner = null } = {}) {
   const active = getActiveVault(state);
@@ -94,7 +116,9 @@ function getActiveBanner({ state, boardMode, player, active, next }) {
       const title = `${player?.name ?? "Spieler"} · JETZT WERFEN`;
       const dartSuffix = darts === 1 ? "" : "s";
       const pointSuffix = remaining === 1 ? "" : "e";
-      return { kind: "throw", title, detail: `${darts} Dart${dartSuffix} übrig · genau ${remaining} Punkt${pointSuffix}` };
+      const route = state.difficulty === "easy" ? vaultCrackerBeginnerRoute(remaining, darts) : [];
+      const hint = route.length ? " · Tipp: " + route.join(" + ") : "";
+      return { kind: "throw", title, detail: `${darts} Dart${dartSuffix} übrig · genau ${remaining} Punkt${pointSuffix}${hint}` };
     }
     return { kind: "throw", title: "NEUER VERSUCH MÖGLICH", detail: "Rest nicht mehr erreichbar · Pfeile abziehen für neuen Versuch" };
   }

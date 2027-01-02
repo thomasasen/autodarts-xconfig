@@ -40,7 +40,8 @@ test("R3 production Retro configuration: both fighters, compact basic defaults a
    assert.equal(await el("round-mode").inputValue(),"classic");assert.equal(await el("balance-mode").inputValue(),"classic");
    assert.equal(await el("advanced").evaluate(node=>node.open),false);
    assert.equal(await el("traits").isChecked(),false);assert.equal(await el("pace").isChecked(),false);
-   assert.match(await el("setup-summary").textContent(),/Leicht.*Einzelrunde.*Classic.*10 HP/);
+   assert.match(await el("setup-summary").textContent(),/Leicht.*Einzelrunde.*Classic.*10 HP Perfect-Bonus/);
+   assert.match(await shell.locator(".rc-scroll-hint").textContent(),/PPR = Referenzpunkte pro 3 Darts/);
    assert.match(await el("board-status").textContent(),/Dartboard einrichten/);
    await screenshot("standard-1024");
    for(const [label,control] of [["name1",name(1)],["kind1",kind(1)],["fighter1",fighter(1)],["name2",name(2)],["kind2",kind(2)],["fighter2",fighter(2)],["difficulty",el("difficulty")],["rounds",el("best-of")],["board",el("board-start")],["simulation",el("start")],["practice",shell.getByRole("button",{name:/Probeturnus/})]]){
@@ -80,6 +81,13 @@ test("R3 production Retro configuration: both fighters, compact basic defaults a
    assert.equal(await el("fighter-name-0").textContent(),"Quake");assert.equal(await el("fighter-name-1").textContent(),"Volt");
    assert.equal(await el("name-1").textContent(),"Alex");assert.match(await el("exchange-info").textContent(),/GEGENRUNDE/);
    assert.equal(await noRequests(),0);
+   const targetNumbers=[...new Set((await el("attack").locator(".rc-number").allTextContents()).concat(await el("recovery").locator(".rc-number").allTextContents()))];
+   const expectedShortcuts=targetNumbers.flatMap(number=>["S","D","T"].map(ring=>ring+number)).concat("S25","D25","MISS");
+   assert.deepEqual(await el("quick").locator("button").allTextContents(),expectedShortcuts);
+   assert.match(await el("sim").textContent(),/S = Single.*D = Double.*T = Triple.*MISS = Fehlwurf/s);
+   await page.setViewportSize({width:1024,height:600});
+   for(const button of await el("quick").locator("button").all())assert.ok(await reachable(button),"simulation shortcut clipped");
+   await page.setViewportSize({width:1920,height:1080});
    await el("quit").click();assert.equal(await el("lobby").isVisible(),true);
    assert.equal(await fighter(1).inputValue(),"quake");assert.equal(await name(2).inputValue(),"Alex");
    assert.equal(await el("traits").isChecked(),true);assert.equal(await el("pace").isChecked(),true);
@@ -90,7 +98,7 @@ test("R3 production Retro configuration: both fighters, compact basic defaults a
    await el("board-edit").click();await el("board-ip").fill("192.168.1.50");await el("board-start").click();
    await page.waitForFunction(()=>window.requests.length>=1);
    assert.deepEqual(await page.evaluate(()=>({url:window.requests[0].url,method:window.requests[0].method,anonymous:window.requests[0].anonymous})),{url:"http://192.168.1.50:3180/api/state",method:"GET",anonymous:true});
-   assert.equal(await el("sim").isVisible(),false);assert.match(await el("prompt-title").textContent(),/LEERES BOARD/);
+   assert.equal(await el("sim").isVisible(),false);assert.equal(await el("quick").locator("button").count(),0);assert.match(await el("prompt-title").textContent(),/LEERES BOARD/);
    await el("quit").click();assert.match(await el("board-status").textContent(),/Adresse gespeichert; Verbindung wird beim Start geprüft/);
    await el("close").click();await page.locator("[data-xc-rc-local-tile]").click();assert.equal(await el("board-ip").inputValue(),"192.168.1.50");assert.match(await el("board-status").textContent(),/Adresse gespeichert; Verbindung wird beim Start geprüft/);
    assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);

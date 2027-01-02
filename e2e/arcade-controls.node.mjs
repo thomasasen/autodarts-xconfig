@@ -31,8 +31,10 @@ test("actual keyboard controls respect focus and modal, Q requires confirmation,
  await page.keyboard.press("p");assert.deepEqual(await read(),["pause","resume"]);
  await root.locator("#correct").focus();await page.keyboard.press("h");const info=root.getByRole("dialog",{name:"Arcade-Tastenhilfe"});await info.waitFor();
  await page.keyboard.press("c");assert.deepEqual(await read(),["pause","resume"]);
+ await page.keyboard.press("h");assert.equal(await info.isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),"correct");
+ await page.keyboard.press("h");await info.waitFor();
  await page.keyboard.press("Escape");assert.equal(await info.isVisible(),false);assert.equal(await page.evaluate(()=>document.activeElement.id),"correct");
- await page.keyboard.press("q");const quit=root.getByRole("dialog",{name:"Partie verlassen bestätigen"});await quit.waitFor();assert.deepEqual(await read(),["pause","resume"]);
+ await page.keyboard.press("q");const quit=root.getByRole("dialog",{name:"Partie verlassen bestätigen"});await quit.waitFor();assert.deepEqual(await read(),["pause","resume"]);await page.keyboard.press("h");assert.equal(await quit.isVisible(),true);
  await quit.getByRole("button",{name:"Weiterspielen"}).click();await page.keyboard.press("q");await quit.getByRole("button",{name:"Partie verlassen"}).click();assert.deepEqual(await read(),["pause","resume","quit"]);
  await root.locator("#correct").focus();await page.keyboard.press("c");assert.deepEqual(await read(),["pause","resume","quit","correct"]);
  await page.evaluate(()=>window.keys.dispose());await page.keyboard.press("c");assert.deepEqual(await read(),["pause","resume","quit","correct"]);assert.equal(await root.getByRole("button",{name:"Arcade-Tastenhilfe öffnen"}).count(),0);

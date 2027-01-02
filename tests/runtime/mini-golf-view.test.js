@@ -129,3 +129,33 @@ test("result shows tied places, best hole, hole-in-one and accessible per-hole s
  assert.match(f.course.innerHTML,/Schläge je Bahn ansehen.*<th scope="col">1<\/th>.*<td>4<\/td>/s);
  assert.equal(f.aim.innerHTML,"");assert.equal((f.status.innerHTML.match(/TURNIER BEENDET/g)??[]).length,1);
 });
+
+test("takeout names the continuing player, another player or next step accurately",()=>{
+ const f=fixture(),state={...f.data,status:"waiting-takeout",activePlayerIndex:1};
+ state.scores=state.scores.map((s,i)=>({...s,done:i!==1}));
+ f.view.render(state);
+ assert.match(f.status.innerHTML,/Du bist noch dran/);
+ assert.doesNotMatch(f.status.innerHTML,/Danach Spieler 2/);
+ state.scores[7].done=false;
+ f.view.render(state);
+ assert.match(f.status.innerHTML,/Danach Spieler 8/);
+ state.scores[7].done=true;
+ state.scores[1].done=true;
+ state.courses=[...state.courses,...state.courses];
+ f.view.render(state);
+ assert.match(f.status.innerHTML,/Danach nächste Bahn/);
+ state.holeIndex=1;
+ f.view.render(state);
+ assert.match(f.status.innerHTML,/Danach Ergebnis/);
+});
+
+test("explicit victory label agrees with actual ranking including tied winners",()=>{
+ const f=fixture(),state={...f.data,status:"series-over"};
+ state.standings=[{index:0,place:1,name:"A",total:4,holesHoled:1},{index:1,place:2,name:"B",total:5,holesHoled:1}];
+ f.view.render(state);
+ assert.match(f.course.innerHTML,/1\. A<\/span><b>Sieg · 4 Schläge/);
+ assert.match(f.course.innerHTML,/2\. B<\/span><b>5 Schläge/);
+ state.standings[1]={...state.standings[1],place:1,total:4};
+ f.view.render(state);
+ assert.equal((f.course.innerHTML.match(/<b>Sieg · 4 Schläge/g)??[]).length,2);
+});

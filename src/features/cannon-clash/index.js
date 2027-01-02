@@ -34,6 +34,7 @@ import { createBotTurnCoordinator } from "../../shared/party-games/bot-engine.js
 import { balancedTeams, currentNativeLobbyId, localPlayer, nativeLobbyCandidates, shuffleRoster } from "../../shared/party-games/player-roster.js";
 
 const DEMO_INFO_TEXT = "Cannon Clash · Demo – kein Live-Spiel · Klick auf einen freien Dart-Slot wirft einen simulierten Dartwert";
+const DEMO_READY_INFO_TEXT = "Cannon Clash · Demo – kein Live-Spiel · Klicke auf „Spiel starten“, danach auf die freien Dart-Slots.";
 const LIVE_INFO_TEXT = "Cannon Clash · Live – Stand aus dem echten Autodarts-Match (nur Anzeige)";
 
 export const FEATURE_KEY = "cannon-clash";
@@ -197,7 +198,7 @@ export function initializeCannonClash(context = {}) {
   turnPanel.appendChild(tacticalHud);
   const slotsRow = createElement(documentRef, "div", "xc-cc-hud-slots");
   // True while a real Autodarts match is being mirrored read-only; demo
-  // actions (slot darts, Next, Rückgängig) are disabled in that case.
+  // actions (slot darts, turn controls, Rückgängig) are disabled in that case.
   let liveMode = false;
   let boardMode = false;
   let boardAdapter = null;
@@ -206,7 +207,7 @@ export function initializeCannonClash(context = {}) {
   let boardHandoffAfterRequest = null;
   let botVisit = null;
   let paused=false, resumePending=false;
-  // Darts of a completed visit, kept on display until "Next" simulates
+  // Darts of a completed visit, kept on display until "Pfeile abgezogen" simulates
   // pulling the darts out of the board (the real take-out wait).
   let pendingResultDarts = null;
   const slotButtons = [];
@@ -295,11 +296,11 @@ export function initializeCannonClash(context = {}) {
   const actions = createElement(documentRef, "div", "xc-cc-hud-actions");
   const actionOptions=createElement(documentRef,"details","xc-cc-action-options");
   actionOptions.appendChild(createElement(documentRef,"summary","","Optionen"));
-  // Next ends the current player's set (early take-out is announced in
+  // The turn button ends the current player's set (early take-out is announced in
   // the banner) and calls up the next player. Beenden ends the battle
   // and returns to the pre-battle lobby. Dart correction happens by
   // clicking the last dart slot; there is no Reset button.
-  const startVisitButton = createButton(documentRef, "Next", () => {
+  const startVisitButton = createButton(documentRef, "Spiel starten", () => {
     if (liveMode || boardMode || botVisit || paused) {
       return;
     }
@@ -922,12 +923,12 @@ export function initializeCannonClash(context = {}) {
     const duration=selectedDuration();
     let modeHint;
     if (tactics) {
-      modeHint = " · Taktik braucht Fair: Ziel +15 XP, max. +30 / Aufnahme.";
+      modeHint = " · Taktik: Zieltreffer +15 Schaden (max. +30/Aufnahme), gleiche Aufnahmen.";
     } else {
-      modeHint = finishMode.value === "fair" ? " · Sieg erst nach gleich vielen Teamaufnahmen." : " · Sofort-KO.";
+      modeHint = finishMode.value === "fair" ? " · Dartwert = Schaden, Sieg nach gleichen Aufnahmen." : " · Dartwert = Schaden, Sofort-KO bei 0 XP.";
     }
     advancedInfo.textContent="Planung: ca. "+duration.teamVisits+" Aufnahmen je Team, erwartete Punkte je Aufnahme Blau/Rot "+duration.expectedBlue+"/"+duration.expectedRed+". Aufnahme inkl. Abziehen "+paceMode.value+" s; ohne Stechen.";
-    durationInfo.textContent=String(duration.maxXp)+" XP je Burg · geschätzt "+duration.minutes+" Min."+modeHint+(duration.warning?" ⚠ Lange Partie! Zeit oder XP reduzieren.":"")+" (Schätzung ohne Stechen).";
+    durationInfo.textContent=String(duration.maxXp)+" XP je Burg (Lebenspunkte) · geschätzt "+duration.minutes+" Min."+modeHint+(duration.warning?" ⚠ Lange Partie! Zeit oder XP reduzieren.":"")+" (Schätzung ohne Stechen).";
     durationInfo.classList.toggle("xc-cc-duration-warning",duration.warning);
   }
   for(const control of [gameMode,finishMode,durationMode,skillMode,paceMode])control.addEventListener("change",renderXpPresets,signal?{signal}:undefined);
@@ -1241,9 +1242,11 @@ export function initializeCannonClash(context = {}) {
       // The live adapter reports mode changes only once, but each snapshot
       // can carry new darts and XP.
       if (view.liveSnapshot && liveMode) updateHud(view.liveDartAdded);
+      const demoReady = !view.live && !boardMode && view.state?.phase === "lobby";
       const modeInfo = view.live ? LIVE_INFO_TEXT : DEMO_INFO_TEXT;
-      demoInfo.textContent = boardMode ? boardNotice : modeInfo;
-      live.textContent = view.announcement || liveTextFor(view);
+      if (boardMode) demoInfo.textContent = boardNotice;
+      else demoInfo.textContent = demoReady ? DEMO_READY_INFO_TEXT : modeInfo;
+      live.textContent = demoReady ? "Bereit – starte die Partie mit „Spiel starten“." : view.announcement || liveTextFor(view);
     },
   });
 
@@ -1333,8 +1336,8 @@ export function initializeCannonClash(context = {}) {
     };
     syncPlayer("blue", blueHud);
     syncPlayer("red", redHud);
-    // A completed visit stays on display until "Next" (relabeled
-    // "Pfeile abgezogen") advances to the next player.
+    // A completed visit stays on display until "Pfeile abgezogen"
+    // advances to the next player.
     const pending = pendingResultDarts && !state.currentVisit
       ? pendingResultDarts
       : null;
@@ -1365,7 +1368,10 @@ export function initializeCannonClash(context = {}) {
     tacticalHud.textContent=status;tacticalHud.hidden=!status;
     if(visit?.target!=null&&!paused&&!state.tieBreak&&state.provisionalWinner&&state.phase!=="finished")tacticalHud.textContent+=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?" · BONUS VOLL "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP:" · BONUSZIEL "+tacticTargetLabel(visit)+" (+"+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+")";
     slotButtons.forEach((slot,index)=>{const segment=visit?.segments?.[index];slot.classList.toggle("xc-cc-hud-slot--segment",Boolean(state.play?.tactics&&segment&&segment!=="MISS"));if(state.play?.tactics&&segment)slot.textContent=segment==="MISS"?"0":segment+" "+visit.darts[index];});
-    startVisitButton.textContent=(pending&&state.phase==="awaitingVisit")||(state.play?.finish==="fair"&&visit?.darts.length===3)?"Pfeile abgezogen":"Next";
+    const demoReady = !liveMode && !boardMode && state.phase === "lobby";
+    const takeoutReady = (pending && state.phase === "awaitingVisit") || (state.play?.finish === "fair" && visit?.darts.length === 3);
+    if (demoReady) startVisitButton.textContent = "Spiel starten";
+    else startVisitButton.textContent = takeoutReady ? "Pfeile abgezogen" : "Nächster Spieler";
     startVisitButton.disabled=liveMode||boardMode||Boolean(botVisit)||paused||state.phase==="finished";
     startVisitButton.hidden=liveMode||boardMode;
     pauseButton.textContent=paused?"Fortsetzen":"Pause";pauseButton.disabled=liveMode||boardFailed||resumePending||state.phase==="finished";pauseButton.hidden=liveMode;

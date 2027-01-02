@@ -40,7 +40,7 @@ test("Cannon local fair and tactic: actual gameplay, pause, tie and readable HUD
   }
   await page.evaluate(()=>{Math.random=()=>0.999;});
   await root.getByRole("button",{name:"Ohne Board ausprobieren",exact:true}).click();
-  const next=()=>root.getByRole("button",{name:"Next",exact:true});if(await next().isEnabled())await next().click();
+  const next=()=>root.getByRole("button",{name:"Spiel starten",exact:true});if(await next().isEnabled())await next().click();
   const slots=root.locator(".xc-cc-hud-slot"),hud=root.locator(".xc-cc-tactic-hud");
   await hud.waitFor({state:"visible"});assert.match(await hud.textContent(),/BONUSZIEL/);
   const target=(await hud.textContent()).match(/BONUSZIEL (BULL|\d+)/)[1];const number=target==="BULL"?25:Number(target);

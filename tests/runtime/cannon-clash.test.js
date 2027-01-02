@@ -203,7 +203,7 @@ test("cannon-clash demo fires three simulated darts and ends the visit", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   assert.equal(slots.length, 4);
   assert.equal(slots[3].classList.contains("xc-cc-hud-slot--total"), true);
@@ -218,7 +218,7 @@ test("cannon-clash demo fires three simulated darts and ends the visit", () => {
   const completedSum = slots.slice(0, 3).reduce((sum, slot) => sum + Number(slot.textContent), 0);
   assert.equal(slots[3].querySelectorAll(".xc-cc-hud-slot--total-value")[0].textContent, String(completedSum));
   assert.equal(slots[0].disabled, true);
-  assert.equal(findButton(root, "Next"), null);
+  assert.equal(findButton(root, "Nächster Spieler"), null);
   assert.equal(findButton(root, "Pfeile abgezogen").disabled, false);
   findButton(root, "Pfeile abgezogen").click();
   assert.match(findByClass(root, "xc-cc-live").textContent, /Nächster Spieler: Ben/);
@@ -516,7 +516,7 @@ test("controller reports take-out with zero darts instead of silently discarding
   const result = controller.endVisit();
   assert.equal(result.state, before);
   assert.deepEqual(result.events, []);
-  assert.equal(renders.at(-1).notice, "Take-Out: kein Dart geworfen");
+  assert.equal(renders.at(-1).notice, "Pfeile abziehen: kein Dart geworfen");
   controller.applyScore(20);
   controller.applyScore(20);
   controller.applyScore(20);
@@ -560,7 +560,7 @@ test("HUD derives the next team and player from state after a visit", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
   findButton(root, "Pfeile abgezogen").click();
   assert.match(collectText(root), /▶ Ben/);
@@ -575,7 +575,7 @@ test("the player who is not at bat is greyed out in the HUD", () => {
   const [bluePanel, , redPanel] = panels;
   assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), false);
   assert.equal(redPanel.classList.contains("xc-cc-hud-panel--inactive"), true);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   root.querySelectorAll(".xc-cc-hud-slot").forEach((slot) => slot.click());
   findButton(root, "Pfeile abgezogen").click();
   assert.equal(bluePanel.classList.contains("xc-cc-hud-panel--inactive"), true);
@@ -758,14 +758,22 @@ test("mounted demo shows the lobby first and the HUD after starting a battle", (
   const live = findByClass(root, "xc-cc-live");
   assert.ok(live);
   assert.equal(live.getAttribute("aria-live"), "polite");
-  assert.equal(findButton(root, "Next").disabled, false);
+  assert.equal(findButton(root, "Spiel starten").disabled, false);
+  assert.match(live.textContent, /Bereit.*Spiel starten/);
+  assert.match(findByClass(root, "xc-cc-demo-info").textContent, /Spiel starten.*freien Dart-Slots/);
+  const initialSlots = root.querySelectorAll(".xc-cc-hud-slot").slice(0, 3);
+  assert.equal(initialSlots.length, 3);
+  assert.ok(initialSlots.every(slot => slot.disabled));
   assert.equal(findButton(root, "Take-Out"), null);
   assert.equal(findButton(root, "Correct dart"), null);
   assert.ok(findButton(root, "Beenden"));
   assert.match(collectText(root), /360 \/ 360 XP/);
   assert.match(collectText(root), /Demo – kein Live-Spiel/);
-  findButton(root, "Next").click();
-  assert.equal(findButton(root, "Next").disabled, false);
+  findButton(root, "Spiel starten").click();
+  assert.equal(findButton(root, "Nächster Spieler").disabled, false);
+  assert.equal(findButton(root, "Spiel starten"), null);
+  assert.match(findByClass(root, "xc-cc-demo-info").textContent, /Klick auf einen freien Dart-Slot/);
+  assert.ok(initialSlots.every(slot => !slot.disabled));
   assert.match(live.textContent, /Nächster Spieler: Alice/);
   const slots = [...root.querySelectorAll?.(".xc-cc-hud-slot") ?? []];
   if (slots.length === 3) {
@@ -780,7 +788,7 @@ test("correct-dart popover picks a value from the attainable grid", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
@@ -804,7 +812,7 @@ test("correct-dart popover shows the board-field neighbours around the current d
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
@@ -833,7 +841,7 @@ test("clicking outside the correction popover closes it", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   slot.click();
@@ -854,7 +862,7 @@ test("correct-dart popover accepts a free two-digit value and rejects invalid on
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   const before = Number(slot.textContent);
@@ -943,7 +951,7 @@ test("mounted Rückgängig deletes the last dart and enables/disables correctly"
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
   assert.equal(findButton(root, "Rückgängig").disabled, true);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slot = root.querySelectorAll(".xc-cc-hud-slot")[0];
   slot.click();
   assert.equal(findButton(root, "Rückgängig").disabled, false);
@@ -964,7 +972,7 @@ test("controller nextTurn ends a set early with a take-out announcement", () => 
   controller.nextTurn();
   assert.equal(controller.getState().currentVisit.playerId, "p2");
   assert.deepEqual(controller.getState().currentVisit.darts, []);
-  assert.match(renders.at(-1).announcement ?? "", /TAKE-OUT · Nächster: Ben/);
+  assert.match(renders.at(-1).announcement ?? "", /Vorzeitig abgezogen · Nächster: Ben/);
   assert.equal(controller.getState().teams.red.xp, 700);
 });
 
@@ -982,16 +990,16 @@ test("controller nextTurn after a completed visit announces the next player", ()
   assert.match(renders.at(-1).announcement ?? "", /Nächster Spieler: Ben/);
 });
 
-test("mounted Next ends the current set and Beenden returns to the lobby", () => {
+test("mounted Nächster Spieler ends the current set and Beenden returns to the lobby", () => {
   const { documentRef, cleanup } = mount();
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   slots[0].click();
-  assert.equal(findButton(root, "Next").disabled, false);
-  findButton(root, "Next").click();
-  assert.match(collectText(root), /TAKE-OUT · Nächster: Ben/);
+  assert.equal(findButton(root, "Nächster Spieler").disabled, false);
+  findButton(root, "Nächster Spieler").click();
+  assert.match(collectText(root), /Vorzeitig abgezogen · Nächster: Ben/);
   assert.equal(root.querySelectorAll(".xc-cc-hud-slot")[0].textContent, "—");
   assert.match(collectText(root), /▶ Ben/);
   findButton(root, "Beenden").click();
@@ -1368,7 +1376,7 @@ test("the HUD retains a third miss, recomputes the streak on undo and clears it 
   const random = t.mock.method(Math, "random", () => 0.999);
   const root = findByTestId(documentRef.body, "cannon-clash-overlay");
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const slots = root.querySelectorAll(".xc-cc-hud-slot");
   const total = findByClass(root, "xc-cc-hud-slot--total-value");
   const fire = findByClass(root, "xc-cc-fire");
@@ -1401,7 +1409,7 @@ test("a winning dart stays in the visit total until undo, including overkill", (
   xp.value = "20";
   xp.dispatchEvent(new FakeEvent("keydown", { key: "Enter" }));
   startLegacyDemo(root);
-  findButton(root, "Next").click();
+  findButton(root, "Spiel starten").click();
   const total = findByClass(root, "xc-cc-hud-slot--total-value");
   findByClass(root, "xc-cc-hud-slot").click();
   assert.equal(total.textContent, "60");
@@ -1437,7 +1445,7 @@ test("independent board lobby uses snapshots to score and disables simulated con
     result([], "Started");
     const slots = root.querySelectorAll(".xc-cc-hud-slot");
     assert.equal(slots[0].disabled, true);
-    assert.equal(findButton(root, "Next").disabled, true);
+    assert.equal(findButton(root, "Nächster Spieler").disabled, true);
     assert.match(collectText(root), /Board \(experimentell\)/);
     const observe = async (...snapshot) => {
       await new Promise((resolve) => setTimeout(resolve, 550));
@@ -1491,12 +1499,12 @@ test("local roster adds bots and uses a bot visit after human takeout", async ()
     select.dispatchEvent(new FakeEvent("change"));
     assert.match(collectText(root), /Level 5 · 60\+ PPR/);
     startLegacyDemo(root);
-    findButton(root, "Next").click();
+    findButton(root, "Nächster Spieler").click();
     // Empty visit is deliberately not advanced; simulate a human dart.
     const slots = root.querySelectorAll(".xc-cc-hud-slot");
     slots[0].click();
-    findButton(root, "Next").click();
-    assert.equal(findButton(root, "Next").disabled, true);
+    findButton(root, "Nächster Spieler").click();
+    assert.equal(findButton(root, "Nächster Spieler").disabled, true);
     assert.equal(slots[0].disabled, true);
     await new Promise((resolve) => setTimeout(resolve, 2700));
     assert.match(slots[0].textContent, /^\d+$/);
@@ -1975,7 +1983,10 @@ test("lobby distinguishes points rules from match finishing rules",(t)=>{
   assert.deepEqual(points.children.map(option=>option.textContent),["Classic (Dartwert)","Taktik (Zielbonus)"]);
   assert.deepEqual(finish.children.map(option=>option.textContent),["Sofort-KO (Classic)","Fair (gleiche Aufnahmen)"]);
   assert.equal(points.value,"classic");assert.equal(finish.value,"classic");
+  const goal = root.querySelectorAll(".xc-cc-duration-info")[0];
+  assert.match(goal.textContent, /Lebenspunkte.*Dartwert = Schaden.*0 XP/);
   selectLobbyOption(root,"Punktewertung","tactics");assert.equal(finish.value,"fair");assert.equal(finish.disabled,true);
+  assert.match(goal.textContent, /Zieltreffer \+15 Schaden.*\+30\/Aufnahme.*gleiche Aufnahmen/);
   selectLobbyOption(root,"Punktewertung","classic");assert.equal(finish.disabled,false);
   selectLobbyOption(root,"Spielabschluss","classic");assert.equal(finish.value,"classic");
 });

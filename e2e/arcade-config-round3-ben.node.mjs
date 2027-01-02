@@ -39,7 +39,7 @@ test("Config R3: visible primary and simulation, solo Vault, 8-participant layou
   await cc.getByRole("button",{name:"Hauptmenü",exact:true}).click();
   await page.locator("[data-xc-arcade-tournament-tile]").click();await panel.getByRole("button",{name:"Weiter: Cannon Clash",exact:true}).click();
   await cc.getByLabel("Spielzeit",{exact:true}).selectOption("expert");await xp.fill("20");await xp.press("Enter");
-  await page.evaluate(()=>{Math.random=()=>.999;});await sim(cc).click();await cc.getByRole("button",{name:"Next",exact:true}).click();
+  await page.evaluate(()=>{Math.random=()=>.999;});await sim(cc).click();await cc.getByRole("button",{name:"Spiel starten",exact:true}).click();
   for(let i=0;i<3;i++)await cc.locator("button.xc-cc-hud-slot").nth(i).click();await cc.getByRole("button",{name:"Pfeile abgezogen",exact:true}).click();
   await page.evaluate(()=>{Math.random=()=>0;});for(let i=0;i<3;i++)await cc.locator("button.xc-cc-hud-slot").nth(i).click();await cc.getByRole("button",{name:"Pfeile abgezogen",exact:true}).click();
   await cc.getByRole("button",{name:"Zum Turnierstand",exact:true}).click();assert.match(await panel.textContent(),/1 von 2 Spielen abgeschlossen/);

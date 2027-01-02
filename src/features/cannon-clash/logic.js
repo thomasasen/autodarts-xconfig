@@ -522,7 +522,7 @@ export function createCannonClashController({
       return { state: null, events: [] };
     }
     if (!state.currentVisit || state.currentVisit.darts.length === 0) {
-      render({ notice: "Take-Out: kein Dart geworfen" });
+      render({ notice: "Pfeile abziehen: kein Dart geworfen" });
       return { state, events: [] };
     }
     undoStack = [];
@@ -574,7 +574,7 @@ export function createCannonClashController({
       );
       return dispatch(
         started,
-        early ? { announcement: `TAKE-OUT · Nächster: ${nextPlayer?.name ?? "Spieler"}` } : {},
+        early ? { announcement: `Vorzeitig abgezogen · Nächster: ${nextPlayer?.name ?? "Spieler"}` } : {},
       );
     }
     // No open visit: a completed visit was just taken out (or the battle
