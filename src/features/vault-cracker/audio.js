@@ -202,7 +202,10 @@ export function createVaultCrackerAudio(windowRef, { assets=PARTY_SOUND_ASSETS.v
     countdowns.set(key, seen);
     // Consume a threshold even when muted/locked. Never replay a past warning.
     // Do not cut a dart, unlock, bust or outcome just to play a clock tick.
-    if (voices.size === 0) play(seconds <= 5 ? "urgent" : imported.has("warning") && seconds!==30 && seconds!==10 ? "warningTick" : "warning");
+    if (voices.size === 0) {
+      if (seconds <= 5) { play("urgent"); }
+      else { play(imported.has("warning") && seconds!==30 && seconds!==10 ? "warningTick" : "warning"); }
+    }
   }
 
   // A freshly created reducer state starts its event sequence again. This is

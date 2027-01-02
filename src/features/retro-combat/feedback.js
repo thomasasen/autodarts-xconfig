@@ -17,7 +17,9 @@ function describeDart(event,move,signature,ring,combo) {
 export function retroDartFeedback(event, move = "TREFFER", signature = false, playerName = "") {
   const damage = event.damage ?? 0, healing = event.healing ?? 0;
   const segment = event.segment ?? "–";
-  const ring = event.ring === "D" ? "Double" : event.ring === "T" ? "Triple" : "";
+  let ring = "";
+  if (event.ring === "D") { ring = "Double"; }
+  else if (event.ring === "T") { ring = "Triple"; }
   const combo = event.actionCause === "combo" && event.streakCount >= 2 && (event.ringTier == null || event.level > event.ringTier) ? `${event.streakCount}ER-KOMBO` : "";
   const {title,cause}=describeDart(event,move,signature,ring,combo);
   const base = [playerName, segment, cause].filter(Boolean).join(" · ");

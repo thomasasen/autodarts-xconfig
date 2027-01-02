@@ -5,7 +5,12 @@ import {beginVaultCracker,confirmVaultCrackerTakeout,createVaultCrackerState,gen
 import {chooseVaultCrackerBotSequenceTarget,evaluateVaultCrackerSequenceTarget,isVaultCrackerSequenceEnabled,chooseVaultCrackerBotTarget} from "../src/shared/party-games/vault-cracker-bot.js";
 import {sampleBotDart} from "../src/shared/party-games/bot-engine.js";
 const detail=process.argv.includes("--detail");
-const phase=process.argv.includes("--production")?"production":process.argv.includes("--holdout")?"holdout":"tune",family=phase==="production"?0x243f6a89:phase==="holdout"?0x9e3779ba:0xabcdef02;
+let phase="tune";
+if(process.argv.includes("--production")){phase="production";}
+else if(process.argv.includes("--holdout")){phase="holdout";}
+let family=0xabcdef02;
+if(phase==="production"){family=0x243f6a89;}
+else if(phase==="holdout"){family=0x9e3779ba;}
 const sets=Number(process.env.VAULT_BENCH_SETS??(phase==="tune"?10:14)),replicates=Number(process.env.VAULT_BENCH_REPLICATES??(phase==="tune"?12:16));
 function rng(seed){return()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return ((seed>>>0)+.5)/2**32;};}
 function play(codes,level,difficulty,random,candidate,mode,timing,cold){
@@ -14,7 +19,12 @@ function play(codes,level,difficulty,random,candidate,mode,timing,cold){
   const vault=getActiveVault(state);
   if(state.visit.ended){if(state.visit.busted){busts++;}state=confirmVaultCrackerTakeout(state,0).state;continue;}
   const need=codes[vault.codeIndex]-state.visit.total,dartsRemaining=3-state.visit.darts.length;
-  const at=performance.now(),aim=candidate?(phase==="production"?chooseVaultCrackerBotSequenceTarget:evaluateVaultCrackerSequenceTarget)({difficulty,codes,codeIndex:vault.codeIndex,need,dartsRemaining,level,remainingMs:vault.remainingMs}):chooseVaultCrackerBotTarget(need,dartsRemaining,level);
+  const at=performance.now();
+  let aim;
+  if(candidate){
+    const choose=phase==="production"?chooseVaultCrackerBotSequenceTarget:evaluateVaultCrackerSequenceTarget;
+    aim=choose({difficulty,codes,codeIndex:vault.codeIndex,need,dartsRemaining,level,remainingMs:vault.remainingMs});
+  }else{aim=chooseVaultCrackerBotTarget(need,dartsRemaining,level);}
   const elapsed=performance.now()-at;timing[first&&cold?"first":"warm"].push(elapsed);first=false;
   const shot=sampleBotDart({level,target:aim??"T20",random});const r=submitVaultCrackerDart(state,{...shot,source:"bot",playerId:"bot",visitId:state.visit.id,dartIndex:state.visit.darts.length},0);state=r.state;const scored=Number(r.events.some(e=>e.type==="dartScored"));darts+=scored;
   if(detail&&candidate&&scored&&aim!==chooseVaultCrackerBotTarget(need,dartsRemaining,level))changed++;

@@ -5,7 +5,7 @@ import { chooseCannonClashBotTarget } from "../src/features/cannon-clash/bot-tac
 import { cannonClashBotTarget } from "../src/features/cannon-clash/logic.js";
 import { sampleBotDart } from "../src/shared/party-games/bot-engine.js";
 import { createInitialState,startVisit,applyDart,endVisit } from "../src/domain/cannon-clash-rules.js";
-const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
 const players=[{id:"a",name:"A"},{id:"b",name:"B"}],teams={blue:["a"],red:["b"]};
 function begin(xp,{finish="classic",seed=0,tactics=false}={}){
  return startVisit(createInitialState({players,teams,config:{play:{finish,starter:"blue",seed,maxXp:xp,tactics}}}).state).state;

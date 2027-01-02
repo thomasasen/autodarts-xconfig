@@ -50,7 +50,7 @@ export function cannonClashBotTarget(level, target, usedBonus=0) {
   let best=candidates[0],maximum=-1;
   for (const candidate of candidates) {
     let n=0x9e3779b9+level, sum=0;
-    const random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/2**32);
+    const random=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/2**32;};
     for(let i=0;i<256;i++){
       const result=sampleBotDart({level,target:candidate,random});
       sum+=cannonClashVisitDamage(result.score,result.segment,target,usedBonus).damage;
@@ -111,7 +111,7 @@ export function ballPositionAt(from, to, progress, lift = 120) {
 }
 
 export function flightForEvent(event) {
-  if (!event || event.type !== "dartFired" || !cannonClashRules.isAttainableDartScore(event.score)) {
+  if (event?.type !== "dartFired" || !cannonClashRules.isAttainableDartScore(event.score)) {
     return null;
   }
   const from = CANNON_POSITIONS[event.team] || CANNON_POSITIONS.blue;
@@ -199,9 +199,6 @@ export function createAnimationQueue({
 
   const isReduced = () => (typeof reducedMotion === "function" ? Boolean(reducedMotion()) : Boolean(reducedMotion));
 
-  function now() {
-    return typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
-  }
 
   function schedule() {
     if (scheduled || typeof requestFrame !== "function") {
@@ -371,6 +368,10 @@ function liveDartDelta(previous, next) {
   });
   if (flights.length) flights.at(-1).resultState = next;
   return { flights };
+}
+
+function now() {
+  return typeof performance !== "undefined" && Number.isFinite(performance.now?.()) ? performance.now() : 0;
 }
 
 export function createCannonClashController({

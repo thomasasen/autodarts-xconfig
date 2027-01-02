@@ -87,7 +87,12 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
     if(help!=="full"){recommendation=null;cameraRecommendation=null;}
     if(help!=="direction"){directionHint=null;}
     const actual=swing?.shot??actualShot?.shot??actualShot, guide=actual??recommendation;
-    const bed=bedKey(guide?.bed),target=targetDisplay(guide),freeAim=help==="off"&&state.status==="active-visit",targetKind=target?"recommendation":directionHint?"direction":freeAim?"off":"waiting",kind=actual?"actual":targetKind;
+    const bed=bedKey(guide?.bed),target=targetDisplay(guide),freeAim=help==="off"&&state.status==="active-visit";
+    let targetKind="waiting";
+    if(target){targetKind="recommendation";}
+    else if(directionHint){targetKind="direction";}
+    else if(freeAim){targetKind="off";}
+    const kind=actual?"actual":targetKind;
     root.setAttribute("data-level",state.difficulty??"easy");root.setAttribute("data-aim-help",help);regions.aim.setAttribute("data-target-kind",kind);regions.aim.setAttribute("data-target-segment",target?.text??"");
     regions.aim.setAttribute("data-bed",bed);
     const ring=state.compatibility?ZONES.filter(z=>z[0]!=="inner-single"&&z[0]!=="outer-single").concat([["single","Single",1]]).sort((a,b)=>a[2]-b[2]):ZONES;

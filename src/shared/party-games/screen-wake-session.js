@@ -1,13 +1,14 @@
 // Screen wake lock prevents the display from sleeping, not the board hardware.
+function release(held) {
+  if (!held) return;
+  try { Promise.resolve(held.release()).catch(() => {}); } catch { /* Optional display feature. */ }
+}
+
 export function createScreenWakeSession(documentRef, element) {
   const request = documentRef.defaultView?.navigator?.wakeLock;
   let active = false, disposed = false, epoch = 0, pending = false, lock = null;
   const visible = () => documentRef.visibilityState !== "hidden";
   function status(value) { if (element.dataset) element.dataset.partyWakeLock = value; }
-  function release(held) {
-    if (!held) return;
-    try { Promise.resolve(held.release()).catch(() => {}); } catch { /* Optional display feature. */ }
-  }
   function drop() {
     const held = lock;
     lock = null;

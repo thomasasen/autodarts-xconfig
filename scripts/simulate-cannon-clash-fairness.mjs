@@ -19,7 +19,9 @@ function match({size,level,seed,finish,starter,mirror=false,mixed=false}){
   for(let i=0;i<3&&state.phase==="visit";i++){const dart=sampleBotDart({level:profile,random});state=applyDart(state,dart.score,dart.segment).state;}
   if(finish==="fair")state=endVisit(state).state;
  }
- const winner=state.draw?"draw":(state.winner==="blue")!==mirror?"alpha":"beta";
+ let winner;
+ if(state.draw){winner="draw";}
+ else {winner=(state.winner==="blue")!==mirror?"alpha":"beta";}
  return {winner,counts,darts:state.dartSequence,tieBreak:state.tieBreak?.round??0};
 }
 for(const size of [2,3,4,5,6,7,8])for(const level of levels)for(let seed=0;seed<seeds;seed++){

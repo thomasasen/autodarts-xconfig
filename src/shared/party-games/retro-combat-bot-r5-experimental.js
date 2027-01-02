@@ -51,6 +51,10 @@ function independentResponse(publicState,original){
   }
   return responses;
 }
+function outcomeBonus(win,lose){
+  if(win){return 10;}
+  return lose?-10:0;
+}
 function responseValue(state,responses){
   if(!responses.length)return 0;
   const p=state.activePlayerIndex,h=getRetroCombatScoringHealth(state),rawEnemy=state.planningEnemyRaw??h[1-p];let value=0;
@@ -59,7 +63,7 @@ function responseValue(state,responses){
     // reach zero, the larger raw HP wins (equal = sudden death). Bounded
     // risk adjustment leaves R4 empirical action utility the primary term.
     const win=enemy<=0&&(own>0||own>enemy),lose=own<=0&&(enemy>0||enemy>own);
-    value+=response.probability*((win?10:lose?-10:0)+0.04*(hpClamp(own)-hpClamp(enemy)));
+    value+=response.probability*(outcomeBonus(win,lose)+0.04*(hpClamp(own)-hpClamp(enemy)));
   }return value;
 }
 function rollout(state,level,target,responses){

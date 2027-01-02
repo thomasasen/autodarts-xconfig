@@ -6,7 +6,7 @@ import { chooseCannonClashBotTarget as r4,chooseCannonClashBotTargetR5 as r5 } f
 import { sampleBotDart } from "../src/shared/party-games/bot-engine.js";
 import { createInitialState,startVisit,applyDart,endVisit } from "../src/domain/cannon-clash-rules.js";
 const players=[{id:"a",name:"A"},{id:"b",name:"B"}],teams={blue:["a"],red:["b"]};
-const rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
 const seeds=4,count=1600,levels=Array.from({length:11},(_,i)=>i+1), timings={cold:[],warm:[],match:[]};
 function context(level,opponent=level){return {roster:players.map((p,i)=>({...p,kind:"bot",botLevel:i?opponent:level})),humanPpr:54};}
 function initial(mode,xp,seed=3){
@@ -80,7 +80,10 @@ for(const level of levels){
  for(const mode of ["classic","fair"]){for(let seed=0;seed<seeds;seed++){
   const baseline=fullGame(level,mode,seed,null);
   for(const team of ["blue","red"]){const candidate=fullGame(level,mode,seed,team);
-   const credit=g=>g.winner===team?1:g.draw?.5:0;
+   const credit=g=>{
+     if(g.winner===team){return 1;}
+     return g.draw?.5:0;
+   };
    result.baseline+=credit(baseline);result.candidate+=credit(candidate);result.cases++;
    result.decisions+=candidate.decisions;result.changed+=candidate.changed;
   }

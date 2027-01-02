@@ -32,7 +32,7 @@ for(const level of [3,5,7,11])for(const config of [{roundMode:"classic",difficul
  // Same two independent player streams and seed in 4 experiments; swap
  // policy assignment and starter, never presume a mirrored outcome.
  for(let j=0;j<pairs;j++){const seed=mix(Math.imul(j+seedOffset,0x9e3779b9));for(let starter=0;starter<2;starter++)for(let candidate=0;candidate<2;candidate++){
-  const r=run(opts,seed,candidate,starter);if(r.winner===null)timeouts++;else if(r.winner===candidate)candidateWins++;else {baselineWins++;}visits+=r.visits;
+  const r=run(opts,seed,candidate,starter);if(r.winner===null){timeouts++;}else if(r.winner===candidate){candidateWins++;}else {baselineWins++;}visits+=r.visits;
   for(const name of ["candidate","baseline"])for(const key of Object.keys(metrics[name]))metrics[name][key]+=r[name][key];
  }}
  const row={...opts,matches:pairs*4,candidateWins,baselineWins,timeouts,meanVisits:visits/(pairs*4),metrics};rows.push(row);console.log(JSON.stringify(row));

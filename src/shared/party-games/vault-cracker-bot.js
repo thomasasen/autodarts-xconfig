@@ -122,9 +122,15 @@ function planVisit(codes, boundary, policy) {
   const continuation=new Float64Array(61);
   for(let darts=1;darts<=3;darts++){
     for(let i=codes.length-1;i>=0;i--){
-      const completed=1+(i+1>=codes.length?0:darts===1?boundary[i+1]:values[darts-1][i+1][codes[i+1]]);
+      let following=0;
+      if(i+1<codes.length){following=darts===1?boundary[i+1]:values[darts-1][i+1][codes[i+1]];}
+      const completed=1+following;
       for(let need=1;need<=codes[i];need++){
-        for(let score=0;score<=60;score++)continuation[score]=score===need?completed:score>need||darts===1?boundary[i]:values[darts-1][i][need-score];
+        for(let score=0;score<=60;score++){
+          if(score===need){continuation[score]=completed;}
+          else if(score>need||darts===1){continuation[score]=boundary[i];}
+          else{continuation[score]=values[darts-1][i][need-score];}
+        }
         const fallback=aimIndex.get(policy.decisions[darts][need]);
         let bestValue=-1,bestAim=fallback,fallbackValue=0;
         for(let aim=0;aim<targets.length;aim++){
@@ -162,7 +168,8 @@ function planFinishTime(codes,policy){
     const constant=Array.from({length:4},()=>new Float64Array(code+1)),repeat=Array.from({length:4},()=>new Float64Array(code+1));
     for(let iteration=0;iteration<4;iteration++){
       for(let d=1;d<=3;d++){
-        const success=i+1>=codes.length?0:d>1?values[d-1][i+1][codes[i+1]]:TAKEOUT_SECONDS+nextFull;
+        let success=0;
+        if(i+1<codes.length){success=d>1?values[d-1][i+1][codes[i+1]]:TAKEOUT_SECONDS+nextFull;}
         for(let need=1;need<=code;need++){
           for(let score=0;score<=60;score++){
             if(score===need){c[score]=success;r[score]=0;}
@@ -221,7 +228,9 @@ export function evaluateVaultCrackerSequenceTarget({codes,codeIndex,need,dartsRe
   const nextFullVisit=allowFutureVisits&&remainingMs>affordable*VAULT_CRACKER_BOT_DART_MS+VAULT_CRACKER_BOT_TAKEOUT_MS+3*VAULT_CRACKER_BOT_DART_MS;
   const prepared=sequencePolicy(level,codes,allowFutureVisits);
   const timeFits=allowFutureVisits&&affordable===dartsRemaining&&prepared.finish.values[affordable][codeIndex][need]*1000<=remainingMs*.8;
-  const picks=timeFits?prepared.finish.picks:nextFullVisit?prepared.two:prepared.one;
+  let picks;
+  if(timeFits){picks=prepared.finish.picks;}
+  else{picks=nextFullVisit?prepared.two:prepared.one;}
   return targets[picks[affordable][codeIndex][need]].target;
 }
 

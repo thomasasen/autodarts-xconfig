@@ -33,7 +33,7 @@ function installedCandidates(name) {
   // Fixed OS installation roots, never environment-provided ProgramFiles,
   // LOCALAPPDATA, PATH, or CWD. Other install locations require explicit opt-in.
   if (process.platform === "win32") {
-    return ["C:\\Program Files", "C:\\Program Files (x86)"].map((directory) => {
+    return [String.raw`C:\Program Files`, String.raw`C:\Program Files (x86)`].map((directory) => {
       const root = path.join(directory, name === "git" ? "Git" : "ffmpeg");
       return { file: path.join(root, name === "git" ? "cmd" : "bin", `${name}.exe`), roots: [root] };
     });

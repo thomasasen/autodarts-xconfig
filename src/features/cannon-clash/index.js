@@ -91,6 +91,19 @@ function setBarFill(bar, fraction) {
   bar.style.setProperty("width", `${Math.max(0, Math.min(100, fraction * 100))}%`);
 }
 
+function hudTeamName(state, team, fairFinal, isActive, name) {
+  if (fairFinal) {
+    const winnerPrefix = state.winner === team ? "Sieger · " : "";
+    const teamName = team === "blue" ? "Team Blau" : "Team Rot";
+    return winnerPrefix + teamName;
+  }
+  return isActive ? `▶ ${name}` : name;
+}
+
+function tacticTargetLabel(visit) {
+  return visit.target === 25 ? "BULL" : visit.target;
+}
+
 export function initializeCannonClash(context = {}) {
   const documentRef = context.documentRef || (typeof document !== "undefined" ? document : null);
   const windowRef = context.windowRef || (globalThis.window !== undefined ? globalThis.window : null);
@@ -104,7 +117,7 @@ export function initializeCannonClash(context = {}) {
   const featureConfig = config && typeof config.getFeatureConfig === "function"
     ? config.getFeatureConfig(CONFIG_KEY)
     : null;
-  if (!featureConfig || featureConfig.enabled !== true) {
+  if (featureConfig?.enabled !== true) {
     return () => {};
   }
   if (mountedDocuments.has(documentRef)) {
@@ -543,18 +556,7 @@ export function initializeCannonClash(context = {}) {
   };
   let correctionCellScores = [];
 
-  function hudTeamName(state, team, fairFinal, isActive, name) {
-    if (fairFinal) {
-      const winnerPrefix = state.winner === team ? "Sieger · " : "";
-      const teamName = team === "blue" ? "Team Blau" : "Team Rot";
-      return winnerPrefix + teamName;
-    }
-    return isActive ? `▶ ${name}` : name;
-  }
 
-  function tacticTargetLabel(visit) {
-    return visit.target === 25 ? "BULL" : visit.target;
-  }
 
   function showCorrectionError(message) {
     correctionError.textContent = message;

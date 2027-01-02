@@ -514,7 +514,9 @@ function setBarrelAngle(barrel, target, reducedMotion) {
     if (barrel.__ccBarrelGeneration !== generation) {
       return;
     }
-    const now = Number.isFinite(timestamp) ? timestamp : (typeof performance !== "undefined" ? performance.now() : 0);
+    let now;
+    if (Number.isFinite(timestamp)) { now = timestamp; }
+    else { now = typeof performance !== "undefined" ? performance.now() : 0; }
     const progress = Math.max(0, Math.min(1, (now - startedAt) / durationMs));
     const c1 = 1.4;
     const c3 = c1 + 1;
@@ -930,9 +932,13 @@ export function renderOverlay(overlay, view = {}) {
     if (elements.explosionCore) {
       elements.explosionCore.setAttribute("r", String(explosionRadiusForScore(view.explosion.score)));
     }
-    const tier = view.explosion.score >= 40 ? "large" : view.explosion.score >= 20 ? "medium" : "small";
+    let tier = "small";
+    if (view.explosion.score >= 40) { tier = "large"; }
+    else if (view.explosion.score >= 20) { tier = "medium"; }
     const tierScale = { large: 1.3, medium: 1, small: 0.75 };
-    const effectScale = specialHit ? 1.8 : view.explosion.bonus ? 1.25:tierScale[tier];
+    let effectScale;
+    if (specialHit) { effectScale = 1.8; }
+    else { effectScale = view.explosion.bonus ? 1.25 : tierScale[tier]; }
     elements.explosionInner.classList.toggle("xc-cc-explosion--bonus",Boolean(view.explosion.bonus));
     const placeEffect = (node, key, scale) => {
       if (!node) return;

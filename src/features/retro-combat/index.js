@@ -200,6 +200,12 @@ function asRoster(initialPlayers) {
   }));
 }
 
+function safely(task) { try { Promise.resolve(task()).catch(() => {}); } catch { /* Audio must never alter gameplay. */ } }
+
+function visualSnapshot(snapshot) { return { health: [...snapshot.health], wins: [...snapshot.wins], round: snapshot.round, stage: snapshot.stage }; }
+
+function visitKey(snapshot) { return `${snapshot.generation}:${snapshot.visit?.id}`; }
+
 export function mountRetroCombatDemo(container, {
   production = false, windowRef = container?.ownerDocument?.defaultView, gmRequest, fetchLobby, onClose,
   random = Math.random, now = () => performance.now(), schedule = setTimeout, unschedule = clearTimeout, initialPlayers,tournamentSession,motionBackend="native",
@@ -229,7 +235,6 @@ export function mountRetroCombatDemo(container, {
   const shownBonuses = new Set();
   const visualQueue = [];
   const audio = createRetroCombatAudio(windowRef);
-  function safely(task) { try { Promise.resolve(task()).catch(() => {}); } catch { /* Audio must never alter gameplay. */ } }
   function text(key, value) { const el = $(key); if (el.textContent !== String(value)) el.textContent = String(value); }
   function notice(value) { text("notice", value); }
   function message(value) { text("message", value); }
@@ -264,8 +269,6 @@ export function mountRetroCombatDemo(container, {
     flushVisual();
     if (!disposed) { if (boardMode) live?.sync(); else bots.sync(); }
   }
-  function visualSnapshot(snapshot) { return { health: [...snapshot.health], wins: [...snapshot.wins], round: snapshot.round, stage: snapshot.stage }; }
-  function visitKey(snapshot) { return `${snapshot.generation}:${snapshot.visit?.id}`; }
   function visualPhase(job, phase) {
     if (!state || disposed || job.snapshot?.generation !== state.generation) return false;
     if (job.action === "stage" && phase === "start") {

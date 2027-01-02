@@ -81,24 +81,133 @@ function runSyntaxGate() {
   }
 }
 
-// Normalize only the reporter's source path spelling, never coverage values.
-function normalizeLcov(report) {
-  let records = 0;
-  let endings = 0;
-  const normalized = report.replace(/^SF:(.+)$/gm, (_, rawPath) => {
-    const sourcePath = rawPath.trim().replaceAll("\\", "/");
-    if (!sourcePath.startsWith("src/") || sourcePath.split("/").some(part => part === ".." || part === "") || !/\.(?:js|mjs|cjs|ts)$/.test(sourcePath)) {
-      throw new Error("LCOV contains an unexpected source path.");
-    }
-    records += 1;
-    return `SF:${sourcePath}`;
-  }).replace(/^end_of_record\r?$/gm, (line) => { endings += 1; return line; });
-  if (!records || endings !== records || !/^DA:\d+,\d+/m.test(normalized)) {
-    throw new Error("LCOV report is empty or incomplete.");
-  }
-  return normalized;
+// SonarJS parses DA/BRDA counts as signed 32-bit integers. Cap only
+// counts unsafe for that parser; zero/positive hit semantics remain exact.
+const SONAR_MAX_HITS = 2147483647n;
+const SONAR_EXCLUDED_LCOV_SOURCES = new Set([
+  "src/vendors/anime.min.cjs",
+  "src/vendors/canvas-confetti.browser.js",
+  "src/vendors/countUp.min.js",
+  "src/vendors/odometer.min.js",
+]);
+
+function boundedHitCount(raw, limit = SONAR_MAX_HITS) {
+  const count = BigInt(raw);
+  return count > limit ? String(limit) : raw;
 }
 
+// Node's native V8 LCOV reporter may emit an `undefined` source line for a
+// branch whose range maps to no line. It counts every such empty range as
+// covered. There is no legitimate source location to submit to SonarJS.
+function omitUnmappedNativeBranches(lines) {
+  const unmapped = /^BRDA:undefined,(\d+),0,(\d+)$/u;
+  const omitted = lines.filter(line => unmapped.test(line)).length;
+  if (!omitted) return { lines, omitted };
+  const branch = /^BRDA:(?:[1-9]\d*|undefined),(\d+),0,(\d+)$/u;
+  const blocks = new Set();
+  let covered = 0;
+  for (const line of lines) {
+    if (!line.startsWith("BRDA:")) continue;
+    const match = branch.exec(line);
+    if (!match || blocks.has(BigInt(match[1]))) {
+      throw new Error("Malformed or duplicate native LCOV branch coverage.");
+    }
+    blocks.add(BigInt(match[1]));
+    if (unmapped.test(line) || BigInt(match[2]) > 0n) covered += 1;
+  }
+  const totals = lines.filter(line => line.startsWith("BRF:"));
+  const hits = lines.filter(line => line.startsWith("BRH:"));
+  if (totals.length !== 1 || hits.length !== 1 || totals[0] !== `BRF:${blocks.size}` || hits[0] !== `BRH:${covered}`) {
+    throw new Error("Unmapped native LCOV branch summary does not reconcile.");
+  }
+  return {
+    omitted,
+    lines: lines.filter(line => !unmapped.test(line)).map(line => {
+      if (line.startsWith("BRF:")) return `BRF:${blocks.size - omitted}`;
+      if (line.startsWith("BRH:")) return `BRH:${covered - omitted}`;
+      return line;
+    }),
+  };
+}
+function normalizeCoverageRecord(lines) {
+  const branches = new Set();
+  const coveredBranches = new Map();
+  const statementLines = new Set();
+  for (const line of lines) {
+    if (!line.startsWith("BRDA:")) continue;
+    const match = /^BRDA:([1-9]\d*),(\d+),(\d+),(\d+|-)$/u.exec(line);
+    if (!match) throw new Error("Malformed LCOV branch coverage.");
+    const [, number, block, branch, taken] = match;
+    const key = `${number},${BigInt(block)},${BigInt(branch)}`;
+    if (BigInt(number) > SONAR_MAX_HITS || branches.has(key)) {
+      throw new Error("Invalid or duplicate LCOV branch coverage.");
+    }
+    branches.add(key);
+    if (taken !== "-" && BigInt(taken) > 0n) {
+      coveredBranches.set(number, (coveredBranches.get(number) || 0n) + 1n);
+    }
+  }
+  return lines.map(line => {
+    if (line.startsWith("BRDA:")) {
+      const comma = line.lastIndexOf(",");
+      const taken = line.slice(comma + 1);
+      return taken === "-" ? line : `${line.slice(0, comma + 1)}${boundedHitCount(taken)}`;
+    }
+    if (!line.startsWith("DA:")) return line;
+    const match = /^DA:([1-9]\d*),(\d+)$/u.exec(line);
+    if (!match) throw new Error("Malformed LCOV line coverage.");
+    const [, number, hits] = match;
+    if (BigInt(number) > SONAR_MAX_HITS || statementLines.has(number)) {
+      throw new Error("Invalid or duplicate LCOV line coverage.");
+    }
+    statementLines.add(number);
+    // SonarJS adds covered branch counts to the DA value when saving.
+    const limit = SONAR_MAX_HITS - (coveredBranches.get(number) || 0n);
+    if (limit < 1n) throw new Error("LCOV line has too many branches.");
+    return `DA:${number},${boundedHitCount(hits, limit)}`;
+  });
+}
+
+function normalizeLcov(report, warn = console.warn) {
+  const seen = new Set();
+  const output = [];
+  const unmappedSources = [];
+  let record = null;
+  let source = null;
+  for (const line of report.replaceAll("\r\n", "\n").split("\n")) {
+    if (line.startsWith("SF:")) {
+      if (record) throw new Error("LCOV report is empty or incomplete.");
+      source = line.slice(3).trim().replaceAll("\\", "/");
+      if (!source.startsWith("src/") || source.split("/").some(part => part === ".." || part === "." || part === "") || !/\.(?:js|mjs|cjs|ts)$/.test(source)) {
+        throw new Error("LCOV contains an unexpected source path.");
+      }
+      if (seen.has(source)) throw new Error("Duplicate LCOV source record.");
+      seen.add(source);
+      record = [`SF:${source}`];
+    } else if (line === "end_of_record") {
+      if (!record) throw new Error("LCOV report is empty or incomplete.");
+      // Do not feed vendor files explicitly absent from the Sonar analysis.
+      if (!SONAR_EXCLUDED_LCOV_SOURCES.has(source)) {
+        const { lines, omitted } = omitUnmappedNativeBranches(record);
+        output.push(...normalizeCoverageRecord(lines), line);
+        if (omitted) unmappedSources.push(`${source}: ${omitted}`);
+      }
+      record = null;
+    } else if (record) {
+      record.push(line);
+    } else if (line.startsWith("TN:") || line === "") {
+      output.push(line);
+    } else {
+      throw new Error("LCOV report is empty or incomplete.");
+    }
+  }
+  const normalized = output.join("\n");
+  if (record || !/^SF:src\//m.test(normalized) || !/^DA:\d+,\d+/m.test(normalized)) {
+    throw new Error("LCOV report is empty or incomplete.");
+  }
+  if (unmappedSources.length) warn(`LCOV omitted native V8 branches without a source line (${unmappedSources.join("; ")}); no line or hit count was fabricated.`);
+  return normalized;
+}
 // A failed, interrupted or incomplete opt-in run must never leave prior report evidence.
 function invalidateCoverageEvidence(coverageDir) {
   mkdirSync(coverageDir, { recursive: true });

@@ -78,6 +78,62 @@ test("optional native LCOV is produced alongside the existing spec reporter", ()
   assert.match(workflow, /sha256sum coverage\/lcov.info/);
 });
 
+test("LCOV excludes only the four explicitly excluded vendor sources", () => {
+  const properties = readFileSync(path.resolve(process.cwd(), "sonar-project.properties"), "utf8");
+  const excluded = properties.match(/^sonar\.exclusions=(.*)$/m)[1].trim().split(",")
+    .filter(value => value.startsWith("src/vendors/"));
+  assert.equal(excluded.length, 4);
+  const record = source => `SF:${source}\nDA:1,0\nLF:1\nLH:0\nend_of_record\n`;
+  const retained = record("src/vendors/index.js") + record("src/domain/mini-golf-physics.js");
+  assert.equal(normalizeLcov("TN:\n" + excluded.map(record).join("") + retained), "TN:\n" + retained);
+  assert.throws(() => normalizeLcov(excluded.map(record).join("")), /empty or incomplete/);
+});
+
+test("LCOV safely normalizes exact decimal counts and reserves Sonar branch headroom", () => {
+  const source = "SF:src/domain/mini-golf-physics.js\n";
+  const rest = "\nLF:5\nLH:4\nBRF:4\nBRH:2\nend_of_record\n";
+  const data = [
+    "DA:1,0", "DA:2,2147483646", "DA:3,2147483647", "DA:4,2147483648", "DA:5,999999999999999999999999999999",
+    "BRDA:3,0,0,0", "BRDA:3,0,1,-", "BRDA:5,0,0,2147483648", "BRDA:5,0,1,1",
+  ];
+  const expected = [...data];
+  expected[3] = "DA:4,2147483647";
+  expected[4] = "DA:5,2147483645";
+  expected[7] = "BRDA:5,0,0,2147483647";
+  const result = normalizeLcov(source + data.join("\n") + rest);
+  assert.equal(result, source + expected.join("\n") + rest);
+  assert.equal(normalizeLcov(result), result);
+});
+
+test("LCOV fails closed on malformed, duplicate or incomplete coverage instead of fabricating hits", () => {
+  const source = "SF:src/domain/mini-golf-physics.js\n";
+  const end = "end_of_record\n";
+  for (const data of ["DA:1,-1", "DA:1,1e9", "DA:1,1.2", "DA:0,1", "DA:2147483648,1", "DA:1,", "DA:1,1,checksum", "DA:1,0\nDA:1,1", "BRDA:1,0,0,-1", "BRDA:1,0,0,1.2", "BRDA:1,0,0,0\nBRDA:1,00,00,1"]) {
+    assert.throws(() => normalizeLcov(source + "DA:2,0\n" + data + "\n" + end), /Malformed|Invalid or duplicate/);
+  }
+  assert.throws(() => normalizeLcov(source + "DA:1,1\n" + end + source + "DA:1,0\n" + end), /Duplicate LCOV source/);
+  assert.throws(() => normalizeLcov(source + "DA:1,1\n" + source + "DA:1,0\n" + end), /empty or incomplete/);
+});
+test("LCOV removes only the native V8 unmapped branch form and reconciles its summaries", () => {
+  const source = "SF:src/features/cricket-grid-status-effects/logic.js\n";
+  const head = "BRDA:3,0,0,12\nBRDA:undefined,1,0,4077\nBRDA:4,2,0,0\nBRDA:undefined,3,0,0\n";
+  const tail = "DA:3,12\nDA:4,0\nLF:2\nLH:1\nend_of_record\n";
+  const warnings = [];
+  const result = normalizeLcov(source + head + "BRF:4\nBRH:3\n" + tail, message => warnings.push(message));
+  assert.equal(result, source + "BRDA:3,0,0,12\nBRDA:4,2,0,0\nBRF:2\nBRH:1\n" + tail);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /without a source line.*logic\.js: 2.*no line or hit count was fabricated/);
+  assert.equal(normalizeLcov(result, () => assert.fail("already normalized")), result);
+  for (const invalid of [
+    head + "BRF:3\nBRH:3\n", head + "BRF:4\nBRH:2\n", head + "BRF:4\nBRF:4\nBRH:3\n",
+    head.replace("undefined,1,0,4077", "undefined,0,0,4077") + "BRF:4\nBRH:3\n",
+    head.replace("undefined,1,0,4077", "undefined,1,1,4077") + "BRF:4\nBRH:3\n",
+    head.replace("undefined,1,0,4077", "undefined,1,0,-1") + "BRF:4\nBRH:3\n",
+    head.replace("undefined,1,0,4077", "null,1,0,4077") + "BRF:4\nBRH:3\n",
+  ]) {
+    assert.throws(() => normalizeLcov(source + invalid + tail), /Malformed|does not reconcile/);
+  }
+});
 test("opt-in coverage invalidation removes only the old report and attestation", () => {
   const directory = mkdtempSync(path.join(tmpdir(), "xconfig-lcov-stale-"));
   try {

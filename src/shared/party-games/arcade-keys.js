@@ -61,8 +61,12 @@ export function installArcadeKeys({ documentRef, root, actions = {}, isActive = 
     }
     const note = documentRef.createElement("p");
     const lock = root.dataset?.partyWakeLock;
-    note.textContent = key === "quit" ? "Die laufende Partie wird beendet. Der aktuelle Spielstand kann dabei verloren gehen." :
-      (lock === "active" ? "Bildschirm-Wachhaltung aktiv." : "Bildschirm-Wachhaltung nicht aktiv. Bei Bedarf Bildschirm-Standby am Gerät deaktivieren.") + " Die Dartboard-Erkennung ist davon unabhängig. Die Partie läuft weiter; zum Pausieren P verwenden, sofern verfügbar.";
+    if (key === "quit") {
+      note.textContent = "Die laufende Partie wird beendet. Der aktuelle Spielstand kann dabei verloren gehen.";
+    } else {
+      const wakeLockMessage = lock === "active" ? "Bildschirm-Wachhaltung aktiv." : "Bildschirm-Wachhaltung nicht aktiv. Bei Bedarf Bildschirm-Standby am Gerät deaktivieren.";
+      note.textContent = wakeLockMessage + " Die Dartboard-Erkennung ist davon unabhängig. Die Partie läuft weiter; zum Pausieren P verwenden, sofern verfügbar.";
+    }
     panel.append(note);
     const cancel = documentRef.createElement("button");
     cancel.type = "button";

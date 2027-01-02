@@ -35,7 +35,7 @@ for(const [level,mode] of selected??levels.flatMap(level=>modes.map(mode=>[level
  if(suite==="progression"&&level===11)continue;
  let challengerWins=0,baselineWins=0,timeouts=0,visits=0,changes=0,decisions=0;
  for(let j=0;j<pairs;j++){const seed=mix(Math.imul(j+seedOffset,0x9e3779b9));for(let starter=0;starter<2;starter++)for(let challenger=0;challenger<2;challenger++){
-  const r=run(level,mode,seed,challenger,starter,suite==="progression");if(r.winner===null)timeouts++;else if(r.winner===challenger)challengerWins++;else {baselineWins++;}visits+=r.visits;changes+=r.changes;decisions+=r.decisions;
+  const r=run(level,mode,seed,challenger,starter,suite==="progression");if(r.winner===null){timeouts++;}else if(r.winner===challenger){challengerWins++;}else {baselineWins++;}visits+=r.visits;changes+=r.changes;decisions+=r.decisions;
  }}
  const row={level,mode,matches:pairs*4,challengerWins,baselineWins,timeouts,meanVisits:visits/(pairs*4),changes,decisions};rows.push(row);console.log(JSON.stringify(row));
 }

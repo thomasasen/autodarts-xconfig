@@ -55,10 +55,14 @@ function scoreImpact(base,result){
   const excess=base.fair?Math.min(Math.max(0,base.recoveryCap+Math.min(0,base.enemyRaw)),Math.max(0,result.rawDamage-damage)):0;
   // Stronger bots trade damage for survival only when genuinely critical;
   // the lower-level conservative recovery margin is wider.
-  const healWeight=base.level>=8?0.6+0.07*Math.max(0,25-base.hp):base.level>=5?0.6+0.06*Math.max(0,40-base.hp):0.6+0.04*Math.max(0,55-base.hp);
+  let healWeight;
+  if(base.level>=8){healWeight=0.6+0.07*Math.max(0,25-base.hp);}
+  else if(base.level>=5){healWeight=0.6+0.06*Math.max(0,40-base.hp);}
+  else{healWeight=0.6+0.04*Math.max(0,55-base.hp);}
   // Direct KO is more useful than excess damage. A Fair KO is only a
   // scoring-basis projection, not a guaranteed win or response exploit.
-  const ko=base.enemy>0&&damage>=base.enemy?(base.fair?12:25):0;
+  let ko=0;
+  if(base.enemy>0&&damage>=base.enemy){ko=base.fair?12:25;}
   return damage+0.65*excess+healing*healWeight+ko;
 }
 function comboPotential(state,level,score,segment){
@@ -70,6 +74,10 @@ function comboPotential(state,level,score,segment){
   let probability=1;
   for(const n of next){let best=0;for(const ring of RINGS){const dist=estimateAim(level,ring,n);let p=0;for(const r of RINGS){p+=dist.get(r+n)??0;}best=Math.max(best,p);}probability*=best;}
   const rules=getRetroCombatBalance(state);return probability*(score.kind==="attack"?rules.perfectComboDamage:rules.perfectComboHealing)*0.55;
+}
+function recoveryAimNumbers(canAimRecovery,healCombo,recovery){
+  if(!canAimRecovery){return [];}
+  return healCombo.possible&&healCombo.hits>0?healCombo.missingTargets:recovery;
 }
 function rank(state,level){
   const p=state.activePlayerIndex,h=getRetroCombatScoringHealth(state),balance=getRetroCombatBalance(state),base={level,hp:h[p],enemy:h[1-p],fair:!!state.exchange,enemyRaw:state.planningEnemyRaw??h[1-p],recoveryCap:3*(balance.recovery.at(-1)+(balance.clutchHealing??0))+balance.perfectComboHealing};
@@ -88,7 +96,7 @@ function rank(state,level){
   const canAimRecovery=base.hp<100&&(level<8||base.hp<=35&&!immediateKo&&
     (streak.kind==="recovery"||(streak.kind!=="attack"&&base.hp<=25)));
   const aimNumbers=(attackCombo.possible&&attackCombo.hits>0&&!immediateKo?attackCombo.missingTargets:attack)
-    .concat(canAimRecovery?(healCombo.possible&&healCombo.hits>0?healCombo.missingTargets:recovery):[]);
+    .concat(recoveryAimNumbers(canAimRecovery,healCombo,recovery));
   for(const number of aimNumbers)for(const ring of RINGS){
     const target=ring+number,dist=estimateAim(level,ring,number);let value=0,hit=0,representative=null,representativeP=0;
     for(const [seg,obj] of scores){const probability=dist.get(seg)??0;if(!probability){continue;}value+=probability*obj.value;hit+=probability;
