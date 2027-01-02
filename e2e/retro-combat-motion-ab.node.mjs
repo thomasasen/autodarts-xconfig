@@ -44,9 +44,13 @@ test("same real Retro simulation: off/native/experimental Anime use identical ac
     const $=key=>document.querySelector('[data-rc="'+key+'"]'),game=window.game;
     function snapshot(label){const s=game.getState();return {label,health:s.health,wins:s.wins,status:s.status,visit:s.visit.id,darts:s.visit.darts.map(d=>({segment:d.segment,damage:d.damage,healing:d.healing,kind:d.kind,perfectCombo:d.perfectCombo})),roundWinner:s.roundWinner,matchWinner:s.matchWinner};}
     const trace=[snapshot('start')],fire=segment=>{if($('fire').disabled)throw Error('Unexpected disabled input '+segment+' '+game.getState().status);$('segment').value=segment;$('fire').click();trace.push(snapshot(segment));},clear=()=>{if($('takeout').disabled)throw Error('Unexpected disabled takeout');$('takeout').click();trace.push(snapshot('takeout'));};
-    const monitor={frames:[],longtasks:[],phases:[],started:performance.now(),last:null,raf:0};window.motionMonitor=monitor;
+    const monitor={frames:[],longtasks:[],phases:[],visibleKinds:[],baselineKinds:[],started:performance.now(),last:null,raf:0};window.motionMonitor=monitor;
     try{window.motionObserver=new PerformanceObserver(list=>monitor.longtasks.push(...list.getEntries().map(e=>e.duration)));window.motionObserver.observe({entryTypes:['longtask']});}catch{/* Long tasks may be unavailable in the test browser. */}
-    function frame(t){if(monitor.last!==null)monitor.frames.push(t-monitor.last);monitor.last=t;const title=$('impact-title').textContent,prompt=$('prompt-title').textContent,health=[$('health-0').textContent,$('health-1').textContent],phase={title,prompt,health};if(JSON.stringify(phase)!==JSON.stringify(monitor.phases.at(-1)?.phase))monitor.phases.push({t:t-monitor.started,phase});monitor.raf=requestAnimationFrame(frame);}monitor.raf=requestAnimationFrame(frame);
+    function frame(t){if(monitor.last!==null)monitor.frames.push(t-monitor.last);monitor.last=t;const title=$('impact-title').textContent,prompt=$('prompt-title').textContent,health=[$('health-0').textContent,$('health-1').textContent],phase={title,prompt,health};if(JSON.stringify(phase)!==JSON.stringify(monitor.phases.at(-1)?.phase))monitor.phases.push({t:t-monitor.started,phase});
+     for(const n of document.querySelectorAll('.rc-motion-accent')){if(!n.hidden&&!monitor.visibleKinds.includes(n.dataset.kind))monitor.visibleKinds.push(n.dataset.kind);}
+     const baseline={charge:!$('fx').hidden&&title!=='PERFECT COMBO',combo:title==='PERFECT COMBO',block:$('block-spark')?.dataset.grade==='block'&&!$('block-spark').hidden,finish:/FINISH/.test(prompt??'')&&!$('prompt').hidden};
+     for(const [kind,visible] of Object.entries(baseline)){if(visible&&!monitor.baselineKinds.includes(kind))monitor.baselineKinds.push(kind);}
+     monitor.raf=requestAnimationFrame(frame);}monitor.raf=requestAnimationFrame(frame);
     for(const n of [...game.getState().visit.targets.attack])fire('T'+n);clear();fire('MISS');clear();
     for(const n of [...game.getState().visit.targets.attack]){if(game.getState().status!=='active-visit')break;fire('T'+n);}
     if(game.getState().status!=='waiting-finisher')throw Error('Expected actual finisher, got '+game.getState().status);fire('S'+game.getState().finisherTarget);clear();return trace;
@@ -54,11 +58,12 @@ test("same real Retro simulation: off/native/experimental Anime use identical ac
    assert.equal(trace.at(-1).status,'series-over');assert.ok(trace.some(x=>x.darts.some(d=>d.perfectCombo)));assert.ok(trace.some(x=>x.darts.some(d=>d.kind==='blocked')));assert.ok(trace.some(x=>x.darts.some(d=>d.kind==='finisher')));
    if(reference)assert.deepEqual(trace,reference);else reference=trace;
    if(!reduced){
-    const wait=async(kind,label,baseline)=>{if(mode==='off')await page.waitForFunction(baseline,{}, {timeout:35000});else await page.waitForFunction(kind=>[...document.querySelectorAll('.rc-motion-accent')].some(n=>!n.hidden&&n.dataset.kind===kind),kind,{timeout:35000});await page.waitForTimeout(100);await screen(label);};
-    await wait('charge','charge',()=>{const f=document.querySelector('[data-rc=fx]');return f&&!f.hidden&&document.querySelector('[data-rc=impact-title]')?.textContent!=='PERFECT COMBO';});
-    await wait('combo','combo',()=>document.querySelector('[data-rc=impact-title]')?.textContent==='PERFECT COMBO');
-    await wait('block','block',()=>document.querySelector('[data-rc=block-spark]')?.dataset.grade==='block'&&!document.querySelector('[data-rc=block-spark]').hidden);
-    await wait('finish','finish',()=>/FINISH/.test(document.querySelector('[data-rc=prompt-title]')?.textContent??'')&&!document.querySelector('[data-rc=prompt]').hidden);
+    // Record visible phases from the initial accepted dart before waiting for
+    // later cues. A shorter combo banner may precede a later charge cue; a
+    // sequential poll would incorrectly report a missed visible phase.
+    const required=['charge','combo','block','finish'];
+    const wait=async kind=>{await page.waitForFunction(({kind,mode})=>window.motionMonitor[mode==='off'?'baselineKinds':'visibleKinds'].includes(kind),{kind,mode},{timeout:35000});if(destination)await screen(kind);};
+    try{await Promise.all(required.map(wait));}catch(error){const observed=await page.evaluate(()=>({visibleKinds:window.motionMonitor.visibleKinds,baselineKinds:window.motionMonitor.baselineKinds,starts:window.accentStarts.map(x=>x.kind)}));throw new Error(`Missing visible ${mode} cue: ${JSON.stringify(observed)}`,{cause:error});}
    }else{
     await page.waitForFunction(()=>[...document.querySelectorAll('.rc-motion-banner')].some(n=>!n.hidden&&n.dataset.static==='true'),{},{timeout:20000});await screen('static');
    }
@@ -68,7 +73,7 @@ test("same real Retro simulation: off/native/experimental Anime use identical ac
    await screen('result');
    // Actual teardown while another decorative effect is in progress; the
    // accepted scoring state (not the animator) remains the source of truth.
-   if(mode!=='off'&&!reduced){if(mode==='native')await page.setViewportSize({width:1920,height:1080});await el('replay').click();await page.evaluate(()=>{const s=window.game.getState(),input=document.querySelector('[data-rc=segment]');input.value='T'+s.visit.targets.attack[0];document.querySelector('[data-rc=fire]').click();});await page.waitForFunction(()=>[...document.querySelectorAll('.rc-motion-accent')].some(n=>!n.hidden&&n.dataset.kind==='charge'),{},{timeout:10000});if(destination&&mode==='native'){await page.waitForTimeout(100);await page.screenshot({path:path.join(destination,'retro-native-1920-charge.png')});}await el('pause').click();assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.rc-motion-accent')].some(n=>!n.hidden||n.getAnimations({subtree:true}).length)),false);await el('resume').click();}
+   if(mode!=='off'&&!reduced){if(mode==='native')await page.setViewportSize({width:1920,height:1080});await el('replay').click();await page.evaluate(()=>{const s=window.game.getState(),input=document.querySelector('[data-rc=segment]');input.value='T'+s.visit.targets.attack[0];document.querySelector('[data-rc=fire]').click();});await page.waitForFunction(()=>[...document.querySelectorAll('.rc-motion-accent')].some(n=>!n.hidden&&['charge','impact'].includes(n.dataset.kind)),{},{timeout:10000});if(destination&&mode==='native'){await page.waitForTimeout(100);await page.screenshot({path:path.join(destination,'retro-native-1920-charge.png')});}await el('pause').click();assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.rc-motion-accent')].some(n=>!n.hidden||n.getAnimations({subtree:true}).length)),false);await el('resume').click();}
    await el('quit').click();await page.evaluate(()=>window.game.dispose());assert.equal(await root.locator('.rc-motion-accent').count(),0);assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);
    evidence.push({mode,reduced,viewport,acceptedTrace:trace,frames:result.frames.length,p50Gap:q(result.frames,.5),p95Gap:q(result.frames,.95),p99Gap:q(result.frames,.99),maxGap:q(result.frames,1),longtasks:result.longtasks,wallMs:result.duration,starts:result.starts.length,phaseTrace:result.phases,cleaned:true});
   }finally{await context.close();}

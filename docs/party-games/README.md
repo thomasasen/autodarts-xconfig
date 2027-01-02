@@ -23,7 +23,7 @@ Ab xConfig 3.11.0 bietet die separate lokale Kachel 1–8 Menschen und Bots, Bat
 
 ## Eigener lokaler Retro-Combat-Modus
 
-Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, zwei Arenen (Foundry und Storm Temple), Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. **Dart korrigieren** berechnet nur die aktuelle Aufnahme neu; bei Board-Eingabe bleiben die Pfeile stecken, bis ein frischer, eindeutiger Snapshot die Korrektur bestätigt. Keine Board-Schreibzugriffe. Drei verlangsamte Kontaktbilder (Treffer 200–300 ms, Blocks 240 ms) unterscheiden Berührung, Kompression und Rückstoß. Jeder nicht tödliche Schadenstreffer wirft den Gegner ganz zu Boden, danach steht er auf; Blocks bleiben aufrecht. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Gameplay-Referenz v3.14.0 (55 s, simulierte Würfe)](media/retro-combat-demo-v3.14.0.mp4) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
+Ab xConfig 3.12.0 ist ein eigenständiges lokales Dart-Duell für zwei Teilnehmer verfügbar: acht Fighter, zwei Arenen (Foundry und Storm Temple), Einzelrunde oder Best-of-3/5/7/9, drei Schwierigkeitsstufen, elf Bot-Stufen und separate Simulation. Lokale Board-Eingabe bleibt ausschließlich lesend; die native Kachel bleibt erhalten. **Dart korrigieren** berechnet nur die aktuelle Aufnahme neu; bei Board-Eingabe bleiben die Pfeile stecken, bis ein frischer, eindeutiger Snapshot die Korrektur bestätigt. Keine Board-Schreibzugriffe. Ab xConfig 3.16.3 unterscheiden drei kurze Kontaktbilder Berührung, Kompression und Rückstoß; ausschließlich der entscheidende positive-HP-auf-0-Schlag erhält bewegte Zeitlupe. Der separate Finisher bleibt in normaler Geschwindigkeit. Jeder nicht tödliche Schadenstreffer wirft den Gegner ganz zu Boden, danach steht er auf; Blocks bleiben aufrecht. Die vollständige physische Retro-Board-Partie ist noch nicht abgenommen. [Spielanleitung](games/retro-combat.md) · [Gameplay-Referenz v3.14.0 (55 s, simulierte Würfe)](media/retro-combat-demo-v3.14.0.mp4) · [Originalmedien, Lizenz und vollständige Quellen](games/retro-combat-assets.md).
 
 ## Eigener lokaler Mini-Golf-Modus
 
@@ -139,8 +139,12 @@ Weiterveröffentlichung.
 
 ## Freigabe-Nachprüfung xConfig 3.16.1
 
-[Unabhängige Freigabe-Nachprüfung](arcade-release-red-team-v3.16.1.md) · [Mediennachweise](arcade-animation-media-v3.16.1.md) · [Aktuelles Gameplay-Video](media/arcade-animation-v3.16.1.mp4). Die digitale Bewertung von exakt 1,20 ersetzt keine technischen Release-Gates oder realen Hardwaretests.
+[Unabhängige Freigabe-Nachprüfung](arcade-release-red-team-v3.16.1.md) · [Mediennachweise](arcade-animation-media-v3.16.1.md) · [Historisches Gameplay-Video](media/arcade-animation-v3.16.1.mp4). Die digitale Bewertung von exakt 1,20 ersetzt keine technischen Release-Gates oder realen Hardwaretests.
 
-## Uppercut-Nachprüfung xConfig 3.16.2
+## Bewegungsprüfung Retro Combat 3.16.3
 
-[Digitaler Prüfbericht und Jury](retro-combat-uppercut-r1.md) · [Neues Uppercut-Spielvideo](media/retro-combat-uppercut-v3.16.2.mp4). Nur Infernos bestehender Triple-Spezialangriff wurde animiert überarbeitet; sämtliche Spielregeln und früheren Nachweise bleiben gültig.
+[Aktuelle Full-HD-Spielaufnahme (61,8 s, stumm)](media/retro-combat-motion-r6-review.mp4) · [R6-Prüfbericht](retro-combat-motion-r6.md) · [Spielanleitung mit Aufnahmen](games/retro-combat.md). Alle acht Fighter und beide Blickrichtungen geprüft; physischer Board-/TV-/Audiotest ausstehend.
+
+## Historische Uppercut-Nachprüfung xConfig 3.16.2
+
+[Digitaler Prüfbericht und Jury](retro-combat-uppercut-r1.md) · [Historisches Uppercut-Spielvideo](media/retro-combat-uppercut-v3.16.2.mp4). Nur Infernos bestehender Triple-Spezialangriff wurde animiert überarbeitet; sämtliche Spielregeln und früheren Nachweise bleiben gültig.

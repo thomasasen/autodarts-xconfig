@@ -12,6 +12,20 @@ immutable Git-Tags; der erste Tag-Vergleich beginnt beim tatsächlichen `2.9.1`-
 Dieses Repository führt keine `Unreleased`-Sektion. Jeder dokumentierte Eintrag gehört
 direkt zu einer versionierten Release-Sektion.
 
+## [3.16.3] - 2027-01-02
+
+Die physische Board-/TV-/Audio-Abnahme steht aus.
+
+### Fixed
+
+- Nutzerwirkung: Alle acht Retro-Combat-Kämpfer zeigen zügige normale Angriffe und eindeutige einzelne Tritte; Tempest landet nach dem Sprungtritt sichtbar, Infernos rechte Faust ist in beiden Blickrichtungen eigenständig gezeichnet. Zeitlupe bleibt auf den tatsächlich entscheidenden Treffer beschränkt, der gegnerische HP von positiv auf null senkt.
+  Technik: Korrekte monotone Trittphasen, kurze gewöhnliche Kontaktstopps, kontaktkalibrierte Ganzkörperbewegungen und eine zeitlich separate, bewegte K.O.-Rampe. Ein bereits besiegter Gegner wird für einen nicht mehr schadenden Perfect-Combo-Bonus nicht erneut animiert; Finisher, Spielregeln, Schaden und Audioereignisse bleiben unverändert.
+
+### Documentation
+
+- Nutzerwirkung: Aktuelle stumme Full-HD-Spielaufnahme über 61,8 Sekunden und sechs Spielbilder erläutern die neue Bewegung in beiden Blickrichtungen.
+  Technik: [R6-Bewegungsbericht](docs/party-games/retro-combat-motion-r6.md) mit 2.224 technischen Bewegungsfällen, 672 gerenderten Framebildern und unabhängigen digitalen Bewertungen 1,1 und 1,3; keine physische Spielertestbehauptung.
+
 ## [3.16.2] - 2027-01-01
 
 ### Fixed
@@ -2788,6 +2802,7 @@ Dieser Release-Kandidat enthält die Änderungen seit der letzten veröffentlich
   und Regressionstests eingeführt und die generierten README-/FEATURES-Texte wurden
   entsprechend synchronisiert.
 
+[3.16.3]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.2...v3.16.3
 [3.16.2]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.16.1...v3.16.2
 [3.16.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.1...v3.16.1
 [3.15.1]: https://github.com/thomasasen/autodarts-xconfig/compare/v3.15.0...v3.15.1

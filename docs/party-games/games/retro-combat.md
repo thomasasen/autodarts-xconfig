@@ -18,7 +18,24 @@
 
 [Karte 1: Angriff und Heilung](../media/help/retro-combat-round1-01.png) · [Karte 2: Perfect Combo und Antwort](../media/help/retro-combat-round1-02.png)
 
-## Neuer Uppercut – xConfig 3.16.2
+## Verbesserte Kampfbewegungen (xConfig 3.16.3)
+
+**Aktuelle Spielaufnahme:** [Full HD, 61,8 Sekunden, stumm](../media/retro-combat-motion-r6-review.mp4). Vier echte lokale Simulationssequenzen in Originalgeschwindigkeit: Tidal links und rechts, dann Tempest links und rechts mit entscheidendem Treffer und separatem Finisher. Kein physischer Board-, TV- oder Audiotest.
+
+<p><a href="../media/readme/retro-combat-r6-tidal-high.jpg"><img src="../media/readme/retro-combat-r6-tidal-high.jpg" width="350" alt="Tidal: hoher Tritt"></a> <a href="../media/readme/retro-combat-r6-tidal-low.jpg"><img src="../media/readme/retro-combat-r6-tidal-low.jpg" width="350" alt="Tidal: tiefer Tritt"></a> <a href="../media/readme/retro-combat-r6-tidal-jump.jpg"><img src="../media/readme/retro-combat-r6-tidal-jump.jpg" width="350" alt="Tidal: Sprungtritt"></a></p>
+
+<p><a href="../media/readme/retro-combat-r6-tempest-contact.jpg"><img src="../media/readme/retro-combat-r6-tempest-contact.jpg" width="350" alt="Tempest: Kontakt"></a> <a href="../media/readme/retro-combat-r6-finish-prompt.jpg"><img src="../media/readme/retro-combat-r6-finish-prompt.jpg" width="350" alt="Finisher: separate Zielanzeige"></a> <a href="../media/readme/retro-combat-r6-result.jpg"><img src="../media/readme/retro-combat-r6-result.jpg" width="350" alt="Endergebnis"></a></p>
+
+- Infernos Triple-Uppercut: Die anatomisch rechte Faust holt aus, bewegt sich aus einer tiefen Ladeposition nach vorn/oben, trifft das Gesicht und zieht sich zurück. Die linke Hand bleibt in Deckung. Vier eigenständig gezeichnete Ganzkörperposen je Blickrichtung ersetzen das Spiegeln des Schlagarms; der Körper bleibt proportional.
+- Faustschläge haben gebeugte Arm-Zwischenphasen, Tritte zusätzliche Knie-/Rückzugsphasen; das Fallen besitzt eine geneigte Landung und einen zusätzlichen gestützten Übergang zum Aufstehen. Die bisherigen drei Impact-Frames bleiben erhalten.
+- Ausschließlich der akzeptierte, tatsächlich schadende Treffer, bei dem gegnerische HP von positiv auf 0 fallen (auch überzählige Schadenspunkte), läuft am Kontakt kurz langsamer. Ein normaler Treffer, Block, Fehlschlag, die Finish-Him-Einblendung oder der separate Finisher erhalten keine zusätzliche Zeitlupe. Beim Perfect Combo zählt nur der tatsächlich entscheidende Teiltreffer.
+- Regeln, HP, Dart-Annahme und Trefferfolge bleiben unverändert. Bei reduzierter Bewegung wird die zusätzliche Zeitlupe nicht angewendet.
+
+- R4: Der normale Inferno-Uppercut läuft ohne Zusatzzeitlupe (kurzer Kontakt, schnelle Sturz-/Aufstehreaktion). R6 erweitert den kurzen Kontaktstopp auf normale Angriffe und Blocks; nur der tatsächlich entscheidende 0-HP-Schlag erhält die bewegte Zeitrampe. Kick-Sequenzen ziehen einmal zurück, Tempest landet sichtbar; Perfect Combo zeigt nur einen Rückstoß pro tatsächlich gewertetem Bonus. Finisher bleibt separat.
+
+[Aktueller R6-Bewegungsnachweis](../retro-combat-motion-r6.md) · [R5 Einzeltritt-Prüfung](../retro-combat-motion-r5.md) · [Historischer R4-Techniknachweis](../retro-combat-motion-r4.md) · [Historischer R3-Review](../retro-combat-motion-r3.md).
+
+## Historischer Uppercut – xConfig 3.16.2
 
 Infernos Triple-Spezialangriff: tiefe Ausholbewegung, ansteigender Faustkontakt zum Gesicht, drei lesbare Impact-Frames, Aufwärtssprung und Landung. Der getroffene Kämpfer fällt wie zuvor und steht anschließend wieder auf. Der Trefferschaden und die Spielregeln bleiben unverändert.
 

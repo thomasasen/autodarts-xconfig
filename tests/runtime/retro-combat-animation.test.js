@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { FakeDocument } from "./fake-dom.js";
 import { createRetroCombatAnimation, getRetroSignature } from "../../src/features/retro-combat/animation.js";
 import { RETRO_DEFENSE_SPRITES } from "../../src/features/retro-combat/defense-assets.js";
+import {INFERNO_UPPERCUT_FRAMES} from "../../src/features/retro-combat/uppercut-art.js";
 
 import { createRetroCombatState, reduceRetroCombat, RETRO_COMBAT_FIGHTERS } from "../../src/domain/retro-combat-rules.js";
 
@@ -18,8 +19,8 @@ function fixture(reduced=false,roster=["inferno","tidal"],motionBackend="native"
   function unschedule(n){tasks.delete(n);}
   function step(ms){const until=now+ms;while(true){const next=[...tasks].filter(([,task])=>task.due<=until).sort((a,b)=>a[1].due-b[1].due)[0];if(!next)break;tasks.delete(next[0]);now=next[1].due;next[1].fn();}now=until;}
   const players=roster.map((fighter,i)=>({fighter,name:i?"B":"A",id:String(i),kind:"human"}));
-  const audio={effect(kind){sounds.push({kind,time:now});},announce(text){sounds.push({kind:text,time:now});}};
-  const animation=createRetroCombatAnimation({container,windowRef:{matchMedia:()=>({matches:reduced})},audio,now:()=>now,schedule,unschedule,motionBackend,onPhase(job,phase){phases.push({action:job.action,phase,time:now,health:job.snapshot.health,event:job.event});}});
+  const audio={effect(kind){sounds.push({kind,time:now});},announce(text){sounds.push({kind:text,time:now});},music(){}};
+  const animation=createRetroCombatAnimation({container,windowRef:{matchMedia:()=>({matches:reduced})},audio,now:()=>now,schedule,unschedule,motionBackend,onPhase(job,phase){phases.push({action:job.action,phase,time:now,health:job.snapshot.health,event:job.event,decisiveSlow:job.decisiveSlow,length:job.length,contactHoldMs:job.contactHoldMs});}});
   animation.setFighters(players);
   return {animation,step,nodes,sounds,phases,tasks,container,state:{players,health:[100,38],activePlayerIndex:0,round:1}};
 }
@@ -56,13 +57,13 @@ test("four moves and blocks use matching contact timeline, hold contact and neve
   const f=fixture();f.animation.enqueue({type:"dart",playerIndex:0,kind:blocked?"blocked":"attack",move:pose,segment:"S19",level:3,damage:blocked?0:20},f.state);
   f.step(160);assert.equal(f.nodes["fighter-1"].style.left,"73.4%");
   f.step(2500);const imp=f.phases.find(p=>p.phase==="impact");const end=f.phases.find(p=>p.phase==="end");const cue=f.sounds.find(x=>x.kind===(blocked?"block":"big"));assert.equal(cue.time,imp.time);
-  const base=blocked?(pose==="jumpkick"?900:800):({highpunch:950,roundhouse:1100,lowkick:1050,jumpkick:1250})[pose];const hold=blocked?240:300;const at=({highpunch:.42,roundhouse:.47,lowkick:.43,jumpkick:.46})[pose];
+  const base=blocked?(pose==="jumpkick"?900:800):({highpunch:950,roundhouse:1100,lowkick:1050,jumpkick:1250})[pose];const hold=blocked?72:104;const at=({highpunch:.42,roundhouse:.47,lowkick:.43,jumpkick:.46})[pose];
   assert.equal(imp.time,Math.ceil(base*at/16)*16,pose+" contact");assert.equal(end.time,Math.ceil((base*at+hold+Math.max(base*(1-at),blocked?0:1520))/16)*16,pose+" complete");f.animation.dispose();
  }}
 });
 
-test("single/double/triple slowed contact uses three distinct frames then falls and gets up",()=>{
- for(const [level,stop,fall] of [[1,200,1120],[2,250,1320],[3,300,1520]]){
+test("single/double/triple compact contact uses three distinct frames then falls and gets up",()=>{
+ for(const [level,stop,fall] of [[1,72,1120],[2,88,1320],[3,104,1520]]){
   const f=fixture();f.animation.enqueue({type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"S19",level,damage:7},f.state);
   const defender=f.nodes["fighter-1"],attacker=f.nodes["fighter-0"],spark=f.container.querySelector('[data-rc="block-spark"]'),frames=new Map(),poses=[];let first=null,last=null;
   for(let i=0;i<164;i++){f.step(16);if(!spark.hidden){const frame=spark.dataset.contactFrame;frames.set(frame,[attacker.style.transform,attacker.style.left,defender.dataset.pose,defender.style.transform,defender.style.left].join("|"));first??=i;last=i;}else if(first!==null)poses.push(defender.dataset.pose);}
@@ -85,7 +86,7 @@ test("rapid dart queue replaces held result only at next contact and correction 
  const f=fixture();f.animation.enqueue({type:"dart",playerIndex:0,kind:"blocked",move:"highpunch",segment:"MISS",damage:0,healing:0},f.state);f.animation.enqueue({type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"S19",ring:"S",level:1,damage:7},{...f.state,health:[100,31]});f.step(900);assert.equal(f.nodes["impact-title"].textContent,"BLOCKIERT");assert.match(f.nodes["impact-detail"].textContent,/MISS/);f.step(600);assert.equal(f.nodes["impact-title"].textContent,"FAUSTSCHLAG");assert.match(f.nodes["impact-detail"].textContent,/S19/);assert.equal(f.phases.filter(p=>p.phase==="impact").length,2);f.animation.enqueue({type:"visit-rebuilt"},{...f.state,roundWinner:null});assert.equal(f.nodes.impact.hidden,true);assert.equal(f.nodes["impact-detail"].textContent,"");f.animation.dispose();assert.equal(f.tasks.size,0);
 });
 
-test("block contact advances three distinct defensive frames for 240 ms, including queued darts",()=>{
+test("block contact advances three distinct defensive frames for 72 ms, including queued darts",()=>{
  for(const move of ["highpunch","roundhouse","lowkick","jumpkick"]){
   const f=fixture();f.animation.enqueue({type:"dart",playerIndex:0,kind:"blocked",move,segment:"MISS",damage:0,level:0},f.state);f.animation.enqueue({type:"dart",playerIndex:1,kind:"attack",move:"highpunch",segment:"D20",damage:12,level:2},f.state);
   const expectedPose=move==="lowkick"?"lowAttack":move,guard=move==="lowkick"?"blockLow":"blockHigh";
@@ -95,7 +96,7 @@ test("block contact advances three distinct defensive frames for 240 ms, includi
   const contactTime=Math.ceil((move==="jumpkick"?900:800)*contact/16)*16;f.step(contactTime);
   const a=f.nodes["fighter-0"],d=f.nodes["fighter-1"],spark=f.container.querySelector('[data-rc="block-spark"]'),transform=a.style.transform,x=a.style.left,y=a.style.bottom;
   assert.equal(a.dataset.pose,expectedPose);assert.equal(d.dataset.pose,guard);assert.equal(spark.hidden,false);
-  f.step(208);assert.equal(a.dataset.pose,expectedPose);assert.equal(d.dataset.pose,guard);assert.notEqual([a.style.transform,a.style.left,a.style.bottom].join("|"),[transform,x,y].join("|"));assert.equal(spark.dataset.contactFrame,"2");assert.equal(spark.hidden,false);assert.equal(f.phases.filter(p=>p.phase==="impact").length,1);
+  while(spark.dataset.contactFrame!=="2"&&!spark.hidden)f.step(16);assert.equal(a.dataset.pose,expectedPose);assert.equal(d.dataset.pose,guard);assert.notEqual([a.style.transform,a.style.left,a.style.bottom].join("|"),[transform,x,y].join("|"));assert.equal(spark.dataset.contactFrame,"2");assert.equal(spark.hidden,false);assert.equal(f.phases.filter(p=>p.phase==="impact").length,1);
   f.step(2000);assert.equal(f.phases.filter(p=>p.phase==="impact").length,2);assert.equal(f.sounds.filter(x=>x.kind==="block").length,1);assert.equal(f.sounds.filter(x=>x.kind==="impact").length,1);f.animation.dispose();assert.equal(f.tasks.size,0);
  }
 });
@@ -106,10 +107,10 @@ test("correction during the held contact clears spark and cancels queued stale i
  f.step(1800);assert.equal(f.phases.filter(p=>p.phase==="impact").length,1);assert.equal(f.sounds.filter(x=>x.kind==="impact").length,0);assert.equal(f.sounds.filter(x=>x.kind==="big").length,1);f.animation.dispose();assert.equal(f.tasks.size,0);
 });
 
-test("arcade contact burst grades are directional and cycle core, burst, embers, held without replaying impact",()=>{
+test("arcade contact burst grades are directional and cycle core, burst, embers without replaying impact",()=>{
  for(const [level,grade] of [[1,"single"],[2,"double"],[3,"triple"],[0,"block"]])for(const side of [0,1]){
   const f=fixture(),blocked=level===0;f.animation.enqueue({type:"dart",playerIndex:side,kind:blocked?"blocked":"attack",move:"highpunch",segment:blocked?"MISS":"S19",level,damage:blocked?0:7},f.state);const spark=f.container.querySelector('[data-rc="block-spark"]');const phases=new Set();let firstStyle=null;for(let i=0;i<80;i++){f.step(16);if(spark.hidden)continue;phases.add(spark.dataset.phase);assert.equal(spark.dataset.grade,grade);assert.equal(spark.style.transform,`translate(-50%,-50%) scaleX(${side===0?1:-1})`);firstStyle??=spark.style.width;assert.equal(spark.style.width,firstStyle);}
-  assert.deepEqual([...phases],["core","burst","embers","held"]);assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.sounds.filter(x=>x.kind===(blocked?"block":level===3?"big":"impact")).length,1);f.animation.dispose();assert.equal(f.tasks.size,0);
+  assert.deepEqual([...phases],["core","burst","embers"]);assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.sounds.filter(x=>x.kind===(blocked?"block":level===3?"big":"impact")).length,1);f.animation.dispose();assert.equal(f.tasks.size,0);
  }
 });
 
@@ -265,18 +266,206 @@ test("prefers-reduced-motion keeps only a static banner and never uses an animat
  assert.ok([...f.container.querySelectorAll(".rc-motion-banner")].some(n=>!n.hidden&&n.dataset.static==="true"));f.animation.reset();assert.ok([...f.container.querySelectorAll(".rc-motion-accent")].every(n=>n.hidden));f.animation.dispose();assert.equal(f.tasks.size,0);
 });
 
-test("Inferno triple uppercut loads low, rises into one exact contact, jumps and lands in both mirrored directions",()=>{
+test("Inferno triple uppercut loads low and drives the right arm in independent native-facing whole-body artwork",()=>{
  for(const side of [0,1]){
   const f=fixture(false,side?["tidal","inferno"]:["inferno","tidal"]),attacker=f.nodes["fighter-"+side],defender=f.nodes["fighter-"+(1-side)],spark=f.container.querySelector('[data-rc="block-spark"]');
   const state={...f.state,activePlayerIndex:side,health:side?[80,100]:[100,80]};
   f.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"lowkick",segment:"T19",level:3,ring:"T",ringTier:3,damage:20},state);
   let firstRaised=-1,firstContact=-1,peak=0;const before=[],after=[],frames=new Map();
-  for(let t=0;t<=2672;t+=16){if(t)f.step(16);const a=attacker.dataset.pose,d=defender.dataset.pose;
-   if(a==="uppercut"&&firstRaised<0)firstRaised=t;if(!spark.hidden){firstContact=firstContact<0?t:firstContact;frames.set(spark.dataset.contactFrame,parseFloat(attacker.style.bottom));assert.ok(parseFloat(spark.style.width)<4);}else if(firstContact<0){if(before.at(-1)!==a)before.push(a);assert.equal(d,"guard");}else{if(after.at(-1)!==a)after.push(a);peak=Math.max(peak,parseFloat(attacker.style.bottom));}
+  for(let t=0;t<=1328;t+=16){if(t)f.step(16);const a=attacker.dataset.pose,d=defender.dataset.pose;
+   if(a==="uppercut"&&firstRaised<0)firstRaised=t;if(["wind","uppercut-rise","uppercut","uppercut-retract","land"].includes(a)&&INFERNO_UPPERCUT_FRAMES[side].some(frame=>frame.url===attacker.src)){assert.equal(attacker.style.transform,"translateX(-50%) scaleX(1)");assert.ok(!INFERNO_UPPERCUT_FRAMES[1-side].some(frame=>frame.url===attacker.src));}if(!spark.hidden){firstContact=firstContact<0?t:firstContact;frames.set(spark.dataset.contactFrame,parseFloat(attacker.style.bottom));assert.ok(parseFloat(spark.style.width)<4);}else if(firstContact<0){if(before.at(-1)!==a)before.push(a);assert.equal(d,"guard");}else{if(after.at(-1)!==a)after.push(a);peak=Math.max(peak,parseFloat(attacker.style.bottom));}
   }
-  assert.ok(before.indexOf("wind")<before.indexOf("bodypunch"));assert.ok(before.indexOf("bodypunch")<before.indexOf("jump"));assert.ok(before.indexOf("jump")<before.indexOf("uppercut"));
-  assert.equal(firstContact,848);assert.ok(firstContact-firstRaised<=48);assert.deepEqual([...frames.keys()],["0","1","2"]);assert.ok(frames.get("0")<frames.get("1")&&frames.get("1")<frames.get("2"));
-  assert.ok(peak>32);assert.ok(after.indexOf("uppercut")<after.indexOf("jump"));assert.ok(after.indexOf("jump")<after.indexOf("land"));assert.ok(after.indexOf("land")<after.indexOf("guard"));
-  assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.phases.find(x=>x.phase==="impact").time,848);assert.equal(f.phases.find(x=>x.phase==="end").time,2672);assert.equal(f.sounds.filter(x=>x.kind==="combo-impact").length,1);assert.deepEqual(f.phases.find(x=>x.phase==="impact").health,state.health);f.animation.dispose();assert.equal(f.tasks.size,0);
+  assert.ok(before.indexOf("wind")<before.indexOf("uppercut-rise"));assert.ok(before.indexOf("uppercut-rise")<before.indexOf("uppercut"));assert.ok(!before.includes("bodypunch")&&!before.includes("jump"));
+  assert.equal(firstContact,496);assert.ok(firstContact-firstRaised<=48);assert.deepEqual([...frames.keys()],["0","1","2"]);assert.ok(frames.get("0")<frames.get("1")&&frames.get("1")<frames.get("2"));
+  assert.ok(peak>25.8);assert.ok(after.indexOf("uppercut")<after.indexOf("uppercut-retract"));assert.ok(after.indexOf("uppercut-retract")<after.indexOf("land"));assert.ok(after.indexOf("land")<after.indexOf("guard"));
+  assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);assert.equal(f.phases.find(x=>x.phase==="impact").time,496);assert.equal(f.phases.find(x=>x.phase==="end").time,1328);assert.equal(f.sounds.filter(x=>x.kind==="combo-impact").length,1);assert.deepEqual(f.phases.find(x=>x.phase==="impact").health,state.health);f.animation.dispose();assert.equal(f.tasks.size,0);
+ }
+});
+test("decisive motion stretches only an accepted lethal attack and only after its original contact",()=>{
+ for(const reduced of [false,true])for(const side of [0,1])for(const move of ["highpunch","roundhouse","lowkick","jumpkick"]){
+  const p=side,o=1-p;for(const hp of [7,0,1]){const f=fixture(reduced),state={...f.state,health:[100,100]};state.health[o]=hp;
+   const event={type:"dart",playerIndex:p,kind:"attack",move,segment:"S19",level:1,damage:hp===0?7:hp===1?0:7};f.animation.enqueue(event,state);f.step(5500);
+   const start=f.phases.find(x=>x.phase==="start"),impact=f.phases.find(x=>x.phase==="impact");assert.equal(Boolean(start.decisiveSlow),!reduced&&hp===0);assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);if(start.decisiveSlow){assert.ok(Math.abs(impact.time-(start.decisiveSlow.at-start.contactHoldMs))<=16);assert.equal(start.contactHoldMs,130);assert.ok(start.decisiveSlow.span>200,"stretch must occur after the shorter real hit-stop, across moving follow-through");}f.animation.dispose();}
+ }
+ for(const [base,bonus] of [[7,0],[4,3]]){const f=fixture(),state={...f.state,health:[100,0]};f.animation.enqueue({type:"dart",playerIndex:0,kind:"attack",move:"highpunch",segment:"S19",level:1,damage:base+bonus,baseDamage:base,perfectComboDamage:bonus,perfectCombo:true},state);f.step(9000);const jobs=f.phases.filter(x=>x.phase==="start");assert.equal(jobs.filter(x=>x.decisiveSlow).length,1);assert.equal(jobs.find(x=>x.decisiveSlow).action,bonus?"perfect":"melee");f.animation.dispose();}
+ for(const kind of ["blocked","miss","finisher-miss"]){const f=fixture();f.animation.enqueue({type:"dart",playerIndex:0,kind,move:"highpunch",segment:"MISS",level:1,damage:0},{...f.state,health:[100,0]});f.step(5000);assert.ok(f.phases.every(x=>!x.decisiveSlow));f.animation.dispose();}
+});
+test("decisive terminal reaction smoothly reaches daze only if finisher exists; otherwise settles permanently down",()=>{
+ for(const side of [0,1])for(const pending of [false,true]){const f=fixture(false,side?["tidal","inferno"]:["inferno","tidal"]),o=1-side,def=f.nodes["fighter-"+o],state={...f.state,health:side?[0,100]:[100,0],activePlayerIndex:side,roundWinner:side,finisherPending:pending};
+  f.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"highpunch",segment:"T19",level:3,ring:"T",ringTier:3,damage:12},state);f.animation.enqueue({type:"round-ko",playerIndex:side},state);if(pending)f.animation.enqueue({type:"finisher-available",playerIndex:side,prompt:"FINISH HIM"},state);else f.animation.enqueue({type:"finisher-skipped",playerIndex:side},state);
+  const phases=[],moves=new Set();let held=false,downPosition=null;for(let i=0;i<330;i++){f.step(16);const spark=f.container.querySelector('[data-rc="block-spark"]');if(!spark.hidden){held=true;continue;}if(!held)continue;const pose=def.dataset.pose;if(phases.at(-1)!==pose)phases.push(pose);moves.add([pose,def.style.left,def.style.transform].join('|'));if(pose==="down"){downPosition??=def.style.left;assert.equal(def.style.left,downPosition);}}
+  assert.ok(moves.size>14);assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);if(pending){assert.ok(phases.includes("bodyhit")&&phases.includes("daze"));assert.ok(!phases.includes("down")&&!phases.includes("land"));}else {assert.ok(phases.includes("airhit")&&phases.includes("fall-land")&&phases.includes("down"));assert.ok(!phases.includes("land")&&!phases.includes("daze"));assert.equal(def.dataset.pose,"down");}f.animation.dispose();
+ }
+});
+test("R4 normal Uppercut is fast; only actual zero-HP transition has slower moving follow-through",()=>{
+ for(const side of [0,1]){
+  const o=1-side;
+  const cases=[
+   {before:100,after:80,damage:20,rawDamage:20,lethal:false},
+   {before:21,after:1,damage:20,rawDamage:20,lethal:false},
+   {before:10,after:0,damage:10,rawDamage:20,lethal:true},
+   {before:20,after:0,damage:20,rawDamage:20,lethal:true},
+   {before:0,after:0,damage:0,rawDamage:20,lethal:false}
+  ];
+  for(const sample of cases){
+   const f=fixture(false,side?["tidal","inferno"]:["inferno","tidal"]);
+   const state={...f.state,activePlayerIndex:side,health:[100,100],finisherPending:sample.lethal};
+   state.health[o]=sample.after;
+   assert.equal(sample.before-sample.damage,sample.after);
+   f.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"lowkick",
+    segment:"T19",level:3,ring:"T",ringTier:3,damage:sample.damage,rawDamage:sample.rawDamage},state);
+   const coords=new Set(),spark=f.container.querySelector('[data-rc="block-spark"]'),frames=new Set();
+   let contactEnded=false;
+   for(let ms=0;ms<=1800;ms+=16){
+    if(ms)f.step(16);
+    if(!spark.hidden)frames.add(spark.dataset.contactFrame);
+    else if(frames.size)contactEnded=true;
+    if(contactEnded&&f.animation.isAnimating()){
+      const a=f.nodes["fighter-"+side], d=f.nodes["fighter-"+o];
+      coords.add([a.dataset.pose,a.style.left,a.style.bottom,d.dataset.pose,d.style.left,d.style.bottom].join("|"));
+    }
+   }
+   const start=f.phases.find(x=>x.phase==="start"),impact=f.phases.find(x=>x.phase==="impact"),end=f.phases.find(x=>x.phase==="end");
+   assert.equal(Boolean(start.decisiveSlow),sample.lethal);
+   assert.equal(impact.time,496,"same fast approach for ordinary and decisive strikes");
+   assert.deepEqual([...frames],["0","1","2"]);
+   assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);
+   assert.equal(f.sounds.filter(x=>x.kind==="combo-impact").length,1);
+   if(sample.lethal){
+    assert.equal(start.contactHoldMs,160);
+    assert.ok(start.decisiveSlow.extra>=190&&start.decisiveSlow.span>=500);
+    assert.ok(end.time>=1600&&end.time<=1664);
+    assert.ok(coords.size>=20,"decisive time stretch is moving, not a held pose");
+   }else{
+    assert.equal(start.contactHoldMs,72);
+    assert.ok(end.time<=1344,"normal uppercut including fall is brisk");
+   }
+   f.animation.dispose();
+  }
+  const reduced=fixture(true,side?["tidal","inferno"]:["inferno","tidal"]);
+  const state={...reduced.state,activePlayerIndex:side,health:side?[0,100]:[100,0]};
+  reduced.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"lowkick",
+   segment:"T19",level:3,ring:"T",ringTier:3,damage:10},state);
+  reduced.step(800);
+  assert.ok(reduced.phases.every(x=>!x.decisiveSlow));
+  assert.ok(reduced.phases.find(x=>x.phase==="end").time<=400);
+  reduced.animation.dispose();
+ }
+});
+
+test("ordinary kicks extend exactly once before chamber, landing or retreat on both sides",()=>{
+  for(const side of [0,1])for(const move of ["lowkick","roundhouse","jumpkick"])for(const blocked of [false,true])for(const lethal of (blocked?[false]:[false,true])){
+    const roster=side?["inferno","tidal"]:["tidal","inferno"],f=fixture(false,roster),a=f.nodes["fighter-"+side],d=f.nodes["fighter-"+(1-side)],spark=f.container.querySelector('[data-rc="block-spark"]');
+    const health=[100,100];health[1-side]=blocked?100:lethal?0:93;
+    f.animation.enqueue({type:"dart",playerIndex:side,kind:blocked?"blocked":"attack",move,segment:blocked?"MISS":"S19",level:1,damage:blocked?0:7},{...f.state,health});
+    const trace=[],contact=new Set();let prior;
+    for(let i=0;i<200;i++){f.step(16);const pose=a.dataset.pose;if(pose!==prior)trace.push(pose);prior=pose;if(!spark.hidden)contact.add(spark.dataset.contactFrame);}
+    const extended=move==="lowkick"?"lowAttack":move;
+    assert.equal(trace.filter(x=>x===extended).length,1,`${side}/${move}/${blocked}/${lethal}: ${trace.join(" -> ")}`);
+    assert.deepEqual([...contact],["0","1","2"]);
+    assert.equal(f.phases.filter(x=>x.phase==="impact").length,1);
+    assert.equal(f.phases.find(x=>x.phase==="impact").health[1-side],health[1-side]);
+    assert.equal(f.sounds.filter(x=>x.kind===(blocked?"block":"impact")).length,1);
+    assert.ok(trace.includes("back")&&trace.includes("guard"));
+    if(!blocked&&!lethal){assert.ok(["guard","idle"].includes(d.dataset.pose));}
+    f.animation.dispose();assert.equal(f.tasks.size,0);
+  }
+});
+// Exhaustive movement boundary matrix. Every fighter can face the same or any
+// other fighter; this covers all render/crop/anchor pairings, not human playtests.
+test("R6 all fighter pairings and facings: basic contact, block, KO, and signature invariants",()=>{
+ const failures=[];let cases=0;
+ for(const fighter of RETRO_COMBAT_FIGHTERS)for(const rival of RETRO_COMBAT_FIGHTERS)for(const side of [0,1]){
+  const roster=side?[rival,fighter]:[fighter,rival];
+  const specs=[];
+  for(const move of ["highpunch","roundhouse","lowkick","jumpkick"])for(const type of ["attack","blocked","ko"])specs.push({move,type,level:1,ringTier:0});
+  for(const level of [2,3])for(const type of ["attack","ko"])specs.push({move:"highpunch",type,level,ringTier:level});
+  for(const spec of specs){cases++;
+   const {move,type,level,ringTier}=spec,blocked=type==="blocked",lethal=type==="ko",name=`${fighter}/${rival}/${side}/${move}/${level}/${type}`;
+   const f=fixture(false,roster),a=f.nodes["fighter-"+side],d=f.nodes["fighter-"+(1-side)],spark=f.container.querySelector('[data-rc="block-spark"]');
+   const health=[100,100];health[1-side]=blocked?100:lethal?0:100-[0,7,12,20][level];
+   const damage=blocked?0:[0,7,12,20][level];
+   f.animation.enqueue({type:"dart",playerIndex:side,kind:blocked?"blocked":"attack",move,segment:blocked?"MISS":`${["","S","D","T"][level]}19`,level:blocked?0:level,ringTier,damage},{...f.state,health});
+   const poses=[],defPoses=[],frames=new Set(),played=[];let wasContact=false,priorLift=0,contactJump=null;
+   const sig=ringTier?getRetroSignature(fighter,level):null;
+   for(let i=0;i<270&&f.animation.isAnimating();i++){
+    f.step(16);const pose=a.dataset.pose,def=d.dataset.pose,lift=parseFloat(a.style.bottom)-23.5;
+    if(pose!==poses.at(-1))poses.push(pose);if(def!==defPoses.at(-1))defPoses.push(def);
+    if(!spark.hidden){frames.add(spark.dataset.contactFrame);if(!wasContact){contactJump=lift-priorLift;}wasContact=true;}
+    if(!a.src||!d.src||!Number.isFinite(lift)||!Number.isFinite(parseFloat(a.style.left)))played.push('invalid or missing sprite');
+    priorLift=lift;
+   }
+   const verify=(condition,detail)=>{if(!condition)failures.push(`${name}: ${detail}`);};
+   verify(played.length===0,'missing/nonfinite sprite');verify(!f.animation.isAnimating(),'did not end');verify([...frames].join(',')==='0,1,2',`contact frames ${[...frames]}`);
+   const start=f.phases.find(x=>x.phase==="start"),expectedHold=lethal?[0,130,145,160][level]:blocked||fighter==="inferno"&&sig?.pose==="uppercut"?72:[0,72,88,104][level];verify(start?.contactHoldMs===expectedHold,`wrong compact/decisive hold ${start?.contactHoldMs}`);verify(Boolean(start?.decisiveSlow)===lethal,'slow motion only at actual KO');
+   const impacts=f.phases.filter(x=>x.phase==="impact");verify(impacts.length===1,'not one impact');verify(impacts[0]?.health[1-side]===health[1-side],'wrong HP');
+   const sound=blocked?"block":sig?"combo-impact":"impact";verify(f.sounds.filter(x=>x.kind===sound).length===1,`audio ${sound}`);
+   if(!sig){const extension=move==="lowkick"?"lowAttack":move;verify(poses.filter(p=>p===extension).length===1,`extension sequence ${poses.join('>')}`);if(move==="roundhouse")verify(!poses.includes("lowkick")&&!poses.includes("lowAttack")&&poses.includes("blockLow"),`raised knee chamber, no low strike ${poses.join('>')}`);}
+   verify(!blocked||!defPoses.some(p=>["down","airhit","fall-land"].includes(p)),`block falls ${defPoses.join('>')}`);
+   verify(blocked||lethal||defPoses.includes("down")&&defPoses.includes("land"),`missing fall/recovery ${defPoses.join('>')}`);
+   if(lethal)verify(!defPoses.includes("land")&&defPoses.includes("down"),`terminal fall ${defPoses.join('>')}`);
+   if(sig?.pose==="jumpkick"&&sig.mode==="melee"){verify(Math.abs(contactJump??999)<2,`jump height discontinuity ${contactJump}`);verify(poses.includes("land"),`jump signature missing landing ${poses.join('>')}`);}
+   f.animation.dispose();verify(f.tasks.size===0,'pending timer');
+  }
+ }
+ assert.equal(cases,2048);assert.deepEqual(failures,[],`${failures.length} violations\n${failures.slice(0,45).join('\n')}`);
+});
+test("R6 each fighter's Perfect Combo has precisely one continuous victim recoil arc per bonus impact",()=>{
+ for(const fighter of RETRO_COMBAT_FIGHTERS)for(const side of [0,1]){
+  const roster=side?["inferno",fighter]:[fighter,"inferno"],f=fixture(false,roster),d=f.nodes["fighter-"+(1-side)];const health=[100,100];health[1-side]=70;
+  f.animation.enqueue({type:"dart",playerIndex:side,kind:"attack",move:"highpunch",segment:"T19",level:3,damage:30,baseDamage:20,perfectCombo:true,perfectComboDamage:10},{...f.state,health});
+  const poses=[];let prior;
+  for(let i=0;i<500&&f.animation.isAnimating();i++){f.step(16);if(!f.phases.some(p=>p.action==="perfect"&&p.phase==="impact"))continue;const pose=d.dataset.pose;if(pose!==prior)poses.push(pose);prior=pose;}
+  assert.equal(poses.filter(p=>p==="airhit").length,1,`${fighter}/${side}: ${poses.join('>')}`);assert.equal(poses.filter(p=>p==="down").length,1);assert.equal(poses.filter(p=>p==="land").length,1);
+  assert.deepEqual(f.phases.filter(p=>p.phase==="impact").map(p=>p.health[1-side]),[80,70]);assert.equal(f.sounds.filter(x=>x.kind==="combo-impact").length,1);f.animation.dispose();
+ }
+});
+test("R6 capped zero Perfect Combo retains earned banner without resurrecting terminal defender",()=>{
+ for(const fighter of RETRO_COMBAT_FIGHTERS)for(const side of [0,1])for(const reduced of [false,true])for(const initialHp of [22,44]){
+  const roster=side?["inferno",fighter]:[fighter,"inferno"],f=fixture(reduced,roster),d=f.nodes["fighter-"+(1-side)];const health=[100,100];health[1-side]=initialHp;
+  let state=acceptedState(roster,side,"easy",health);const targets=state.visit.targets.attack;
+  for(let i=0;i<2;i++){const r=acceptAttack(state,"S",targets[i]);queueAccepted(f,r);f.step(6000);state=r.state;}
+  const r=acceptAttack(state,"S",targets[2]),third=r.state.visit.darts[2];assert.equal(third.perfectCombo,true);assert.equal(r.state.health[1-side],0);assert.equal(third.perfectComboDamage,initialHp===22?0:5);
+  const begin=f.phases.length;queueAccepted(f,r);const poses=[],sounds=[];let prior=null,bonusStarted=false,soundIndex=0;
+  for(let i=0;i<800&&f.animation.isAnimating();i++){
+   f.step(16);if(!bonusStarted&&f.phases.slice(begin).some(p=>p.action==="perfect"&&p.phase==="start")){bonusStarted=true;soundIndex=f.sounds.length;}
+   if(bonusStarted){const pose=d.dataset.pose;if(pose!==prior)poses.push(pose);prior=pose;}
+  }
+  sounds.push(...f.sounds.slice(soundIndex).map(x=>x.kind));const current=f.phases.slice(begin);assert.equal(current.filter(x=>x.action==="perfect"&&x.phase==="impact").length,1);
+  assert.equal(current.filter(x=>x.decisiveSlow&&x.phase==="start").length,reduced?0:1);
+  if(initialHp===22){assert.ok(poses.every(p=>p==="down"),`${fighter}/${side}/${reduced}: ${poses.join('>')}`);assert.ok(!sounds.includes("projectile")&&!sounds.includes("combo-impact"));}
+  assert.equal(d.dataset.pose,"down");f.animation.dispose();
+ }
+});
+test("R6 all fighters both facings: actual healing, full HP, idle, prompt, miss, finisher, victory and reset",()=>{
+ for(const fighter of RETRO_COMBAT_FIGHTERS)for(const side of [0,1])for(const reduced of [false,true]){
+  const roster=side?["inferno",fighter]:[fighter,"inferno"],rival=1-side;
+  const f=fixture(reduced,roster),a=f.nodes["fighter-"+side],d=f.nodes["fighter-"+rival];
+  const health=[100,100];health[side]=30;let s=acceptedState(roster,side,"hard",health);const recover=s.visit.targets.recovery;
+  f.animation.enqueue({type:"round-start",round:1,stage:s.stage},s);f.step(2500);assert.ok(["idle","guard"].includes(a.dataset.pose));
+  for(let i=0;i<3;i++){const result=accepted(s,"dart",{segment:"S"+recover[i]});assert.equal(result.state.visit.darts[i].kind,"recovery");queueAccepted(f,result);f.step(4000);s=result.state;assert.ok(["idle","guard"].includes(d.dataset.pose));}
+  assert.deepEqual(f.phases.filter(x=>x.phase==="impact").map(x=>x.action),["recovery","recovery","perfect-heal"]);assert.equal(f.sounds.filter(x=>x.kind==="perfect-heal").length,1);assert.equal(f.phases.filter(x=>x.phase==="impact").at(-1).health[side],s.health[side]);assert.ok(f.nodes.fx.hidden);f.animation.dispose();
+  const full=fixture(reduced,roster),fullState=acceptedState(roster,side,"hard");const fullHit=accepted(fullState,"dart",{segment:"S"+fullState.visit.targets.recovery[0]});queueAccepted(full,fullHit);full.step(2000);assert.equal(fullHit.state.health[side],100);assert.equal(full.phases.find(x=>x.phase==="impact").action,"quiet");assert.equal(full.sounds.filter(x=>x.kind==="recovery").length,0);full.animation.dispose();
+  const g=fixture(reduced,roster),def=g.nodes["fighter-"+rival],koHealth=[100,100];koHealth[rival]=5;let k=acceptedState(roster,side,"hard",koHealth);
+  const hit=acceptAttack(k,"T");queueAccepted(g,hit);g.step(10000);k=hit.state;assert.equal(k.status,"waiting-finisher");assert.ok(["daze","daze2"].includes(def.dataset.pose));
+  const miss=accepted(k,"dart",{segment:"MISS"});queueAccepted(g,miss);g.step(3000);assert.equal(miss.state.status,"waiting-finisher");assert.ok(["daze","daze2"].includes(def.dataset.pose));
+  const win=accepted(miss.state,"dart",{segment:"S"+miss.state.finisherTarget});queueAccepted(g,win);g.step(12000);assert.equal(win.state.finisherPlayed,true);assert.equal(def.dataset.pose,"down");assert.equal(g.sounds.filter(x=>x.kind==="finisher-impact").length,1);assert.equal(g.sounds.filter(x=>x.kind==="victory").length,1);assert.equal(g.sounds.filter(x=>x.kind==="miss").length,1);assert.equal(win.state.health[rival],0);
+  g.animation.enqueue({type:"visit-rebuilt"},{...s,roundWinner:null,matchWinner:null});assert.ok(["guard","idle"].includes(def.dataset.pose));g.animation.reset();assert.equal(g.animation.isAnimating(),false);g.animation.dispose();assert.equal(g.tasks.size,0);
+ }
+});
+test("R6 Fair reply terminal zero combo does not revive; opening provisional raw bonus remains visible",()=>{
+ for(const fighter of RETRO_COMBAT_FIGHTERS)for(const side of [0,1])for(const replying of [false,true])for(const reduced of [false,true]){
+  const roster=side?["inferno",fighter]:[fighter,"inferno"],players=roster.map((fighter,i)=>({fighter,name:i?"B":"A",id:String(i),kind:"human"}));const hp=[100,100];hp[1-side]=22;
+  let s;for(let seed=1;seed<100;seed++){const initial=createRetroCombatState({players,difficulty:"easy",bestOf:1,seed,roundMode:"exchange"});s=accepted({...initial,health:hp},"begin",{empty:true}).state;if(s.activePlayerIndex===(replying?1-side:side))break;}
+  s={...s,health:[...hp],exchange:{...s.exchange,startHealth:[...hp]},visit:{...s.visit,before:{...s.visit.before,health:[...hp],exchange:{...s.exchange,startHealth:[...hp]}}}};
+  if(replying){for(let i=0;i<3;i++)s=accepted(s,"dart",{segment:"MISS"}).state;s=accepted(s,"takeout",{empty:true}).state;}
+  assert.equal(s.activePlayerIndex,side);assert.equal(s.exchange.phase,replying?"reply":"opening");const f=fixture(reduced,roster),def=f.nodes["fighter-"+(1-side)],targets=s.visit.targets.attack;
+  for(let i=0;i<2;i++){const r=acceptAttack(s,"S",targets[i]);queueAccepted(f,r);f.step(6000);s=r.state;}
+  const r=acceptAttack(s,"S",targets[2]),third=r.state.visit.darts[2];assert.equal(third.perfectComboDamage,0);assert.equal(third.rawPerfectComboDamage,10);assert.equal(r.state.health[1-side],0);assert.equal(r.state.roundWinner,replying?side:null);
+  const begin=f.phases.length;queueAccepted(f,r);const poses=[];let prior,bonusStarted=false;
+  for(let i=0;i<800&&f.animation.isAnimating();i++){f.step(16);if(f.phases.slice(begin).some(p=>p.action==="perfect"&&p.phase==="start"))bonusStarted=true;if(bonusStarted&&def.dataset.pose!==prior)poses.push(def.dataset.pose);prior=def.dataset.pose;}
+  assert.equal(f.phases.slice(begin).filter(x=>x.action==="perfect"&&x.phase==="impact").length,1);
+  if(replying)assert.ok(poses.every(p=>p==="down"),`${fighter}/${side}/${reduced}: ${poses.join('>')}`);else assert.ok(!reduced?poses.includes("down")&&poses.includes("land"):poses.includes("hit"));
+  f.animation.dispose();
  }
 });
