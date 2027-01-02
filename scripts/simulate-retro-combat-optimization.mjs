@@ -41,7 +41,7 @@ export function simulateRetroOptimization({difficulty,level,bestOf,seed,starter=
     const player=state.activePlayerIndex;
     const event={id:String(++serial),generation:state.generation,type,visitId:state.visit?.id,dartIndex:state.visit?.darts.length,source:"bot",playerId:players[player].id,...extra};
     const result=reduceRetroCombat(state,event);
-    if(result.state===state)throw Error("Simulation failed to progress at "+type);
+    if(result.state===state)throw new Error("Simulation failed to progress at "+type);
     // IDs are generated uniquely here. Keep memory bounded; game reducer's
     // real duplicate guard is independently pressure-tested with old IDs.
     state={...result.state,seen:[]};

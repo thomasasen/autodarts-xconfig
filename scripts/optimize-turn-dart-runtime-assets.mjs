@@ -53,4 +53,4 @@ try{
     for(const entry of verified)renameSync(entry.optimized,entry.runtime);
   }
   console.log(JSON.stringify({totalOriginal,totalRuntime,saved:totalOriginal-totalRuntime,base64Saved:Math.ceil(totalOriginal*4/3)-Math.ceil(totalRuntime*4/3),verified:verified.length}));
-}finally{if(temporary){for(const file of readdirSync(temporary))unlinkSync(path.join(temporary,file));rmdirSync(temporary);}}
+}finally{if(temporary){for(const file of readdirSync(temporary)){unlinkSync(path.join(temporary,file));}rmdirSync(temporary);}}

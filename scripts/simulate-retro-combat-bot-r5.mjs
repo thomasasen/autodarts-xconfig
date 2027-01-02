@@ -17,13 +17,13 @@ function run(level,difficulty,seed,challenger,starter,progression=false){
  const fair=difficulty!=="easy",players=[0,1].map(i=>({id:"p"+i,name:"Bot "+i,kind:"bot",fighter:"volt",botLevel:progression&&i===challenger?level+1:level}));
  let state=createRetroCombatState({seed,players,difficulty,roundMode:fair?"exchange":"classic",balanceMode:fair?"tactical":"classic",traits:fair,paceMode:difficulty==="hard"?"accelerated":"standard"});state={...state,firstStarter:starter,activePlayerIndex:starter};
  const rng=[random(mix(seed^0x7b43003b)),random(mix(seed^0x3da9f07d))];let id=0,visits=0,changes=0,decisions=0;
- function dispatch(type,extra={}){const p=state.activePlayerIndex;const next=reduceRetroCombat(state,{type,id:String(++id),generation:state.generation,playerId:players[p].id,source:"bot",visitId:state.visit?.id,dartIndex:state.visit?.darts.length,...extra});if(next.state===state)throw new Error("No progress");state={...next.state,seen:[]};}
+ function dispatch(type,extra={}){const p=state.activePlayerIndex;const next=reduceRetroCombat(state,{type,id:String(++id),generation:state.generation,playerId:players[p].id,source:"bot",visitId:state.visit?.id,dartIndex:state.visit?.darts.length,...extra});if(next.state===state){throw new Error("No progress");}state={...next.state,seen:[]};}
  dispatch("begin",{empty:true});while(state.status!=="series-over"&&visits<600){if(state.status==="waiting-takeout"){dispatch("takeout",{empty:true});visits++;continue;}
   const p=state.activePlayerIndex,isCandidate=p===challenger||progression,t0=performance.now();
   const target=(isCandidate?policy:chooseRetroCombatBotTargetR4)(state),ms=performance.now()-t0;
-  if(!target)throw new Error("No aim");
+  if(!target){throw new Error("No aim");}
    if(isCandidate&&state.status==="active-visit"){
-   if(timing.first===null)timing.first=ms;const l=players[p].botLevel;if(!Object.hasOwn(timing.coldByLevel,l))timing.coldByLevel[l]=+ms.toFixed(4);timing.samples.push(ms);
+   if(timing.first===null){timing.first=ms;}const l=players[p].botLevel;if(!Object.hasOwn(timing.coldByLevel,l)){timing.coldByLevel[l]=+ms.toFixed(4);}timing.samples.push(ms);
    changes+=+(target!==chooseRetroCombatBotTargetR4(state));decisions++;
   }
   dispatch("dart",{segment:sampleBotDart({level:players[p].botLevel,target,random:rng[p]}).segment});
@@ -35,7 +35,7 @@ for(const [level,mode] of selected??levels.flatMap(level=>modes.map(mode=>[level
  if(suite==="progression"&&level===11)continue;
  let challengerWins=0,baselineWins=0,timeouts=0,visits=0,changes=0,decisions=0;
  for(let j=0;j<pairs;j++){const seed=mix(Math.imul(j+seedOffset,0x9e3779b9));for(let starter=0;starter<2;starter++)for(let challenger=0;challenger<2;challenger++){
-  const r=run(level,mode,seed,challenger,starter,suite==="progression");if(r.winner===null)timeouts++;else if(r.winner===challenger)challengerWins++;else baselineWins++;visits+=r.visits;changes+=r.changes;decisions+=r.decisions;
+  const r=run(level,mode,seed,challenger,starter,suite==="progression");if(r.winner===null)timeouts++;else if(r.winner===challenger)challengerWins++;else {baselineWins++;}visits+=r.visits;changes+=r.changes;decisions+=r.decisions;
  }}
  const row={level,mode,matches:pairs*4,challengerWins,baselineWins,timeouts,meanVisits:visits/(pairs*4),changes,decisions};rows.push(row);console.log(JSON.stringify(row));
 }

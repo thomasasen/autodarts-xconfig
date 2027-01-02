@@ -117,7 +117,10 @@ export function chooseCannonClashBotTarget(level,state){
   const tacticTarget=state.tieBreak?null:visit.target??null;
   const bonus=tacticTarget==null?0:visit.bonus??0;
   // Only rule-valid bonus totals enter the planner.
-  const used=bonus<=0?0:bonus>=30?30:15;
+  let used;
+  if(bonus<=0)used=0;
+  else if(bonus>=30)used=30;
+  else used=15;
   const plan=modelFor(level,tacticTarget);
   if(state.tieBreak){
     const opponentScore=state.tieBreak.scores[other];
@@ -134,9 +137,12 @@ export function chooseCannonClashBotTarget(level,state){
 // the match seed and future target sequence are deliberately never read.
 const FORECAST_VISITS=640, LOOKAHEAD_MIN_GAIN=.03, FUTURE_DISCOUNT=.92;
 const forecasts=new Map(), lookaheads=new Map();
-const forecastRng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+const forecastRng=seed=>()=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/2**32;
+};
 function remember(cache,key,value,max){
-  if(cache.has(key))cache.delete(key);cache.set(key,value);
+  if(cache.has(key)){cache.delete(key);}cache.set(key,value);
   if(cache.size>max)cache.delete(cache.keys().next().value);
   return value;
 }
@@ -184,7 +190,10 @@ function lookaheadFor(level,state,context){
   const secondOpposingLevel=firstInPair?playerLevel(state,other,1,context.roster,context.humanPpr):opposingLevel;
   if(!nextLevel||!opposingLevel||!secondOpposingLevel)return null;
   const opponentTarget=firstInPair?currentTarget:unknownTarget;
-  const key=[level,currentTarget,fair?firstInPair?"first":"reply":"classic",ownXp,nextLevel,opposingLevel,secondOpposingLevel,opponentTarget,unknownTarget].join(":");
+  let phase;
+  if(fair)phase=firstInPair?"first":"reply";
+  else phase="classic";
+  const key=[level,currentTarget,phase,ownXp,nextLevel,opposingLevel,secondOpposingLevel,opponentTarget,unknownTarget].join(":");
   if(lookaheads.has(key))return remember(lookaheads,key,lookaheads.get(key),8);
   // For ordinary scoring, the next player's actual R4 finite-horizon
   // completion probability is available without guessing their future aim.
@@ -192,12 +201,18 @@ function lookaheadFor(level,state,context){
   const teammate=tactic?forecast(nextLevel,unknownTarget):null;
   const nextPlan=tactic?null:modelFor(nextLevel,null);
   const rival=tactic||firstInPair?forecast(opposingLevel,opponentTarget):null;
-  const risk=tactic?chanceAtLeast(rival,ownXp):ownXp>180?0:optimize(modelFor(opposingLevel,null),3,0,ownXp,false).value;
+  let risk;
+  if(tactic)risk=chanceAtLeast(rival,ownXp);
+  else if(ownXp>180)risk=0;
+  else risk=optimize(modelFor(opposingLevel,null),3,0,ownXp,false).value;
   const nextChanceMemo=new Map();
   function nextChance(need){
     if(need<=0)return 1;
     if(nextChanceMemo.has(need))return nextChanceMemo.get(need);
-    const value=tactic?chanceAtLeast(teammate,need):need>180?0:optimize(nextPlan,3,0,need,false).value;
+    let value;
+    if(tactic)value=chanceAtLeast(teammate,need);
+    else if(need>180)value=0;
+    else value=optimize(nextPlan,3,0,need,false).value;
     nextChanceMemo.set(need,value);return value;
   }
   let currentWin=1, futureWin=1-risk;

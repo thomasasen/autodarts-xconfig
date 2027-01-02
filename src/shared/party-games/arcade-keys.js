@@ -9,7 +9,7 @@ export function arcadeShortcut(event) {
 }
 
 function available(button) {
-  return Boolean(button && button.isConnected && !button.disabled &&
+  return Boolean(button?.isConnected && !button.disabled &&
     button.getAttribute?.("aria-disabled") !== "true" && !button.closest?.("[hidden],[inert]") &&
     (button.getClientRects?.().length ?? 0));
 }

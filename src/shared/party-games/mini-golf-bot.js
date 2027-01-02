@@ -57,7 +57,7 @@ function escapingWaypoint(course,pos,options,outcomes){
 // close open approach. The actual shot still comes from the authoritative physics.
 function blocksApproach(from,to,box){
  let lo=0,hi=1;for(const [v,d,min,max] of [[from.x,to.x-from.x,box.x-GOLF_BALL_RADIUS,box.x+box.w+GOLF_BALL_RADIUS],[from.y,to.y-from.y,box.y-GOLF_BALL_RADIUS,box.y+box.h+GOLF_BALL_RADIUS]]){
-  if(Math.abs(d)<1e-8){if(v<min||v>max)return false;continue;}
+  if(Math.abs(d)<1e-8){if(v<min||v>max){return false;}continue;}
   const a=(min-v)/d,b=(max-v)/d;lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));if(lo>hi)return false;
  }return true;
 }
@@ -75,7 +75,7 @@ function expectedCost(r,course,remaining,waypoint){
  return Math.min(rest,capacity)+.55*Math.max(0,rest-capacity)+(hazard ? .32 : 0)+(wallContact ? .12 : 0)+routeCost;
 }
 function rankTargets(table,outcomes,costs){
- return table.map(row=>{let cost=0,holed=0,hazard=0;for(const [key,p] of row.probabilities){const r=outcomes.get(key);cost+=p*costs.get(key);if(r.holed)holed+=p;if(r.out)hazard+=p;}return {...row,cost,holed,hazard};}).sort((a,b)=>Math.abs(a.cost-b.cost)>1e-8?a.cost-b.cost:b.holed-a.holed||a.hazard-b.hazard);
+ return table.map(row=>{let cost=0,holed=0,hazard=0;for(const [key,p] of row.probabilities){const r=outcomes.get(key);cost+=p*costs.get(key);if(r.holed){holed+=p;}if(r.out)hazard+=p;}return {...row,cost,holed,hazard};}).sort((a,b)=>Math.abs(a.cost-b.cost)>1e-8?a.cost-b.cost:b.holed-a.holed||a.hazard-b.hazard);
 }
 function prepareBot(state){
  const course=state.courses[state.holeIndex],score=state.scores[state.activePlayerIndex],options={difficulty:state.difficulty,compatibility:state.compatibility,trace:false},level=state.players?.[state.activePlayerIndex]?.botLevel;
@@ -100,7 +100,7 @@ function lookahead(bot){
  // physical-out/water chance for a speculative future advantage.
  const shortlist=ranked.filter(r=>r.cost<=base.cost+.35&&r.hazard<=base.hazard+1e-8).slice(0,TREE_ROOTS);
  if(shortlist.length<2)return base;
- const points=new Map();for(const root of shortlist){for(const [key,p] of root.probabilities){const result=outcomes.get(key);if(result.holed)continue;const k=pointKey(result.end);if(!points.has(k))points.set(k,{key:k,pos:result.end,mass:0});points.get(k).mass+=p;}}
+ const points=new Map();for(const root of shortlist){for(const [key,p] of root.probabilities){const result=outcomes.get(key);if(result.holed){continue;}const k=pointKey(result.end);if(!points.has(k)){points.set(k,{key:k,pos:result.end,mass:0});}points.get(k).mass+=p;}}
  // Long curved rails need more collision work. Limit their fanout rather than
  // using a machine-dependent time cutoff (which could alter seeded decisions).
  const maxNodes=course.boundary?.length>20?2:TREE_NODES;
@@ -112,14 +112,14 @@ function lookahead(bot){
  // difference is (candidate mass - baseline mass), so only positive ones
  // can improve the optimistic bound. Unselected baseline mass stays unknown.
  const selected=new Set(nodes.map(n=>n.key));
- function masses(root){const mass=new Map();let unknown=0;for(const [key,p] of root.probabilities){const r=outcomes.get(key);if(r.holed)continue;const k=pointKey(r.end);if(selected.has(k))mass.set(k,(mass.get(k)??0)+p);else unknown+=p;}return {mass,unknown};}
+ function masses(root){const mass=new Map();let unknown=0;for(const [key,p] of root.probabilities){const r=outcomes.get(key);if(r.holed){continue;}const k=pointKey(r.end);if(selected.has(k))mass.set(k,(mass.get(k)??0)+p);else unknown+=p;}return {mass,unknown};}
  const baseMass=masses(base);
- const possible=shortlist.some(root=>{if(root===base)return false;const {mass}=masses(root);let bound=root.holed-base.holed-NEXT_DISCOUNT*baseMass.unknown;for(const n of nodes)bound+=NEXT_DISCOUNT*Math.max(0,(mass.get(n.key)??0)-(baseMass.mass.get(n.key)??0));return bound>TREE_MARGIN-1e-8;});
+ const possible=shortlist.some(root=>{if(root===base){return false;}const {mass}=masses(root);let bound=root.holed-base.holed-NEXT_DISCOUNT*baseMass.unknown;for(const n of nodes){bound+=NEXT_DISCOUNT*Math.max(0,(mass.get(n.key)??0)-(baseMass.mass.get(n.key)??0));}return bound>TREE_MARGIN-1e-8;});
  if(!possible)return base;
  const expanded=new Map();cached.treeOutcomes??=new Map();
  for(const node of nodes){
   const key=node.key;let next=key===pointKey(origin)?outcomes:cached.treeOutcomes.get(key);
-  if(!next){next=simulateOutcomes(course,node.pos,options);if(cached.treeOutcomes.size>=TREE_NODES)cached.treeOutcomes.delete(cached.treeOutcomes.keys().next().value);cached.treeOutcomes.set(key,next);}
+  if(!next){next=simulateOutcomes(course,node.pos,options);if(cached.treeOutcomes.size>=TREE_NODES){cached.treeOutcomes.delete(cached.treeOutcomes.keys().next().value);}cached.treeOutcomes.set(key,next);}
   // At the second dart maximize the true one-dart hole probability, not simply
   // the accuracy of hitting the intended narrow segment.
   const leafCosts=new Map([...next].map(([shot,r])=>[shot,expectedCost(r,course,1,null)])),best=rankTargets(table,next,leafCosts)[0];
@@ -127,7 +127,7 @@ function lookahead(bot){
  }
  // Completion now is worth 1, on second dart .8. Unexpanded nodes contribute
  // [0,.8] per unit of probability. Compare lower bound vs baseline upper bound.
- function bounds(root){let lower=root.holed,unknown=0;for(const [key,p] of root.probabilities){const r=outcomes.get(key),v=expanded.get(pointKey(r.end));if(r.holed)continue;if(v===undefined)unknown+=p;else lower+=NEXT_DISCOUNT*p*v;}return {root,lower,upper:lower+NEXT_DISCOUNT*unknown};}
+ function bounds(root){let lower=root.holed,unknown=0;for(const [key,p] of root.probabilities){const r=outcomes.get(key),v=expanded.get(pointKey(r.end));if(r.holed){continue;}if(v===undefined)unknown+=p;else lower+=NEXT_DISCOUNT*p*v;}return {root,lower,upper:lower+NEXT_DISCOUNT*unknown};}
  const baseline=bounds(base);
  return shortlist.map(bounds).filter(r=>r.lower>baseline.upper+TREE_MARGIN).sort((a,b)=>b.lower-a.lower)[0]?.root??base;
 }

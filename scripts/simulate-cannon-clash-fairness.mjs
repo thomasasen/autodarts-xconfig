@@ -12,7 +12,10 @@ function match({size,level,seed,finish,starter,mirror=false,mixed=false}){
   state=startVisit(state).state;const team=state.currentVisit.team,identity=(team==="blue")!==mirror?"alpha":"beta";
   const profile=mixed && counts[team]%2===1?Math.max(1,level-2):level;
   counts[team]++;
-  const random=()=>((streams[identity]=(Math.imul(streams[identity],1664525)+1013904223)>>>0)/2**32);
+  const random=()=>{
+   streams[identity]=(Math.imul(streams[identity],1664525)+1013904223)>>>0;
+   return streams[identity]/2**32;
+  };
   for(let i=0;i<3&&state.phase==="visit";i++){const dart=sampleBotDart({level:profile,random});state=applyDart(state,dart.score,dart.segment).state;}
   if(finish==="fair")state=endVisit(state).state;
  }

@@ -12,16 +12,16 @@ function play(codes,level,difficulty,random,candidate,mode,timing,cold){
  let state=beginVaultCracker(createVaultCrackerState({players:[{id:"bot",name:"Bot",kind:"bot",botLevel:level,speed:"fast"}],codes,difficulty,mode}),0).state,busts=0,darts=0,changed=0,first=true;
  for(let guard=0;guard<100&&state.status!=="finished";guard++){
   const vault=getActiveVault(state);
-  if(state.visit.ended){if(state.visit.busted)busts++;state=confirmVaultCrackerTakeout(state,0).state;continue;}
+  if(state.visit.ended){if(state.visit.busted){busts++;}state=confirmVaultCrackerTakeout(state,0).state;continue;}
   const need=codes[vault.codeIndex]-state.visit.total,dartsRemaining=3-state.visit.darts.length;
   const at=performance.now(),aim=candidate?(phase==="production"?chooseVaultCrackerBotSequenceTarget:evaluateVaultCrackerSequenceTarget)({difficulty,codes,codeIndex:vault.codeIndex,need,dartsRemaining,level,remainingMs:vault.remainingMs}):chooseVaultCrackerBotTarget(need,dartsRemaining,level);
   const elapsed=performance.now()-at;timing[first&&cold?"first":"warm"].push(elapsed);first=false;
   const shot=sampleBotDart({level,target:aim??"T20",random});const r=submitVaultCrackerDart(state,{...shot,source:"bot",playerId:"bot",visitId:state.visit.id,dartIndex:state.visit.darts.length},0);state=r.state;const scored=Number(r.events.some(e=>e.type==="dartScored"));darts+=scored;
   if(detail&&candidate&&scored&&aim!==chooseVaultCrackerBotTarget(need,dartsRemaining,level))changed++;
  }
- const vault=getActiveVault(state);if(state.status!=="finished")throw new Error("Simulation did not terminate");return {codes:vault.codeIndex,completed:Number(vault.status==="cracked"),time:vault.elapsedMs,busts,darts,changed};
+ const vault=getActiveVault(state);if(state.status!=="finished"){throw new Error("Simulation did not terminate");}return {codes:vault.codeIndex,completed:Number(vault.status==="cracked"),time:vault.elapsedMs,busts,darts,changed};
 }
-function sum(dest,r){for(const key of Object.keys(r))dest[key]+=r[key];if(r.completed)dest.successTime+=r.time;}
+function sum(dest,r){for(const key of Object.keys(r)){dest[key]+=r[key];}if(r.completed)dest.successTime+=r.time;}
 function blank(){return {codes:0,completed:0,time:0,busts:0,darts:0,changed:0,successTime:0};}
 const rows=[],timing={baseline:{first:[],warm:[]},candidate:{first:[],warm:[]}};
 for(let level=1;level<=11;level++)for(const [di,difficulty] of Object.keys(VAULT_CRACKER_DIFFICULTIES).entries()){

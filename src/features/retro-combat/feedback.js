@@ -23,7 +23,7 @@ export function retroDartFeedback(event, move = "TREFFER", signature = false, pl
   const base = [playerName, segment, cause].filter(Boolean).join(" · ");
   const effects = [damage > 0 ? `−${damage} HP Gegner` : "", healing > 0 ? `+${healing} HP selbst` : ""].filter(Boolean);
   if (event.perfectCombo) effects.push(`Bonus: ${event.perfectComboDamage ?? 0} HP`);
-  if (event.perfectRecovery) { if(healing===0) effects.push("+0 HP selbst"); effects.push(`Bonus: ${event.perfectRecoveryHealing ?? 0} HP`); }
+  if (event.perfectRecovery) { if(healing===0) {effects.push("+0 HP selbst");} effects.push(`Bonus: ${event.perfectRecoveryHealing ?? 0} HP`); }
   if(event.provisional&&event.rawDamage>damage)effects.push(`Gegenrundenwert: ${event.rawDamage} Schaden`);
   if(event.provisional&&event.rawHealing>healing)effects.push(`Gegenrundenwert: ${event.rawHealing} Heilung`);
   if(event.clutchHealing>0)effects.push(`Notheilung +${event.clutchHealing}`);

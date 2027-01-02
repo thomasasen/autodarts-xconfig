@@ -351,7 +351,7 @@ export function initializeCannonClash(context = {}) {
     }, signal ? { signal } : undefined);
     controls.appendChild(mute);
     controls.appendChild(volume);
-    const musicToggle=createButton(documentRef,"Musik an",()=>{const enabled=!music.getPreferences().enabled;music.update({enabled});if(enabled&&lobby.classList.contains("xc-cc-lobby--hidden")&&!overlay.root.classList.contains("xc-cc-hidden")&&controller.getState()?.phase!=="finished")void music.start();syncSoundControls();},"",signal);
+    const musicToggle=createButton(documentRef,"Musik an",()=>{const enabled=!music.getPreferences().enabled;music.update({enabled});if(enabled&&lobby.classList.contains("xc-cc-lobby--hidden")&&!overlay.root.classList.contains("xc-cc-hidden")&&controller.getState()?.phase!=="finished"){void music.start();}syncSoundControls();},"",signal);
     const musicVolume=createElement(documentRef,"input");musicVolume.type="range";musicVolume.min="0";musicVolume.max="100";musicVolume.step="5";musicVolume.setAttribute("aria-label","Cannon Clash Musiklautstärke");musicVolume.addEventListener("input",()=>{music.update({volume:Number(musicVolume.value)/100});syncSoundControls();},signal?{signal}:undefined);
     controls.appendChild(musicToggle);controls.appendChild(musicVolume);
     credits.addButton(controls);
@@ -529,9 +529,32 @@ export function initializeCannonClash(context = {}) {
   let correctionCurrentScore = null;
   let correctionCurrentSegment=null;
   let correctionCellSegments=[];
-  const canonicalSegment=segment=>segment.bed==="MISS"?"MISS":segment.bed==="BULL"?"D25":segment.bed==="25"?"S25":segment.bed+segment.number;
-  const segmentFromCanonical=segment=>segment==="MISS"?{bed:"MISS"}:segment==="D25"?{bed:"BULL"}:segment==="S25"?{bed:"25"}:parseCannonClashSegment(segment)?{bed:segment[0],number:Number(segment.slice(1))}:null;
+  const canonicalSegment = segment => {
+    if (segment.bed === "MISS") { return "MISS"; }
+    if (segment.bed === "BULL") { return "D25"; }
+    if (segment.bed === "25") { return "S25"; }
+    return segment.bed + segment.number;
+  };
+  const segmentFromCanonical = segment => {
+    if (segment === "MISS") { return {bed:"MISS"}; }
+    if (segment === "D25") { return {bed:"BULL"}; }
+    if (segment === "S25") { return {bed:"25"}; }
+    return parseCannonClashSegment(segment) ? {bed:segment[0],number:Number(segment.slice(1))} : null;
+  };
   let correctionCellScores = [];
+
+  function hudTeamName(state, team, fairFinal, isActive, name) {
+    if (fairFinal) {
+      const winnerPrefix = state.winner === team ? "Sieger · " : "";
+      const teamName = team === "blue" ? "Team Blau" : "Team Rot";
+      return winnerPrefix + teamName;
+    }
+    return isActive ? `▶ ${name}` : name;
+  }
+
+  function tacticTargetLabel(visit) {
+    return visit.target === 25 ? "BULL" : visit.target;
+  }
 
   function showCorrectionError(message) {
     correctionError.textContent = message;
@@ -870,7 +893,7 @@ export function initializeCannonClash(context = {}) {
   setupBody.appendChild(xpRow);
 
   function restoreStandalone(){
-    if(!tournamentPrevious)return;const p=tournamentPrevious;tournamentPrevious=null;lobbyPlayers=p.roster;gameMode.value=p.points;finishMode.value=p.finish;durationMode.value=p.duration;skillMode.value=p.skill;paceMode.value=p.pace;lobbyXpPerPlayer=p.xp;xpInput.value=p.xpText;lastLocalStarter=p.starter;lastRosterKey=p.rosterKey;advanced.open=p.advanced;
+    if(!tournamentPrevious){return;}const p=tournamentPrevious;tournamentPrevious=null;lobbyPlayers=p.roster;gameMode.value=p.points;finishMode.value=p.finish;durationMode.value=p.duration;skillMode.value=p.skill;paceMode.value=p.pace;lobbyXpPerPlayer=p.xp;xpInput.value=p.xpText;lastLocalStarter=p.starter;lastRosterKey=p.rosterKey;advanced.open=p.advanced;
   }
   function selectedDuration(){
     return estimateCannonClashDuration({players:lobbyPlayers,teams:lobbyTeams(),preset:durationMode.value,humanPpr:Number(skillMode.value),humanSeconds:Number(paceMode.value),xpPerPlayer:lobbyXpPerPlayer,tactics:gameMode.value==="tactics"});
@@ -878,7 +901,12 @@ export function initializeCannonClash(context = {}) {
   function selectedMatchConfig(){
     const projection=selectedDuration(),seed=Math.floor(Math.random()*2**32)>>>0;
     const rosterKey=JSON.stringify(lobbyTeams());
-    const starter=finishMode.value==="classic"?"blue":lastRosterKey===rosterKey&&lastLocalStarter?lastLocalStarter==="blue"?"red":"blue":null;
+    let starter = null;
+    if (finishMode.value === "classic") {
+      starter = "blue";
+    } else if (lastRosterKey === rosterKey && lastLocalStarter) {
+      starter = lastLocalStarter === "blue" ? "red" : "blue";
+    }
     return {xpPerPlayer:lobbyXpPerPlayer,play:{finish:finishMode.value,tactics:gameMode.value==="tactics",seed,starter,maxXp:projection.maxXp}};
   }
   function startConfiguredMatch(){
@@ -887,9 +915,15 @@ export function initializeCannonClash(context = {}) {
     lastLocalStarter=result.state?.startingTeam;lastRosterKey=JSON.stringify(lobbyTeams());paused=false;resumePending=false;return result;
   }
   function renderXpPresets(){
-    const tactics=gameMode.value==="tactics";if(tactics)finishMode.value="fair";finishMode.disabled=tactics;xpRow.hidden=durationMode.value!=="expert";
+    const tactics=gameMode.value==="tactics";if(tactics){finishMode.value="fair";}finishMode.disabled=tactics;xpRow.hidden=durationMode.value!=="expert";
     xpButtons.forEach(button=>button.setAttribute("aria-pressed",String(Number(button.textContent)===lobbyXpPerPlayer)));
-    const duration=selectedDuration();const modeHint=tactics?" · Taktik braucht Fair: Ziel +15 XP, max. +30 / Aufnahme.":finishMode.value==="fair"?" · Sieg erst nach gleich vielen Teamaufnahmen.":" · Sofort-KO.";
+    const duration=selectedDuration();
+    let modeHint;
+    if (tactics) {
+      modeHint = " · Taktik braucht Fair: Ziel +15 XP, max. +30 / Aufnahme.";
+    } else {
+      modeHint = finishMode.value === "fair" ? " · Sieg erst nach gleich vielen Teamaufnahmen." : " · Sofort-KO.";
+    }
     advancedInfo.textContent="Planung: ca. "+duration.teamVisits+" Aufnahmen je Team, erwartete Punkte je Aufnahme Blau/Rot "+duration.expectedBlue+"/"+duration.expectedRed+". Aufnahme inkl. Abziehen "+paceMode.value+" s; ohne Stechen.";
     durationInfo.textContent=String(duration.maxXp)+" XP je Burg · geschätzt "+duration.minutes+" Min."+modeHint+(duration.warning?" ⚠ Lange Partie! Zeit oder XP reduzieren.":"")+" (Schätzung ohne Stechen).";
     durationInfo.classList.toggle("xc-cc-duration-warning",duration.warning);
@@ -919,7 +953,13 @@ export function initializeCannonClash(context = {}) {
   let activationEvidence=null;
   const syncActivationLinks=()=>{const evidence=activationEvidence??{};const inLobby=!lobby.classList.contains("xc-cc-lobby--hidden");setBoardActivationLink(gameActivationLink,evidence.input,inLobby?undefined:evidence.code);setBoardActivationLink(lobbyActivationLink,evidence.input,inLobby?evidence.code:undefined);};
   const clearActivationLinks=()=>{activationEvidence=null;syncActivationLinks();};
-  function refreshBoardSetup(){boardStatus.textContent=!lobbyPlayers.some(p=>p.kind==="human")?"Echtes Board benötigt mindestens einen Menschen. Simulation auch nur mit Bots möglich.":boardEndpoint(boardInput.value)?"Dartboard-Adresse eingetragen; Verbindung wird beim Start geprüft.":"Dartboard einrichten: Private IP des Dartboards im Heimnetz eingeben, z.B. 192.168.1.50."; }
+  function boardSetupMessage() {
+    if (!lobbyPlayers.some(p => p.kind === "human")) {
+      return "Echtes Board benötigt mindestens einen Menschen. Simulation auch nur mit Bots möglich.";
+    }
+    return boardEndpoint(boardInput.value) ? "Dartboard-Adresse eingetragen; Verbindung wird beim Start geprüft." : "Dartboard einrichten: Private IP des Dartboards im Heimnetz eingeben, z.B. 192.168.1.50.";
+  }
+  function refreshBoardSetup() { boardStatus.textContent = boardSetupMessage(); }
   boardInput.addEventListener("input",()=>{clearActivationLinks();refreshBoardSetup();},signal?{signal}:undefined);
   const lobbyActions = createElement(documentRef, "div", "xc-cc-lobby-actions");
   const practice=installArcadePractice({root:overlay.root,host:lobbyActions,game:"cannon-clash",getBoardIp:()=>boardInput.value,gmRequest:context.gmRequest,canOpen:()=>!overlay.root.classList.contains("xc-cc-hidden")&&!lobby.classList.contains("xc-cc-lobby--hidden")&&!boardMode&&!liveMode,canUseBoard:()=>!boardMode&&!liveMode&&!isPracticeNativeRouteBlocked(windowRef?.location)&&canStartLocal()});
@@ -951,7 +991,7 @@ export function initializeCannonClash(context = {}) {
     for(const [target,team] of [[lobbyBlue,"blue"],[lobbyRed,"red"]]){
       while(target.list.children.length)target.list.removeChild(target.list.children[0]);
       for(const playerId of teams[team]){
-        const index=lobbyPlayers.findIndex(p=>p.id===playerId);if(index<0)continue;const player=lobbyPlayers[index],slot=index+1;
+        const index=lobbyPlayers.findIndex(p=>p.id===playerId);if(index<0){continue;}const player=lobbyPlayers[index],slot=index+1;
         const {row}=createPartyPlayerEditor({documentRef,player,slot,rowTag:"li",rowClass:"xc-cc-lobby-slot",nameClass:"xc-cc-lobby-rename",nameLabel:`Spielername Spielerplatz ${slot}`,kindLabel:`Teilnehmerart Spielerplatz ${slot}`,maxLength:16,
           listen:(el,type,fn)=>el.addEventListener(type,fn,signal?{signal}:undefined),removeDisabled:lobbyPlayers.length<=2,onRemove(){if(lobbyPlayers.length>2){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==player.id);renderLobby();}},onChange(next){lobbyPlayers[index]=next;boardButton.disabled=boardMode||!lobbyPlayers.some(p=>p.kind==="human");refreshBoardSetup();renderXpPresets();}});
         target.list.appendChild(row);
@@ -1012,7 +1052,7 @@ export function initializeCannonClash(context = {}) {
   }
   function pauseLocal(){
     paused=true;resumePending=false;stopBotTurn();controller.cancelAll();audio.stop();music.stop();closeCorrection();
-    if(boardMode)setBoardNotice("Pause. Board nicht berühren: beim Fortsetzen wird der unveränderte Zustand geprüft.");updateHud();
+    if(boardMode){setBoardNotice("Pause. Board nicht berühren: beim Fortsetzen wird der unveränderte Zustand geprüft.");}updateHud();
   }
   function resumeLocal(){paused=false;resumePending=false;updateHud();if(controller.getState()?.phase!=="finished"){void music.start();syncBotTurn();}}
   function syncBotTurn() {
@@ -1143,7 +1183,7 @@ export function initializeCannonClash(context = {}) {
       onCorrection(before,after){
         const visit=controller.getState()?.currentVisit;
         if(paused||botVisit||boardHandoffAfterRequest!==null||!visit||visit.darts.length!==before.length||!before.every((dart,index)=>dart.score===visit.darts[index]&&dart.segment===visit.segments?.[index]))return false;
-        const corrected=controller.replaceAcceptedDarts(after);if(corrected)updateHud();return corrected;
+        const corrected=controller.replaceAcceptedDarts(after);if(corrected){updateHud();}return corrected;
       },
       onPause(){pauseLocal();return true;},
       onResume(){resumeLocal();return true;},
@@ -1281,7 +1321,7 @@ export function initializeCannonClash(context = {}) {
       const isActive=fairFinal?state.winner===team:side.playerIds.includes(currentPlayerId);
       const kind = lobbyPlayers.find((entry) => entry.id === id)?.kind;
       const name = `${player?.name ?? id}${!liveMode && kind === "bot" ? " · BOT" : ""}`;
-      target.name.textContent = fairFinal ? (state.winner===team?"Sieger · ":"")+(team==="blue"?"Team Blau":"Team Rot") : isActive ? `▶ ${name}` : name;
+      target.name.textContent = hudTeamName(state, team, fairFinal, isActive, name);
       target.name.classList?.toggle("xc-cc-hud-team--active", isActive);
       target.panel.classList?.toggle("xc-cc-hud-panel--inactive", !isActive);
       const fraction = side.maxXp > 0 ? Math.max(0, Math.min(1, side.xp / side.maxXp)) : 0;
@@ -1319,9 +1359,9 @@ export function initializeCannonClash(context = {}) {
     if(paused)status=resumePending?"Board wird geprüft …":"PAUSE";
     else if(state.tieBreak)status=(state.phase==="finished"?"STECHEN ERGEBNIS":"STECHEN "+state.tieBreak.round+"/3")+" · Blau "+(state.tieBreak.scores.blue??"—")+" | Rot "+(state.tieBreak.scores.red??"—");
     else if(state.provisionalWinner&&state.phase!=="finished")status="Vorläufig 0 XP · faire Antwortaufnahme";
-    else if(visit?.target!=null)status=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?"BONUS VOLL · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+" · Jetzt hohe Punkte werfen":"BONUSZIEL "+(visit.target===25?"BULL":visit.target)+" · +15 XP/Feld · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP;
+    else if(visit?.target!=null)status=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?"BONUS VOLL · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+" · Jetzt hohe Punkte werfen":"BONUSZIEL "+tacticTargetLabel(visit)+" · +15 XP/Feld · "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP;
     tacticalHud.textContent=status;tacticalHud.hidden=!status;
-    if(visit?.target!=null&&!paused&&!state.tieBreak&&state.provisionalWinner&&state.phase!=="finished")tacticalHud.textContent+=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?" · BONUS VOLL "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP:" · BONUSZIEL "+(visit.target===25?"BULL":visit.target)+" (+"+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+")";
+    if(visit?.target!=null&&!paused&&!state.tieBreak&&state.provisionalWinner&&state.phase!=="finished")tacticalHud.textContent+=visit.bonus>=CANNON_CLASH_TACTIC_VISIT_CAP?" · BONUS VOLL "+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP:" · BONUSZIEL "+tacticTargetLabel(visit)+" (+"+visit.bonus+"/"+CANNON_CLASH_TACTIC_VISIT_CAP+")";
     slotButtons.forEach((slot,index)=>{const segment=visit?.segments?.[index];slot.classList.toggle("xc-cc-hud-slot--segment",Boolean(state.play?.tactics&&segment&&segment!=="MISS"));if(state.play?.tactics&&segment)slot.textContent=segment==="MISS"?"0":segment+" "+visit.darts[index];});
     startVisitButton.textContent=(pending&&state.phase==="awaitingVisit")||(state.play?.finish==="fair"&&visit?.darts.length===3)?"Pfeile abgezogen":"Next";
     startVisitButton.disabled=liveMode||boardMode||Boolean(botVisit)||paused||state.phase==="finished";

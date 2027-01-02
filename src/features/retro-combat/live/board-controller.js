@@ -281,6 +281,6 @@ export function createRetroCombatLiveController({ input, gmRequest, windowRef, g
   }
   return { start, sync, getStatus, getState, getCorrectionState, correctDart, stop, dispose: stop,
     pauseManually() { return status === "playing" && owner !== "handoff" && !pendingCorrection && board.pauseManual(); },
-    resumeManually() { if (!manualPaused || !board.resumeManual()) return false; manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
+    resumeManually() { if (!manualPaused || !board.resumeManual()) {return false;} manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
     pause() { if (status === "playing") fault("Manuell pausiert."); } };
 }

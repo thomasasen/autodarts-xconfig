@@ -45,6 +45,8 @@ jobs:
       - name: Lint source
         run: npm run lint
       - name: Run local runtime and unit tests
+        env:
+          AD_TEST_LCOV: "1"
         run: npm run test:local
       - name: Enforce domain coverage floors
         run: npm run test:coverage:domain
@@ -56,6 +58,8 @@ jobs:
         run: npx playwright test --project=chromium
       - name: Verify Mini Golf actual browser and local-media safety
         run: node --test --test-concurrency=1 e2e/mini-golf-art.node.mjs e2e/mini-golf-board.node.mjs e2e/mini-golf-local-audio.node.mjs e2e/mini-golf-production.node.mjs e2e/mini-golf-recorded-audio.node.mjs e2e/mini-golf-target-hud.node.mjs e2e/xconfig-compile-parity.node.mjs
+      - name: Verify Vault Cracker actual local board and offline music fallback
+        run: node --test --test-concurrency=1 e2e/vault-cracker-live.node.mjs
       - name: Rebuild release artifacts
         run: npm run build
       - name: Validate changelog
@@ -66,6 +70,26 @@ jobs:
         run: git diff --exit-code -- dist
       - name: Record release artifact hashes
         run: sha256sum dist/autodarts-xconfig.user.js dist/autodarts-xconfig.meta.js
+      - name: Verify commit-bound coverage report
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          git diff --exit-code HEAD -- src tests scripts
+          test -z "$(git status --porcelain --untracked-files=all -- src tests scripts)"
+          test -s coverage/lcov.info
+          printf '%s\n' "${GITHUB_SHA}" > coverage/commit.txt
+          sha256sum coverage/lcov.info > coverage/SHA256SUMS
+      - name: Stage validated coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-coverage-${{ github.sha }}
+          path: |
+            coverage/lcov.info
+            coverage/commit.txt
+            coverage/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
       - name: Stage validated release artifacts
         uses: actions/upload-artifact@v4
         with:

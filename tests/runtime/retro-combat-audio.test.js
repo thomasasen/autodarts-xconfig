@@ -4,12 +4,14 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { RETRO_RECORDED_PCM } from "../../src/features/retro-combat/recorded-foley-assets.js";
 import { createRetroCombatAudio } from "../../src/features/retro-combat/audio.js";
-import { RETRO_FOLEY_FIGHTERS,RETRO_FOLEY_POSES,createRetroDucking,recordedFoleyFamily,renderRetroAmbience,renderRetroFoley,resolveRetroFoley } from "../../src/features/retro-combat/sound-design.js";
+import { RETRO_FOLEY_FIGHTERS,RETRO_FOLEY_POSES,createRetroDucking,recordedFoleyFamily,renderRetroAmbience,renderRetroFoley,resolveRetroFoley,retroSoundHash } from "../../src/features/retro-combat/sound-design.js";
 
 const digest=data=>createHash("sha256").update(Buffer.from(data.buffer,data.byteOffset,data.byteLength)).digest("hex");
 const max=data=>data.reduce((v,s)=>Math.max(v,Math.abs(s)),0);
 const rms=data=>Math.sqrt(data.reduce((v,s)=>v+s*s,0)/data.length);
 function variantMeta(meta){const picked=new Map();for(let i=0;i<30&&picked.size<3;i++){const m={...meta,variantKey:i};picked.set(resolveRetroFoley("impact",m).variant,m);}return [...picked.values()];}
+
+test("legacy sound hashes remain exact for BMP, astral symbols and isolated surrogates",()=>{ assert.deepEqual([null,"","ascii","\u00e4\u00f6\u00fc","\u{1f600}","\u{10437}","\ud800","\udc00","x\u{1f600}y","\u0301",123].map(retroSoundHash),[2166136261,2166136261,301489840,3969328665,931276136,58839948,75617567,75204895,1505793045,68021900,1916298011]); });
 
 test("four perceptually separated attack families, deterministic 3 variants and ordered ring peaks",()=>{
   const families=new Set();

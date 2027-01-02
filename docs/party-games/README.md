@@ -143,7 +143,7 @@ Weiterveröffentlichung.
 
 ## Bewegungsprüfung Retro Combat 3.16.3
 
-[Aktuelle Full-HD-Spielaufnahme (61,8 s, stumm)](media/retro-combat-motion-r6-review.mp4) · [R6-Prüfbericht](retro-combat-motion-r6.md) · [Spielanleitung mit Aufnahmen](games/retro-combat.md). Alle acht Fighter und beide Blickrichtungen geprüft; physischer Board-/TV-/Audiotest ausstehend.
+[R6-Full-HD-Spielaufnahme (61,8 s, stumm)](media/retro-combat-motion-r6-review.mp4) · [R6-Prüfbericht](retro-combat-motion-r6.md) · [Spielanleitung mit Aufnahmen](games/retro-combat.md). Alle acht Fighter und beide Blickrichtungen geprüft; physischer Board-/TV-/Audiotest ausstehend.
 
 ## Historische Uppercut-Nachprüfung xConfig 3.16.2
 

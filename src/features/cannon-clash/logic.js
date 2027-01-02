@@ -630,7 +630,7 @@ export function createCannonClashController({
       const result=domain.replaceFairVisitDarts(state,darts);
       if(result.state!==state) {undoStack=[];dispatch(result,{notice:"Wurfkorrektur übernommen",undo:true});}
       return true;
-    } catch (error) {if(error instanceof RangeError)return false;throw error;}
+    } catch (error) {if(error instanceof RangeError){return false;}throw error;}
   }
 
   function canUndo() {

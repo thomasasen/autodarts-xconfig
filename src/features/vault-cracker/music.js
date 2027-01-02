@@ -171,7 +171,7 @@ export function createVaultCrackerMusic(windowRef, { encoded = VAULT_CRACKER_MUS
   const local = createLocalVaultMusic(windowRef,{encoded,storageKey});
   if(!tracks.length||typeof windowRef?.Audio!=="function")return local;
   const stream=createPartyStreamMusic(windowRef,{tracks,rotationKey:storageKey+".rotation",fallback:{start:local.start,stop:local.stop,setVolume:value=>local.setPlaybackVolume(value*fallbackGain)}});
-  function update(prefs){const result=local.update(prefs);stream.setVolume(result.volume*.65);if(!result.enabled)stream.stop();return result;}
+  function update(prefs){const result=local.update(prefs);stream.setVolume(result.volume*.65);if(!result.enabled){stream.stop();}return result;}
   stream.setVolume(local.getPreferences().volume*.65);
   return {start(){return local.getPreferences().enabled?stream.start():Promise.resolve(false);},pause:stream.stop,stop:stream.stop,newSession:stream.newSession,update,getPreferences:local.getPreferences,dispose(){stream.dispose();local.dispose();}};
 }

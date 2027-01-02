@@ -132,12 +132,24 @@ export function createRetroCombatState({players,difficulty="easy",bestOf=1,seed,
 function startVisit(state, activePlayerIndex) {
   const old=state.exchange;
   const replying=state.roundMode==="exchange"&&old?.phase==="opening";
-  const generated=replying?{...old.targets,seed:state.rngState}:generateRetroCombatTargets(state.difficulty,state.rngState,state.roundMode==="classic"&&state.balanceMode==="classic"?"classic":"spread");
+  let generated;
+  if (replying) {
+    generated = {...old.targets,seed:state.rngState};
+  } else {
+    generated = generateRetroCombatTargets(state.difficulty,state.rngState,state.roundMode==="classic"&&state.balanceMode==="classic"?"classic":"spread");
+  }
   const {seed,...targets}=generated;
   const health=old?.draw?[RETRO_COMBAT_SUDDEN_DEATH_HP,RETRO_COMBAT_SUDDEN_DEATH_HP]:[...state.health];
-  const exchange=state.roundMode!=="exchange"?null:replying?{...old,phase:"reply"}:{
-    phase:"opening",starter:activePlayerIndex,pairIndex:(old?.pairIndex??0)+1,startHealth:health,damage:[0,0],healing:[0,0],targets,draw:false,suddenDeath:!!old?.draw||!!old?.suddenDeath,
-  };
+  let exchange = null;
+  if (state.roundMode === "exchange") {
+    if (replying) {
+      exchange = {...old,phase:"reply"};
+    } else {
+      exchange = {
+        phase:"opening",starter:activePlayerIndex,pairIndex:(old?.pairIndex??0)+1,startHealth:health,damage:[0,0],healing:[0,0],targets,draw:false,suddenDeath:!!old?.draw||!!old?.suddenDeath,
+      };
+    }
+  }
   const id=state.visitCounter+1;
   return {...state,activePlayerIndex,rngState:seed,status:"active-visit",visitCounter:id,health,exchange,visit:{
     id,targets,darts:[],streak:{kind:null,count:0},before:{health:[...health],wins:[...state.wins],exchange},
@@ -229,7 +241,7 @@ function finishRound(state,winner,events,allowFinisher=true) {
 
 function exchangeWinner(state,complete) {
   const e=state.exchange;
-  if(!e||e.phase!=="reply")return null;
+  if(e?.phase!=="reply")return null;
   const p=state.activePlayerIndex,rival=1-p;
   const raw=exchangeRawHealth(e);
   // A response KO is terminal early only if the responder is alive: no
@@ -237,7 +249,8 @@ function exchangeWinner(state,complete) {
   // Mutual zero HP may still be resolved by a later physical scoring dart.
   if(raw[p]>0&&raw[rival]<=0)return p;
   if(!complete||Math.min(...raw)>0)return null;
-  return raw[0]===raw[1]?"draw":raw[0]>raw[1]?0:1;
+  if(raw[0]===raw[1])return "draw";
+  return raw[0]>raw[1]?0:1;
 }
 
 function completeExchange(state,events,allowFinisher=true) {
@@ -251,7 +264,14 @@ function completeExchange(state,events,allowFinisher=true) {
 function scoringLevel(state,kind,duplicate,ringTier) {
   const streak=state.visit.streak;
   const tactical=state.balanceMode==="tactical";
-  const count=kind==="blocked"?0:streak.kind===kind?streak.count+(tactical&&duplicate?0:1):1;
+  let count;
+  if (kind === "blocked") {
+    count = 0;
+  } else if (streak.kind === kind) {
+    count = streak.count + (tactical && duplicate ? 0 : 1);
+  } else {
+    count = 1;
+  }
   if(!count)return {count,level:0};
   if(state.difficulty==="hard"||(tactical&&duplicate))return {count,level:ringTier};
   const cap=tactical&&state.difficulty==="medium"?2:3;
@@ -263,11 +283,21 @@ export function previewRetroCombatImpact(state, parsed) {
   const player=state.activePlayerIndex;
   const {targets}=state.visit;
   const rules=getRetroCombatBalance(state);
-  const kind=targets.attack.includes(parsed.number)?"attack":targets.recovery.includes(parsed.number)?"recovery":"blocked";
+  let kind = "blocked";
+  if (targets.attack.includes(parsed.number)) {
+    kind = "attack";
+  } else if (targets.recovery.includes(parsed.number)) {
+    kind = "recovery";
+  }
   const duplicate=kind!=="blocked"&&state.visit.darts.some(d=>d.kind===kind&&d.number===parsed.number);
   const ringTier=rules.ringTier[parsed.ring]??0;
   const {count,level}=scoringLevel(state,kind,duplicate,ringTier);
-  const bonus=level===3?"triple":level===2?"double":null;
+  let bonus = null;
+  if (level === 3) {
+    bonus = "triple";
+  } else if (level === 2) {
+    bonus = "double";
+  }
   const scoringHp=getRetroCombatScoringHealth(state)[player];
   const fullRecovery=kind==="recovery"&&scoringHp===100;
   const clutchHealing=kind==="recovery"&&scoringHp>0&&scoringHp<=(rules.clutchThreshold??0)?rules.clutchHealing:0;
@@ -287,6 +317,11 @@ export function previewRetroCombatImpact(state, parsed) {
   const rawBonusDamage=perfectCombo?rules.perfectComboDamage:0;
   const rawDamage=potentialDamage+rawBonusDamage,rawHealing=rawBaseHealing+rawBonusHealing;
   return {kind,duplicate,ringTier,count,level,bonus,fullRecovery,clutchHealing,perfectCombo,perfectRecovery,paceBonus,redistributed,potentialDamage,rawBaseHealing,rawBonusHealing,rawBonusDamage,rawDamage,rawHealing};
+}
+
+function dartActionCause(level, ringTier) {
+  if (level === 0) { return null; }
+  return ringTier >= level ? "ring" : "combo";
 }
 
 function applyDart(state, parsed) {
@@ -310,7 +345,7 @@ function applyDart(state, parsed) {
   const damage=baseDamage+perfectComboDamage,healing=baseHealing+perfectRecoveryHealing;
   health[rival]-=damage;health[player]+=healing;
   const dart={...parsed,kind,duplicate,move:chooseMove(state),level,delta:kind==="recovery"?healing:damage,damage,baseDamage,perfectCombo,perfectComboDamage,
-    healing,baseHealing,perfectRecovery,perfectRecoveryHealing,bonus,fullRecovery,ringTier,streakCount:count,actionCause:level===0?null:ringTier>=level?"ring":"combo",
+    healing,baseHealing,perfectRecovery,perfectRecoveryHealing,bonus,fullRecovery,ringTier,streakCount:count,actionCause:dartActionCause(level,ringTier),
     ...(state.balanceMode==="tactical"?{clutchHealing}:{}),...(exchange?{rawDamage,rawHealing,rawBaseDamage:potentialDamage,rawPerfectComboDamage:rawBonusDamage,provisional:true}:{}),
     ...(redistributed.trait?{trait:redistributed.trait}:{}),...(paceBonus?{paceBonus}:{}),
   };

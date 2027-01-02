@@ -20,7 +20,7 @@
 
 ## Verbesserte Kampfbewegungen (xConfig 3.16.3)
 
-**Aktuelle Spielaufnahme:** [Full HD, 61,8 Sekunden, stumm](../media/retro-combat-motion-r6-review.mp4). Vier echte lokale Simulationssequenzen in Originalgeschwindigkeit: Tidal links und rechts, dann Tempest links und rechts mit entscheidendem Treffer und separatem Finisher. Kein physischer Board-, TV- oder Audiotest.
+**R6-Spielaufnahme:** [Full HD, 61,8 Sekunden, stumm](../media/retro-combat-motion-r6-review.mp4). Vier echte lokale Simulationssequenzen in Originalgeschwindigkeit: Tidal links und rechts, dann Tempest links und rechts mit entscheidendem Treffer und separatem Finisher. Kein physischer Board-, TV- oder Audiotest.
 
 <p><a href="../media/readme/retro-combat-r6-tidal-high.jpg"><img src="../media/readme/retro-combat-r6-tidal-high.jpg" width="350" alt="Tidal: hoher Tritt"></a> <a href="../media/readme/retro-combat-r6-tidal-low.jpg"><img src="../media/readme/retro-combat-r6-tidal-low.jpg" width="350" alt="Tidal: tiefer Tritt"></a> <a href="../media/readme/retro-combat-r6-tidal-jump.jpg"><img src="../media/readme/retro-combat-r6-tidal-jump.jpg" width="350" alt="Tidal: Sprungtritt"></a></p>
 

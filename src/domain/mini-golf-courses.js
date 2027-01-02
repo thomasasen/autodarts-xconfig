@@ -79,7 +79,13 @@ export function golfCourseVariant(original,difficulty){
  // New authored challenges use a visibly wider difficulty spread without
  // touching the legacy certified geometries.
  const authoredChallenge=[...GOLF_EXTRA_NORMAL_COURSES,...GOLF_EXTRA_FINAL_COURSES].some(c=>c.id===original.id);
- const scale=authoredChallenge?({easy:.72,medium:1,hard:original.id==="bay-twin-pools"?1.22:1.28})[difficulty]:difficulty==="easy"?.86:mediumOrHard;
+ let scale;
+ if(authoredChallenge){
+  const hardScale=original.id==="bay-twin-pools"?1.22:1.28;
+  scale=({easy:.72,medium:1,hard:hardScale})[difficulty];
+ }else{
+  scale=difficulty==="easy"?.86:mediumOrHard;
+ }
  const wall=b=>({...b,x:b.x+b.w*(1-scale)/2,y:b.y+b.h*(1-scale)/2,w:b.w*scale,h:b.h*scale});
  return {...original,difficulty,hole:{...original.hole,r:level.cup},walls:original.walls.map(wall),water:original.water.map(wall),bumpers:original.bumpers.map(b=>({...b,r:b.r*scale}))};
 }

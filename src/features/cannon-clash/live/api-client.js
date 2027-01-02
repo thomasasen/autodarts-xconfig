@@ -69,7 +69,7 @@ export function createCannonClashApiClient({ fetchImpl, gmRequest, getToken, tim
           body: body === undefined ? undefined : JSON.stringify(body),
           signal: abortController?.signal,
         });
-        if (response && response.ok) {
+        if (response?.ok) {
           return await response.json();
         }
       } catch {

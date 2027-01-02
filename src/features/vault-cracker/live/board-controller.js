@@ -262,7 +262,7 @@ export function createVaultCrackerLiveController({ input, gmRequest, getState, a
   return { start, sync, getStatus, getState,
     pause() { if (status === "playing") fault("Manuell pausiert."); },
     pauseManually() { return status === "playing" && owner !== "handoff" && board.pauseManual(); },
-    resumeManually() { if (!manualPaused || !board.resumeManual()) return false; manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
+    resumeManually() { if (!manualPaused || !board.resumeManual()) {return false;} manualResumePending = true; update("paused", owner, "Fortsetzen wird geprüft. Bitte noch nicht werfen."); return true; },
     stop,
     quit() { stop(); const state = getState(); if (state) apply(quitVaultCracker(state, now())); },
     dispose: stop,

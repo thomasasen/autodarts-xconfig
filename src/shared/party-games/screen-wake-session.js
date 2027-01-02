@@ -50,6 +50,6 @@ export function createScreenWakeSession(documentRef, element) {
     if (visible()) obtain(); else status("hidden");
   }
   function leave() { active = false; epoch++; drop(); status("idle"); }
-  function dispose() { if (disposed) return; disposed = true; leave(); documentRef.removeEventListener("visibilitychange", changed); }
+  function dispose() { if (disposed) {return;} disposed = true; leave(); documentRef.removeEventListener("visibilitychange", changed); }
   return { enter, leave, dispose };
 }

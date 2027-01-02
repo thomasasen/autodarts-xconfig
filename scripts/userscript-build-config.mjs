@@ -82,7 +82,11 @@ export function buildUserscriptHeader(packageVersion) {
   const artResource=compareSemver(version,"3.15.0")>=0?`// @grant        GM_getResourceText\n// @resource     ${ART_RESOURCE.name} https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/${MINI_GOLF_ART_RESOURCE_PATH}#sha256=${ART_RESOURCE.sha256}\n`:"";
   // v3.15.0 is immutable and does not contain these resources. A future release
   // version must include all pinned files before publishing its metadata.
-  const helpResources=compareSemver(version,"3.15.0")>0?Object.values(compareSemver(version,"3.15.1")>0?ARCADE_HELP_NEXT_ASSETS:ARCADE_HELP_ASSETS).map(d=>`// @resource     ${d.name} https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/${d.path}#sha256=${d.sha256}\n`).join(""):"";
+  let helpResources="";
+  if(compareSemver(version,"3.15.0")>0){
+    const resources=compareSemver(version,"3.15.1")>0?ARCADE_HELP_NEXT_ASSETS:ARCADE_HELP_ASSETS;
+    helpResources=Object.values(resources).map(d=>`// @resource     ${d.name} https://raw.githubusercontent.com/thomasasen/autodarts-xconfig/v${version}/${d.path}#sha256=${d.sha256}\n`).join("");
+  }
   return `// ==UserScript==
 // @name         autodarts-xconfig
 // @namespace    https://github.com/thomasasen/autodarts-xconfig

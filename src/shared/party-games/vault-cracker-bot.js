@@ -75,7 +75,7 @@ function outcomeDistributions(level) {
 function buildPolicy(level) {
   const distributions = outcomeDistributions(level);
   const probabilities = Array.from({ length: 4 }, () => new Float64Array(MAX_NEED + 1));
-  const decisions = Array.from({ length: 4 }, () => Array(MAX_NEED + 1));
+  const decisions = Array.from({ length: 4 }, () => new Array(MAX_NEED + 1));
   for (const row of probabilities) row[0] = 1;
   for (let darts = 1; darts <= 3; darts += 1) {
     for (let need = 1; need <= MAX_NEED; need += 1) {
@@ -157,7 +157,7 @@ function planFinishTime(codes,policy){
   const c=new Float64Array(61),r=new Float64Array(61);
   for(let i=codes.length-1;i>=0;i--){
     const code=codes[i],nextFull=i+1<codes.length?values[3][i+1][codes[i+1]]:0;
-    if(nextFull>=VAULT_CRACKER_CLOCK_MS/1000){for(let d=1;d<=3;d++)for(let need=1;need<=code;need++){values[d][i][need]=EXPECTED_TIME_LIMIT;picks[d][i][need]=aimIndex.get(policy.decisions[d][need]);}continue;}
+    if(nextFull>=VAULT_CRACKER_CLOCK_MS/1000){for(let d=1;d<=3;d++){for(let need=1;need<=code;need++){values[d][i][need]=EXPECTED_TIME_LIMIT;picks[d][i][need]=aimIndex.get(policy.decisions[d][need]);}}continue;}
     let restart=Math.min(EXPECTED_TIME_LIMIT,nextFull+30/Math.max(1e-8,policy.probabilities[3][code]));
     const constant=Array.from({length:4},()=>new Float64Array(code+1)),repeat=Array.from({length:4},()=>new Float64Array(code+1));
     for(let iteration=0;iteration<4;iteration++){

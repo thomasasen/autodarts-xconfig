@@ -126,11 +126,11 @@ Do not run full validation merely because source code changed.
 
 ## SonarQube
 
-Connection: `http://192.168.2.50:9005`, project key `xConfig`.
-Read the token from `C:\Users\User\.codex\sonarqube-token.txt` directly into
-`SONARQUBE_CLI_TOKEN`; set `SONARQUBE_CLI_SERVER` to the server URL. Never print
-the token. The secrets analyzer needs `SONAR_SECRETS_ALLOW_UNSECURE_HTTP=true`
-for this configured HTTP server; no interactive login is needed.
+Project key: `autodarts-xconfig`. Configure server URL and project-scoped token
+privately through environment variables or the local Codex Sonar connection.
+Never print or commit either. Normal analysis must not change server-side quality
+profiles, gates or their rules. Shared administrative changes require explicit
+opt-in; see [SonarQube setup](docs/sonarqube/project-alignment.md).
 
 SonarQube is Tier 3 only. When Tier 3 requires it, follow
 `$validate-repo-change`; never print or commit the SonarQube token.

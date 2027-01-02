@@ -129,7 +129,7 @@ export function createCannonClashLiveAdapter({
         ? liveAnnouncementForPlayerChange(previous, mapped)
         : "Live-Match erkannt";
       mapped.gameId = matchId;
-      if (mapped.currentVisit && (!previous || !previous.currentVisit
+      if (mapped.currentVisit && (!previous?.currentVisit
         || previous.currentVisit.playerId !== mapped.currentVisit.playerId
         || previous.currentVisit.visitId !== mapped.currentVisit.visitId
         || mapped.currentVisit.darts.length < previous.currentVisit.darts.length)) {

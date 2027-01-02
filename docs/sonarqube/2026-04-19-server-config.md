@@ -2,7 +2,7 @@
 
 Date: `2026-04-19`
 Last verified: `2026-04-24`
-Project key: `xConfig`
+Project key at the time: `xConfig` (historical; see [current alignment](project-alignment.md)).
 Project name: `autodarts-xconfig`
 JS profile: `autodarts-xconfig JS`
 
@@ -62,15 +62,15 @@ Reason:
 
 ## Reapply Script
 
-Use [apply-xconfig-server-config.ps1](/c:/Users/thoma/Documents/Development/autodarts-xconfig/ops/sonarqube/apply-xconfig-server-config.ps1) to reapply the same server changes.
+Historical administrative procedure (not normal analysis). Use [apply-xconfig-server-config.ps1](../../ops/sonarqube/apply-xconfig-server-config.ps1) to reapply the same server changes.
 
 Example:
 
 ```powershell
-$env:SONARQUBE_URL = "http://your-sonarqube-server:9000"
-$env:SONARQUBE_TOKEN = "your-token"
+$env:SONARQUBE_URL = "https://your-sonarqube-server"
+# Set SONARQUBE_TOKEN privately using an approved admin credential before running.
 
-.\ops\sonarqube\apply-xconfig-server-config.ps1 -RunAnalysis
+.\ops\sonarqube\apply-xconfig-server-config.ps1 -ConfirmSharedConfig -ProjectKey autodarts-xconfig -RunAnalysis
 ```
 
 ## Next Sensible Step

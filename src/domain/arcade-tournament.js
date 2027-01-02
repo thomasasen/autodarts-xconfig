@@ -57,13 +57,13 @@ export function arcadeTournamentStandings(state){
 }
 export function rankingByWinners(players,winnerIds,{draw=false}={}){
   const ids=players.map(p=>p.id),winnerSet=new Set(winnerIds??[]);
-  if(!winnerSet.size){if(draw)return [ids];throw new RangeError("Missing confirmed game winner");}
+  if(!winnerSet.size){if(draw){return [ids];}throw new RangeError("Missing confirmed game winner");}
   const winners=ids.filter(id=>winnerSet.has(id)),others=ids.filter(id=>!winnerSet.has(id));
   if(winners.length!==winnerSet.size)throw new RangeError("Unknown game winner");
   return others.length?[winners,others]:[winners];
 }
 export function rankingByPlaces(players,standings){
   const groups=[];let previous=-1;
-  for(const row of standings){if(!Number.isInteger(row.place)||row.place<1||row.place<previous||!players[row.index])throw new RangeError("Invalid game standings");if(previous!==row.place)groups.push([]);groups.at(-1).push(players[row.index].id);previous=row.place;}
+  for(const row of standings){if(!Number.isInteger(row.place)||row.place<1||row.place<previous||!players[row.index]){throw new RangeError("Invalid game standings");}if(previous!==row.place){groups.push([]);}groups.at(-1).push(players[row.index].id);previous=row.place;}
   tournamentPlacementUnits(players,groups);return groups;
 }

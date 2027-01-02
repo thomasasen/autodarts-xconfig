@@ -11,7 +11,10 @@ for(const [level,humanPpr] of [[1,20],[4,54],[8,90]]){
   const samples=[];
   for(let seed=0;seed<64;seed++){
    let randomSeed=0x9e3779b9+seed*2833+level;
-   const random=()=>((randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0)/2**32);
+   const random=()=>{
+    randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0;
+    return randomSeed/2**32;
+   };
    let blue=estimate.maxXp,red=estimate.maxXp,rounds=0;
    while(blue>0&&red>0){for(let i=0;i<3;i++){blue-=sampleBotDart({level,random}).score;red-=sampleBotDart({level,random}).score;}rounds++;}
    samples.push(rounds*70/60);total+=rounds;

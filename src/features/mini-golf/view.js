@@ -65,7 +65,7 @@ export function createMiniGolfView({container,documentRef=container?.ownerDocume
   const set=(key,markup)=>{if(cache[key]!==markup){regions[key].innerHTML=markup;cache[key]=markup;}};
   let scene,sceneMarker,sceneMarkup,graphicsMode="quality";
   root.setAttribute("data-mg-graphics",graphicsMode);
-  function setGraphicsMode(mode){if(!isGolfGraphicsMode(mode)||scene&&!scene.setGraphicsMode(mode))return false;graphicsMode=mode;root.setAttribute("data-mg-graphics",mode);return true;}
+  function setGraphicsMode(mode){if(!isGolfGraphicsMode(mode)||scene&&!scene.setGraphicsMode(mode)){return false;}graphicsMode=mode;root.setAttribute("data-mg-graphics",mode);return true;}
   function paintCourse(course,state,rec,position,results,swing,cameraRecommendation){
     if(!course){regions.course.innerHTML="<span>Bahn wird geladen.</span>"+results;return;}
     const idx=state.activePlayerIndex??0,player=state.players?.[idx],score=scoreFor(state,player,idx),p=position??score.position??course.start;

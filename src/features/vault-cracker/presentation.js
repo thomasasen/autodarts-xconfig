@@ -90,7 +90,13 @@ function getActiveBanner({ state, boardMode, player, active, next }) {
     const darts = 3 - state.visit.darts.length;
     const remaining = state.codes[active.codeIndex] - state.visit.total;
     const reachable = isReachableVaultCrackerTotal(remaining, darts);
-    return { kind: "throw", title: reachable ? `${player?.name ?? "Spieler"} · JETZT WERFEN` : "NEUER VERSUCH MÖGLICH", detail: reachable ? `${darts} Dart${darts === 1 ? "" : "s"} übrig · genau ${remaining} Punkt${remaining===1?"":"e"}` : "Rest nicht mehr erreichbar · Pfeile abziehen für neuen Versuch" };
+    if (reachable) {
+      const title = `${player?.name ?? "Spieler"} · JETZT WERFEN`;
+      const dartSuffix = darts === 1 ? "" : "s";
+      const pointSuffix = remaining === 1 ? "" : "e";
+      return { kind: "throw", title, detail: `${darts} Dart${dartSuffix} übrig · genau ${remaining} Punkt${pointSuffix}` };
+    }
+    return { kind: "throw", title: "NEUER VERSUCH MÖGLICH", detail: "Rest nicht mehr erreichbar · Pfeile abziehen für neuen Versuch" };
   }
   return null;
 }

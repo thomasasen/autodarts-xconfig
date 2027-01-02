@@ -33,15 +33,26 @@ export function practiceFeedback(game,darts){
    if(vaultTotal===60){vaultOpened=true;return "CODE OFFEN – Restdarts im Match zum nächsten Code.";}
    return  "Noch "+(60-vaultTotal)+" Punkte zum Übungscode.";
   }
-  if(game==="cannon-clash")return d.score===0?"Kein Schaden.":"Treffer · "+d.score+" Grundpunkte"+(d.score>=50?" · starker Treffer":"")+".";
+  if(game==="cannon-clash"){
+   if(d.score===0)return "Kein Schaden.";
+   let message="Treffer · "+d.score+" Grundpunkte";
+   if(d.score>=50)message+=" · starker Treffer";
+   return message+".";
+  }
   if(game==="mini-golf"){
    const label={miss:"Ball bleibt liegen.",sb:"Outer Bull · kurzer Putt zum Loch.",db:"Bullseye · sehr kurzer Putt zum Loch.",inner:"Single innen · kurzes Rollen.",outer:"Single außen · kräftiges Rollen.",single:"Single · genaue Kraft laut gewähltem Board-Modell.",triple:"Triple · mittlere Kraft.",double:"Double · stärkster Schlag."};
    return label[d.bed];
   }
-  const kind=[20,10,5].includes(d.number)?"attack":[16,8,2].includes(d.number)?"heal":null;
+  let kind=null;
+  if([20,10,5].includes(d.number))kind="attack";
+  else if([16,8,2].includes(d.number))kind="heal";
   if(!kind)return "BLOCKIERT · keine der Übungszielzahlen.";
   const prior=combo[kind].size;combo[kind].add(d.number);
-  return (kind==="attack"?"ANGRIFF":"HEILUNG")+" · "+(d.bed==="double"?"Double":d.bed==="triple"?"Triple":"Single")+(prior===2&&combo[kind].size===3?" · BONUS!":"")+".";
+  const action=(kind==="attack"?"ANGRIFF":"HEILUNG")+" · ";
+  let strength="Single";
+  if(d.bed==="double")strength="Double";
+  else if(d.bed==="triple")strength="Triple";
+  return action+strength+(prior===2&&combo[kind].size===3?" · BONUS!":"")+".";
  });
 }
 
@@ -49,7 +60,29 @@ const STYLE=".xc-practice-dialog{box-sizing:border-box;width:min(94vw,1160px);ma
 // One document-wide barrier survives an interrupted physical practice even if the lobby is disposed.
 const boardClearRequired=new WeakMap();
 const noop={close(){},beforeMatch(){return true;},dispose(){}};
-const dartLabel=d=>d.bed==="inner"?"S"+d.number+" innen":d.bed==="outer"?"S"+d.number+" außen":d.segment;
+function dartLabel(d){
+ if(d.bed==="inner")return "S"+d.number+" innen";
+ if(d.bed==="outer")return "S"+d.number+" außen";
+ return d.segment;
+}
+function practiceOptionLabel(seg){
+ if(seg==="SB")return "SB · Outer Bull (25)";
+ if(seg==="DB")return "DB · Bullseye (50)";
+ if(seg==="SI20")return "S20 innen";
+ if(seg.startsWith("SI"))return "S"+seg.slice(2)+" innen";
+ if(seg.startsWith("SO"))return "S"+seg.slice(2)+" außen";
+ return seg;
+}
+function practiceStatusLabel(phase,ready,waiting,darts){
+ if(phase==="idle")return "Wähle die Übungsart.";
+ if(phase==="connecting")return "BOARD LEER MACHEN · Warte auf Erkennung";
+ if(ready)return "DART "+(darts.length+1)+" / 3 · Werfen";
+ if(waiting)return "3 / 3 · PFEILE ENTNEHMEN";
+ if(phase==="complete")return "ÜBUNG FERTIG · Keine Punkte übernommen";
+ if(phase==="released")return "BOARD LEER · Start wieder möglich";
+ if(phase==="recovery")return "BOARD-FREIGABE FEHLT · Nicht werfen";
+ return "ÜBUNG GESTOPPT · Bitte Board prüfen";
+}
 
 export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUseBoard=()=>true,normalizeDart,canOpen=()=>true}={}){
  const doc=root?.ownerDocument,profile=profiles[game];
@@ -61,7 +94,7 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
  root.append(dialog);
  const $=key=>dialog.querySelector('[data-practice="'+key+'"]');
  const options=["MISS","SB","DB",...Array.from({length:20},(_,i)=>i+1).flatMap(n=>(game==="mini-golf"?["SI","SO","T","D"]:["S","D","T"]).map(r=>r+n))];
- for(const key of ["throw","replacement"])for(const seg of options){const opt=doc.createElement("option");opt.value=seg;opt.textContent=seg==="SB"?"SB · Outer Bull (25)":seg==="DB"?"DB · Bullseye (50)":seg==="SI20"?"S20 innen":seg.startsWith("SI")?"S"+seg.slice(2)+" innen":seg.startsWith("SO")?"S"+seg.slice(2)+" außen":seg;$(key).append(opt);}
+ for(const key of ["throw","replacement"])for(const seg of options){const opt=doc.createElement("option");opt.value=seg;opt.textContent=practiceOptionLabel(seg);$(key).append(opt);}
  $("throw").value=game==="mini-golf"?"SI20":"S20";$("replacement").value=$("throw").value;
  let mode=null,phase="idle",darts=[],physical=[],adapter=null,pending=null,note="",disposed=false;
  function stop(){adapter?.stop();adapter=null;pending=null;}
@@ -69,7 +102,7 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
  function render(){
   const ready=phase==="throw",waiting=phase==="takeout",terminal=["complete","released","fault","recovery"].includes(phase);
   dialog.dataset.practicePhase=phase;dialog.dataset.practiceMode=mode??"";$("count").textContent=darts.length+" / 3";
-  $("status").textContent=phase==="idle"?"Wähle die Übungsart.":phase==="connecting"?"BOARD LEER MACHEN · Warte auf Erkennung":ready?"DART "+(darts.length+1)+" / 3 · Werfen":waiting?"3 / 3 · PFEILE ENTNEHMEN":phase==="complete"?"ÜBUNG FERTIG · Keine Punkte übernommen":phase==="released"?"BOARD LEER · Start wieder möglich":phase==="recovery"?"BOARD-FREIGABE FEHLT · Nicht werfen":"ÜBUNG GESTOPPT · Bitte Board prüfen";
+  $("status").textContent=practiceStatusLabel(phase,ready,waiting,darts);
   $("effect").textContent=note;
   $("setup").hidden=phase!=="idle";$("physical").disabled=!canUseBoard()||typeof gmRequest!=="function";
   $("inputs").hidden = mode !== "simulation" || !ready;
@@ -81,9 +114,9 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
   const index=$("index"),previous=index.value;index.replaceChildren();
   darts.forEach((_,i)=>{const o=doc.createElement("option");o.value=String(i);o.textContent=String(i+1);index.append(o);});index.value=darts[Number(previous)]?previous:String(Math.max(0,darts.length-1));
  }
- function accept(d){if(phase!=="throw"||!d||darts.length>=3)return false;darts.push(d);phase=darts.length===3?"takeout":"throw";note=practiceFeedback(game,darts).at(-1);render();return true;}
+ function accept(d){if(phase!=="throw"||!d||darts.length>=3){return false;}darts.push(d);phase=darts.length===3?"takeout":"throw";note=practiceFeedback(game,darts).at(-1);render();return true;}
  function fail(message){stop();phase="fault";note=message+" · Keine Match-Punkte.";render();}
- function clear(){if(mode==="physical")boardClearRequired.delete(doc);if(darts.length!==3){fail("Pfeile zu früh entnommen. Für drei Darts bitte Übung neu starten.");return;}stop();phase="complete";note="Die Partie beginnt erst nach Rückkehr in die Lobby und einem neuen Start.";render();}
+ function clear(){if(mode==="physical"){boardClearRequired.delete(doc);}if(darts.length!==3){fail("Pfeile zu früh entnommen. Für drei Darts bitte Übung neu starten.");return;}stop();phase="complete";note="Die Partie beginnt erst nach Rückkehr in die Lobby und einem neuen Start.";render();}
  function beginPhysical(){
   if(phase!=="idle"||!canUseBoard())return;
   const input=getBoardIp?.();if(!boardEndpoint(input)){note="Bitte zuerst in der Lobby eine gültige private Board-IP eintragen.";render();return;}
@@ -104,7 +137,7 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
     if(changed.length!==1)return false;
     const i=changed[0],oldKey=JSON.parse(before[i].key),newKey=JSON.parse(after[i].key);
     if(oldKey[1]===null||oldKey[2]===null||oldKey[1]!==newKey[1]||oldKey[2]!==newKey[2])return false;
-    const dart=fromEntry(after[i]);if(!dart)return false;physical=[...after];darts[i]=dart;note="Board-Korrektur erkannt · "+practiceFeedback(game,darts)[i];render();return true;
+    const dart=fromEntry(after[i]);if(!dart){return false;}physical=[...after];darts[i]=dart;note="Board-Korrektur erkannt · "+practiceFeedback(game,darts)[i];render();return true;
    },
    onTakeout:clear,onFault:fail,
   });adapter.start();
@@ -120,9 +153,9 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
    if(mode==="physical"&&(phase==="connecting"||(phase==="throw"&&darts.length===0))){stop();phase="recovery";note="Probe abgebrochen. Leeres Board vor Matchstart bestätigen.";render();return false;}
    else{if(phase==="fault"||phase==="recovery"){note="Bitte leeres Board prüfen, bevor eine Partie startet.";render();}else{note="Pfeile entnehmen und auf Board-Bestätigung warten. Bei Verbindungsfehler danach leeres Board prüfen.";render();}return false;}
   }
-  if(dialog.open)dialog.close();stop();reset();return true;
+  if(dialog.open){dialog.close();}stop();reset();return true;
  }
- open.onclick=()=>{if(disposed||dialog.open||!canOpen())return;reset();try{dialog.showModal();$("simulation").focus();}catch{stop();}};
+ open.onclick=()=>{if(disposed||dialog.open||!canOpen()){return;}reset();try{dialog.showModal();$("simulation").focus();}catch{stop();}};
  $("simulation").onclick=()=>{mode="simulation";phase="throw";note="Simulation: Treffer auswählen und werfen.";render();};
  $("physical").onclick=beginPhysical;
  $("submit").onclick=()=>accept(parsePracticeDart($("throw").value));
@@ -135,5 +168,5 @@ export function installArcadePractice({root,host,game,getBoardIp,gmRequest,canUs
  dialog.addEventListener("close",()=>{stop();reset();if(open.isConnected&&canOpen())open.focus();});
  dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
  render();
- return {close,beforeMatch(){if(dialog.open)return false;if(boardClearRequired.has(doc)){open.click();return false;}return true;},dispose(){disposed=true;stop();dialog.remove();open.remove();}};
+ return {close,beforeMatch(){if(dialog.open){return false;}if(boardClearRequired.has(doc)){open.click();return false;}return true;},dispose(){disposed=true;stop();dialog.remove();open.remove();}};
 }

@@ -676,7 +676,7 @@ export function renderOverlay(overlay, view = {}) {
       const stage = provisional?"damage-90":castleStage(teamState.xp, teamState.maxXp);
       const previous = overlay.lastStages?.[team];
       if (previous !== stage) {
-        overlay.lastStages = { ...(overlay.lastStages || {}), [team]: stage };
+        overlay.lastStages = { ...overlay.lastStages, [team]: stage };
         // Drop the previous masonry over the new ruin. The positioned
         // castle, hit shake and independently pivoted barrel stay untouched.
         const collapse = (animate||view.outcomeConfirmed&&!reducedMotion&&!view.undo) &&
@@ -829,7 +829,7 @@ export function renderOverlay(overlay, view = {}) {
         ghost.setAttribute("opacity", String(Math.max(0.08, 0.42 - index * 0.07)));
       });
       // Ember fire trail for medium/large darts, above the ghost trail.
-      if (!reducedMotion && view.flight.score >= 20 && view.flight.from && view.flight.to) {
+      if (view.flight.score >= 20) {
         const emberTier = view.flight.score >= 40 ? "large" : "medium";
         elements.embers?.forEach((ember, index) => {
           if (!special && index >= 10) {

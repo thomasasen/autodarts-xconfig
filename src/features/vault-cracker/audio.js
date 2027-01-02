@@ -45,7 +45,7 @@ const CUES = {
   bust: [0.32, (t, noise) => scrape(t, 0, 0.27, noise, 95) * 0.36 +
     pulse(t, 0, 0.24, 0.008, 135, 2, "metal") * 0.46],
   turn: [0.13, (t) => pulse(t, 0, 0.11, 0.008, 690, 3) * 0.25],
-  warningTick: [0.09, (t) => pulse(t, 0, 0.075, 0.005, 810, 2) * 0.30],
+  warningTick: [0.09, (t) => pulse(t, 0, 0.075, 0.005, 810, 2) * 0.3],
   warning: [0.1, (t) => pulse(t, 0, 0.085, 0.005, 790, 2) * 0.34],
   urgent: [0.15, (t) => pulse(t, 0, 0.06, 0.004, 1130, 2) * 0.37 + pulse(t, 0.075, 0.06, 0.004, 1130, 2) * 0.32],
   vault: [0.75, (t, noise) => scrape(t, 0, 0.58, noise, 82) * 0.38 +
@@ -129,7 +129,7 @@ export function createVaultCrackerAudio(windowRef, { assets=PARTY_SOUND_ASSETS.v
       if (!buffers.size) {
         const generated = renderVaultCrackerCueBuffers(context);
         generated.forEach((buffer, name) => buffers.set(name, buffer));
-        if(typeof context.decodeAudioData==="function")loading=Promise.all(Object.entries(assets).map(async([name,encoded])=>{try{const bytes=Uint8Array.from(globalThis.atob(encoded),c=>c.charCodeAt(0)).buffer;const decoded=await context.decodeAudioData(bytes);if(!disposed){buffers.set(name,decoded);imported.add(name);}}catch { /* original fallback */ }}));
+        if(typeof context.decodeAudioData==="function")loading=Promise.all(Object.entries(assets).map(async([name,encoded])=>{try{const bytes=Uint8Array.from(globalThis.atob(encoded),c=>c.codePointAt(0)).buffer;const decoded=await context.decodeAudioData(bytes);if(!disposed){buffers.set(name,decoded);imported.add(name);}}catch { /* original fallback */ }}));
       }
       if(loading)await loading;
       return !disposed&&!prefs.muted;

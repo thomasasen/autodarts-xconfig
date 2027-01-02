@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { PARTY_MUSIC_STREAMS } from "../src/shared/party-games/licensed-audio.js";
 
 const dependencies = process.env.AD_NODE_MODULES
   ? createRequire(path.join(path.dirname(path.resolve(process.env.AD_NODE_MODULES)), "package.json"))
@@ -33,13 +34,22 @@ test("production local tile: board failure/music gate, exact scoring, responsive
   const result = await build({ entryPoints: [entry], bundle: true, write: false, format: "iife", globalName: "VaultFixture", platform: "browser" });
   const browser = await chromium.launch({ headless: true, args: ["--mute-audio"], ...(executablePath ? { executablePath } : {}) });
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
     const unexpectedNetwork = [], pageErrors = [];
+    const playlistUrls = new Set(PARTY_MUSIC_STREAMS.vault.map(track => track.url));
+    const blockedPlaylistRequests = [], playlistResponses = [];
+    page.on("response", response => { if (playlistUrls.has(response.url())) playlistResponses.push(response.url()); });
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.route("**/*", route => {
       const url = route.request().url();
       if (url === fixtureUrl) return route.fulfill({ contentType: "text/html", body: `<html><body><main style="width:340px"><button id="native-tile" type="button"><img alt="Vault Cracker" src="${imageUrl}"></button></main></body></html>` });
       if (url === imageUrl) return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180"/></svg>' });
+      // Offline fixture: classify only exact configured music GETs, but never
+      // allow them onto the network. The original local fallback must play.
+      if (playlistUrls.has(url) && route.request().method() === "GET" && route.request().resourceType() === "media") {
+        blockedPlaylistRequests.push(url);
+        return route.abort();
+      }
       unexpectedNetwork.push(url); return route.abort();
     });
     await page.goto(fixtureUrl);
@@ -233,6 +243,9 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await localTile.count(), 0);
     assert.equal(await shell.count(), 0);
     assert.equal(await page.locator("#native-tile").count(), 1);
+    assert.ok(playlistUrls.size > 0, "offline playlist positive control is not empty");
+    assert.deepEqual(new Set(blockedPlaylistRequests), playlistUrls, "each configured track was attempted and blocked before local fallback");
+    assert.deepEqual(playlistResponses, [], "no configured music file was fetched");
     assert.deepEqual(unexpectedNetwork, []);
     assert.deepEqual(pageErrors, []);
   } finally { await browser.close(); }

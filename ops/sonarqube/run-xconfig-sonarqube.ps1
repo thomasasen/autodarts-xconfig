@@ -1,172 +1,111 @@
 param(
-  [string]$SonarQubeUrl = $env:SONARQUBE_URL,
-  [string]$SonarQubeToken = $(if ($env:SONARQUBE_TOKEN) { $env:SONARQUBE_TOKEN } else { $env:SONAR_TOKEN }),
-  [string]$ProjectKey = "xConfig",
+  [string]$SonarQubeUrl,
+  [string]$SonarQubeToken,
+  [switch]$AllowTrustedHttp,
+  [string]$ProjectKey = "autodarts-xconfig",
+  [switch]$ApplyServerConfig,
   [switch]$SkipServerConfig,
+  [switch]$RequireCoverage,
+  [switch]$VerifiedCoverageArtifact,
   [switch]$SkipAnalysis
 )
 
 $ErrorActionPreference = "Stop"
-
-function Get-CodexConfigPaths {
-  $paths = @()
-
-  if ($env:CODEX_HOME) {
-    $paths += Join-Path $env:CODEX_HOME "config.toml"
-  }
-
-  if ($env:USERPROFILE) {
-    $paths += Join-Path $env:USERPROFILE ".codex\config.toml"
-  }
-
-  $paths | Select-Object -Unique
+. (Join-Path $PSScriptRoot "sonar-connection.ps1")
+. (Join-Path $PSScriptRoot "sonar-coverage.ps1")
+Assert-SonarProjectKey -Key $ProjectKey
+if ($ApplyServerConfig -and $SkipServerConfig) {
+  throw "ApplyServerConfig and SkipServerConfig cannot be combined."
 }
-
-function ConvertFrom-TomlInlineString {
-  param([string]$Value)
-
-  return $Value `
-    -replace '\\n', "`n" `
-    -replace '\\r', "`r" `
-    -replace '\\t', "`t" `
-    -replace '\\"', '"' `
-    -replace '\\\\', '\'
+if ($SkipAnalysis -and ($RequireCoverage -or $VerifiedCoverageArtifact)) {
+  throw "Coverage validation requires an analysis; SkipAnalysis is incompatible."
 }
-
-function Read-CodexSonarQubeEnv {
-  foreach ($path in Get-CodexConfigPaths) {
-    if (-not (Test-Path -LiteralPath $path)) {
-      continue
-    }
-
-    $content = Get-Content -LiteralPath $path -Raw
-    $sectionMatch = [regex]::Match(
-      $content,
-      '(?ms)^\[mcp_servers\.sonarqube\]\s*(?<section>.*?)(?=^\[|\z)'
-    )
-
-    if (-not $sectionMatch.Success) {
-      continue
-    }
-
-    $envMatch = [regex]::Match($sectionMatch.Groups["section"].Value, 'env\s*=\s*\{(?<body>[^}]*)\}')
-    if (-not $envMatch.Success) {
-      $envMatch = [regex]::Match(
-        $content,
-        '(?ms)^\[mcp_servers\.sonarqube\.env\]\s*(?<body>.*?)(?=^\[|\z)'
-      )
-    }
-
-    if (-not $envMatch.Success) {
-      continue
-    }
-
-    $result = @{}
-    foreach ($match in [regex]::Matches($envMatch.Groups["body"].Value, '([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"((?:\\.|[^"\\])*)"')) {
-      $result[$match.Groups[1].Value] = ConvertFrom-TomlInlineString $match.Groups[2].Value
-    }
-
-    if ($result.Count -gt 0) {
-      $result["CODEX_CONFIG_PATH"] = $path
-      return $result
-    }
-  }
-
-  return @{}
+if ($SkipAnalysis -and -not $ApplyServerConfig) {
+  Write-Host "No analysis or server configuration requested."
+  return
 }
 
 function Invoke-Scanner {
   param(
     [string]$BaseUrl,
-    [string]$Token
+    [string]$Token,
+    [string]$Key,
+    [string[]]$CoverageArgs
   )
 
   $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
   $previousHostUrl = $env:SONAR_HOST_URL
   $previousToken = $env:SONAR_TOKEN
+  $scannerArgs = @("-Dsonar.projectKey=$Key", "-Dsonar.qualitygate.wait=true") + $CoverageArgs
 
+  Push-Location -LiteralPath $repoRoot
   try {
     $env:SONAR_HOST_URL = $BaseUrl
     $env:SONAR_TOKEN = $Token
 
-    $scanner = Get-Command sonar-scanner -ErrorAction SilentlyContinue
+    $scanner = Get-Command sonar-scanner -CommandType Application -ErrorAction SilentlyContinue
     if ($scanner) {
       Write-Host "Running SonarQube analysis with sonar-scanner on PATH."
-      & $scanner.Source "-Dsonar.qualitygate.wait=true"
+      & $scanner.Source @scannerArgs
       if ($LASTEXITCODE -ne 0) {
         throw "SonarQube scanner failed with exit code $LASTEXITCODE."
       }
       return
     }
 
-    $docker = Get-Command docker -ErrorAction SilentlyContinue
+    $docker = Get-Command docker -CommandType Application -ErrorAction SilentlyContinue
     if ($docker) {
-      Write-Host "Running SonarQube analysis with Docker sonar-scanner-cli."
-      & $docker.Source run --rm --pull=always `
-        -e "SONAR_HOST_URL=$BaseUrl" `
-        -e "SONAR_TOKEN=$Token" `
+      Write-Host "Running SonarQube analysis with a preinstalled Docker scanner."
+      & $docker.Source run --rm --pull=never `
+        -e SONAR_HOST_URL `
+        -e SONAR_TOKEN `
         -v "$($repoRoot):/usr/src" `
         sonarsource/sonar-scanner-cli `
-        "-Dsonar.qualitygate.wait=true"
+        @scannerArgs
       if ($LASTEXITCODE -ne 0) {
         throw "SonarQube Docker scanner failed with exit code $LASTEXITCODE."
       }
       return
     }
 
-    # npm's PowerShell shim re-parses dynamic invocations incorrectly. Prefer
-    # the Windows command shim so scanner arguments are forwarded unchanged.
-    $npx = Get-Command npx.cmd -ErrorAction SilentlyContinue
+    # Prefer the Windows command shim; never install a new package with credentials loaded.
+    $npx = Get-Command npx.cmd -CommandType Application -ErrorAction SilentlyContinue
     if (-not $npx) {
-      $npx = Get-Command npx -ErrorAction SilentlyContinue
+      $npx = Get-Command npx -CommandType Application -ErrorAction SilentlyContinue
     }
     if ($npx) {
-      Write-Host "Running SonarQube analysis with npx sonarqube-scanner."
-      & ($npx.Source) --yes sonarqube-scanner "-Dsonar.qualitygate.wait=true"
+      Write-Host "Running SonarQube analysis with preinstalled npx sonarqube-scanner."
+      & ($npx.Source) --no-install sonarqube-scanner @scannerArgs
       if ($LASTEXITCODE -ne 0) {
         throw "SonarQube npx scanner failed with exit code $LASTEXITCODE."
       }
       return
     }
 
-    throw "No SonarQube scanner runner is available. Install sonar-scanner, Docker, or npm/npx."
+    throw "No preinstalled SonarQube scanner runner is available. Provision a trusted scanner first."
   } finally {
     $env:SONAR_HOST_URL = $previousHostUrl
     $env:SONAR_TOKEN = $previousToken
+    Pop-Location
   }
 }
 
-$codexSonarEnv = Read-CodexSonarQubeEnv
-$tokenSource = "environment"
-
-if (-not $SonarQubeUrl -and $codexSonarEnv["SONARQUBE_URL"]) {
-  $SonarQubeUrl = $codexSonarEnv["SONARQUBE_URL"]
-  $tokenSource = "codex-config"
+$coverageArgs = @()
+if (-not $SkipAnalysis) {
+  $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+  $coverageArgs = @(Resolve-SonarCoverageArgs -RepoRoot $repoRoot -RequireCoverage:$RequireCoverage -VerifiedCoverageArtifact:$VerifiedCoverageArtifact)
 }
-
-if (-not $SonarQubeToken -and $codexSonarEnv["SONARQUBE_TOKEN"]) {
-  $SonarQubeToken = $codexSonarEnv["SONARQUBE_TOKEN"]
-  $tokenSource = "codex-config"
-}
-
-if (-not $SonarQubeUrl) {
-  throw "SONARQUBE_URL is missing. Set it in the environment or in ~/.codex/config.toml under [mcp_servers.sonarqube].env."
-}
-
-if (-not $SonarQubeToken) {
-  throw "SONARQUBE_TOKEN is missing. Set it in the environment or in ~/.codex/config.toml under [mcp_servers.sonarqube].env."
-}
-
-$baseUrl = $SonarQubeUrl.TrimEnd("/")
-Write-Host "Using SonarQube server $baseUrl (credentials source: $tokenSource)."
-
-if (-not $SkipServerConfig) {
+$explicitConnection = $PSBoundParameters.ContainsKey("SonarQubeUrl") -or $PSBoundParameters.ContainsKey("SonarQubeToken")
+$connection = Resolve-SonarConnection -Url $SonarQubeUrl -Token $SonarQubeToken -ExplicitConnection:$explicitConnection -AllowTrustedHttp:$AllowTrustedHttp
+Write-Host "Using privately configured SonarQube server for project '$ProjectKey'."
+if ($ApplyServerConfig) {
   & (Join-Path $PSScriptRoot "apply-xconfig-server-config.ps1") `
-    -SonarQubeUrl $baseUrl `
-    -SonarQubeToken $SonarQubeToken `
-    -ProjectKey $ProjectKey | Out-Host
+    -SonarQubeUrl $connection.Url `
+    -SonarQubeToken $connection.Token `
+    -ProjectKey $ProjectKey `
+    -ConfirmSharedConfig -AllowTrustedHttp:$AllowTrustedHttp | Out-Host
 }
 
 if (-not $SkipAnalysis) {
-  Invoke-Scanner -BaseUrl $baseUrl -Token $SonarQubeToken
+  Invoke-Scanner -BaseUrl $connection.Url -Token $connection.Token -Key $ProjectKey -CoverageArgs $coverageArgs
 }

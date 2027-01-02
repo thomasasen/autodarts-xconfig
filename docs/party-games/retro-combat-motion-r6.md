@@ -33,6 +33,8 @@ Die eigentlichen Anlauf-, Kontaktmarker-, Fall-/Aufsteh- und Finisher-Zeitphasen
 
 [Stumme Full-HD-Aufnahme des exakten R6-Bewegungsstands (61,8 s)](media/retro-combat-motion-r6-review.mp4).
 
+Die Aufnahme und die sechs zugehörigen R6-Spielbilder dokumentieren diesen historischen Bewegungsprüfstand. Die nachfolgenden SonarQube-Wartungsänderungen der 3.16.3-Release-Vorbereitung sind auf Verhaltensgleichheit ausgelegt; die bestehenden Medien sind keine Neuaufnahme des späteren Bundles und ersetzen dessen getrennte Freigabeprüfung nicht. Die physische Board-/TV-/Audio-Abnahme bleibt separat erforderlich.
+
 `D:\Autodarts-CI\retro-motion-r6-evidence\RetroCombat_R6_Bewegungspruefung.mp4` – 61,80 s, 1920×1080, H.264, stumm, 25fps, 19.630.910 Bytes. Vier echte Spielsequenzen in Originalgeschwindigkeit verkettet; zuerst Tidal links/rechts, dann Tempest links/rechts. SHA-256 `5F209164BAE3D0CF23D1CA4587CE261741B1F1E5F6B0A400CC7AB41782B49278`.
 
 Historischer R6-Prüfbau (Basisversion 3.16.2), in-memory mit originaler Build-Konfiguration `write:false`; nicht das später erzeugte 3.16.3-Release-Artefakt: 24.282.899 Bytes, Reserve unter 25 MiB 1.931.501 Bytes, SHA-256 `fcb786f9b3a66f856f454c7f60e8eb083bab4b980b029c1b823d9b83b38a9ad9`. Keine Dist-Datei geändert.

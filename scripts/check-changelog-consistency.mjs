@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveTrustedExecutable } from "./resolve-trusted-executable.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -349,28 +350,28 @@ function readPackageVersion(filePath) {
   return JSON.parse(readFileSync(filePath, "utf8")).version;
 }
 
-function runGit(args) {
-  return execFileSync("git", args, {
+function runGit(gitExecutable, args) {
+  return execFileSync(gitExecutable, args, {
     cwd: repoRoot,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   }).trim();
 }
 
-function getHeadPackageVersion() {
+function getHeadPackageVersion(gitExecutable) {
   try {
-    const packageText = runGit(["show", "HEAD:package.json"]);
+    const packageText = runGit(gitExecutable, ["show", "HEAD:package.json"]);
     return JSON.parse(packageText).version || null;
   } catch {
     return null;
   }
 }
 
-function getChangedFiles() {
+function getChangedFiles(gitExecutable) {
   const changedFiles = new Set();
 
   try {
-    const tracked = runGit(["diff", "--name-only", "HEAD"]);
+    const tracked = runGit(gitExecutable, ["diff", "--name-only", "HEAD"]);
     tracked
       .split(/\r?\n/)
       .map((filePath) => filePath.trim())
@@ -381,7 +382,7 @@ function getChangedFiles() {
   }
 
   try {
-    const untracked = runGit(["ls-files", "--others", "--exclude-standard"]);
+    const untracked = runGit(gitExecutable, ["ls-files", "--others", "--exclude-standard"]);
     untracked
       .split(/\r?\n/)
       .map((filePath) => filePath.trim())
@@ -401,8 +402,9 @@ export function runChangelogConsistencyCheck() {
 
   const changelogText = readFileSync(changelogPath, "utf8");
   const packageVersion = readPackageVersion(packageJsonPath);
-  const headPackageVersion = getHeadPackageVersion();
-  const changedFiles = getChangedFiles();
+  const gitExecutable = resolveTrustedExecutable("git");
+  const headPackageVersion = getHeadPackageVersion(gitExecutable);
+  const changedFiles = getChangedFiles(gitExecutable);
   const errors = validateChangelogDocument({
     text: changelogText,
     packageVersion,

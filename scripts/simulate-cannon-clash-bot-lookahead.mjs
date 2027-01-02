@@ -49,7 +49,7 @@ function fullGame(level,mode,seed,candidateTeam){
  let s=initial(mode,160,seed%10), visits={blue:0,red:0},changed=0,decisions=0;
  const ctx=context(level);
  while(s.phase!=="finished"){
-  if(s.visitSequence>240)throw Error("Exceeded bounded synthetic fixture");
+  if(s.visitSequence>240)throw new Error("Exceeded bounded synthetic fixture");
   s=startVisit(s).state;const team=s.currentVisit.team,ordinal=++visits[team];
   const random=rng((0xf46d9a13+Math.imul(seed+1,0x9e3779b9)+Math.imul(ordinal,0x85ebca6b)+(team==="red"?0x165667b1:0))>>>0);
   for(let d=0;d<3&&s.phase==="visit";d++){

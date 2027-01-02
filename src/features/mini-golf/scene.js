@@ -353,7 +353,7 @@ export function createGolfScene(doc,getResourceText,onStatus=()=>{},initialGraph
  function resizeGround(layer,context){const scale=graphicsMode==="performance"?PERFORMANCE_SCALE:1;layer.width=Math.round(W*scale);layer.height=Math.round(H*scale);if(scale!==1)context.setTransform(scale,0,0,scale,0,0);}
  function configureGraphics(){resizeGround(back,bg);fallbackSky=null;fallbackTheme=null;old=null;staticKey="";canvas.dataset.mgGraphics=graphicsMode;canvas.dataset.mgGroundSize=back.width+"x"+back.height;}
  configureGraphics();
- function setGraphicsMode(mode){if(disposed||!isGolfGraphicsMode(mode))return false;if(mode!==graphicsMode){stopIdle();graphicsMode=mode;configureGraphics();}return true;}
+ function setGraphicsMode(mode){if(disposed||!isGolfGraphicsMode(mode)){return false;}if(mode!==graphicsMode){stopIdle();graphicsMode=mode;configureGraphics();}return true;}
  const visible=()=>canvas.isConnected&&canvas.getClientRects().length>0;
  function idleTick(time){idleFrame=null;if(disposed||media?.matches||!last||last[4]||last[1].status==="paused"||last[1].status==="series-over"||!visible()){return;}if(time-lastPaint>=83){draw(...last);}else{idleFrame=win.requestAnimationFrame(idleTick);}}
  function stopIdle(){if(idleFrame!==null){win?.cancelAnimationFrame(idleFrame);idleFrame=null;}}const mats={},frames={},backgrounds={},tints=new Map();

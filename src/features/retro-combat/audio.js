@@ -12,7 +12,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
   schedule=windowRef?.setTimeout?.bind(windowRef)??setTimeout, unschedule=windowRef?.clearTimeout?.bind(windowRef)??clearTimeout,
 } = {}) {
   let prefs = { musicEnabled: true, musicVolume: .28, sfxEnabled: true, sfxVolume: .72 };
-  try { const saved=JSON.parse(windowRef?.localStorage?.getItem(KEY)||"null"); for (const k of ["musicEnabled","sfxEnabled"]) if(typeof saved?.[k]==="boolean") prefs[k]=saved[k];for(const k of ["musicVolume","sfxVolume"]) if(Number.isFinite(saved?.[k]))prefs[k]=clamp(saved[k]); } catch { /* Optional local storage */ }
+  try { const saved=JSON.parse(windowRef?.localStorage?.getItem(KEY)||"null"); for (const k of ["musicEnabled","sfxEnabled"]) {if(typeof saved?.[k]==="boolean") prefs[k]=saved[k];}for(const k of ["musicVolume","sfxVolume"]) if(Number.isFinite(saved?.[k]))prefs[k]=clamp(saved[k]); } catch { /* Optional local storage */ }
   let ctx=null, musicGain=null,effectGain=null,voiceGain=null,ambienceGain=null,masterGain=null;
   let voice=null,currentStage=null,requestedStage=null,activeStage=null,epoch=0,disposed=false,streamStage=null;
   let localOffset=0,localStarted=0,resumeStage=null,resumeOffset=0,ambient=null,ambientEpoch=0,priority=1;
@@ -24,7 +24,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
   const stream=typeof windowRef?.Audio==="function"&&tracks.length?createPartyStreamMusic(windowRef,{tracks,rotationKey:KEY+".rotation",schedule,unschedule,
     fallback:{start:()=>localMusic(streamStage),stop:localStopMusic,setVolume:value=>setGain(musicGain,value*localGain(streamStage),.018)}}):null;
   const ducking=createRetroDucking({now,schedule,unschedule,onGain:refreshMusic});
-  function setGain(node,value,time=.02){if(!node||!ctx)return;const g=node.gain;if(typeof g.setTargetAtTime==="function")g.setTargetAtTime(value,ctx.currentTime,time);else g.value=value;}
+  function setGain(node,value,time=.02){if(!node||!ctx){return;}const g=node.gain;if(typeof g.setTargetAtTime==="function")g.setTargetAtTime(value,ctx.currentTime,time);else g.value=value;}
   function configurePeakPath(){
     // The local music/HTML stream is deliberately independent of the FX limiter (no cross-origin media node).
     // Reserve its worst-case peak at the actual master gain; never maximize all buses on top of it.
@@ -47,7 +47,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
   async function unlock(){
     if(disposed)return false;
     try{
-      if(!ctx){const AudioContext=windowRef?.AudioContext||windowRef?.webkitAudioContext;if(!AudioContext)return false;ctx=new AudioContext();
+      if(!ctx){const AudioContext=windowRef?.AudioContext||windowRef?.webkitAudioContext;if(!AudioContext){return false;}ctx=new AudioContext();
         musicGain=ctx.createGain();effectGain=ctx.createGain();voiceGain=ctx.createGain();ambienceGain=ctx.createGain();
         for(const n of [musicGain,effectGain,voiceGain,ambienceGain])n.gain.value=0;
         configurePeakPath();refresh();
@@ -67,7 +67,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
     setGain(masterGain,Math.max(.16,.84-reserve),.015);
     setGain(effectGain,prefs.sfxEnabled?prefs.sfxVolume*priority:0,.018);
     setGain(voiceGain,prefs.sfxEnabled?prefs.sfxVolume*.95:0,.012);
-    setGain(ambienceGain,prefs.musicEnabled&&prefs.sfxEnabled?prefs.sfxVolume*.20*priority:0,.04);
+    setGain(ambienceGain,prefs.musicEnabled&&prefs.sfxEnabled?prefs.sfxVolume*.2*priority:0,.04);
     refreshMusic();
   }
   function localStopMusic(remember=true){
@@ -82,7 +82,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
     if(!ctx||!RETRO_MUSIC[stage])return Promise.resolve(null);
     let promise=buffers.get(stage);
     if(!promise){
-      const bytes=Uint8Array.from(globalThis.atob(RETRO_MUSIC[stage]),c=>c.charCodeAt(0)).buffer;
+      const bytes=Uint8Array.from(globalThis.atob(RETRO_MUSIC[stage]),c=>c.codePointAt(0)).buffer;
       promise=ctx.decodeAudioData(bytes);buffers.set(stage,promise);
       promise.catch(()=>{if(buffers.get(stage)===promise)buffers.delete(stage);});
     }
@@ -93,13 +93,13 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
     if(currentStage===stage&&voice)return true;
     if(requestedStage===stage)return false;
     localStopMusic();requestedStage=stage;const token=epoch;
-    if(!await unlock()||token!==epoch||!prefs.musicEnabled){if(token===epoch)requestedStage=null;return false;}
+    if(!await unlock()||token!==epoch||!prefs.musicEnabled){if(token===epoch){requestedStage=null;}return false;}
     try {const buffer=await decodeLocal(stage);
       if(!buffer||disposed||token!==epoch||!prefs.musicEnabled)return false;
       const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=0;source.loopEnd=buffer.duration;source.connect(musicGain);
       localOffset=resumeStage===stage&&buffer.duration>0?resumeOffset%buffer.duration:0;localStarted=ctx.currentTime;
       source.start(0,localOffset);voice=source;currentStage=stage;requestedStage=null;refresh();return true;
-    }catch{if(token===epoch)requestedStage=null;return false;}
+    }catch{if(token===epoch){requestedStage=null;}return false;}
   }
   function stopAmbience(){ambientEpoch++;if(ambient){try{ambient.stop();ambient.disconnect();}catch{ /* already ended */ }ambient=null;}}
   async function ambience(stage){
@@ -128,7 +128,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
     if(!encoded||!ctx)return null;
     const cacheKey=name+":"+encoded.length;let promise=effectBuffers.get(cacheKey);
     if(!promise){
-      promise=ctx.decodeAudioData(Uint8Array.from(globalThis.atob(encoded),c=>c.charCodeAt(0)).buffer).then(buffer=>{if(!disposed&&Number.isFinite(buffer?.duration))cueDurations.set(name,buffer.duration);return buffer;});
+      promise=ctx.decodeAudioData(Uint8Array.from(globalThis.atob(encoded),c=>c.codePointAt(0)).buffer).then(buffer=>{if(!disposed&&Number.isFinite(buffer?.duration)){cueDurations.set(name,buffer.duration);}return buffer;});
       effectBuffers.set(cacheKey,promise);
       promise.catch(()=>{if(effectBuffers.get(cacheKey)===promise)effectBuffers.delete(cacheKey);});
     }
@@ -173,8 +173,8 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
       const duration=Math.min(durationLimit,buffer.duration);const source=ctx.createBufferSource(),gain=ctx.createGain();
       source.buffer=buffer;gain.gain.value=.78;fadeTail(gain,duration,.78);source.connect(gain);gain.connect(effectGain);
       transients.add(source);source.onended=()=>{transients.delete(source);try{source.disconnect();gain.disconnect();}catch{/* no-op */}};source.start(0,0,duration);
-      if(meta.fighter)playFoley("recovery",meta,{gainScale:.23,durationLimit});return true;
-    }catch{const durationLimit=remaining();if(!disposed&&token===transientEpoch&&prefs.sfxEnabled&&durationLimit>=.08)return playFoley("recovery",meta,{durationLimit});return false;}
+      if(meta.fighter){playFoley("recovery",meta,{gainScale:.23,durationLimit});}return true;
+    }catch{const durationLimit=remaining();if(!disposed&&token===transientEpoch&&prefs.sfxEnabled&&durationLimit>=.08){return playFoley("recovery",meta,{durationLimit});}return false;}
   }
   async function playLicensed(kind){
     const token=transientEpoch;
@@ -185,7 +185,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
   }
   function effect(kind,meta={}){
     if(kind==="perfect"&&(effects.perfect||RETRO_ANNOUNCER.perfect)){void announceSequence(["perfect"]);return;}
-    if(kind==="begin"||kind==="round"){if(effects.begin||RETRO_ANNOUNCER.begin)void announceSequence(["begin"]);else playFoley("round",meta);return;}
+    if(kind==="begin"||kind==="round"){if(effects.begin||RETRO_ANNOUNCER.begin)void announceSequence(["begin"]);else {playFoley("round",meta);}return;}
     // Preserve the approved recovery sample, shortened with a soft tail; optional quiet elemental texture.
     if(kind==="recovery"&&effects.recovery){void playRecovery(meta);return;}
     if(effects[kind]){void playLicensed(kind);return;}
@@ -219,7 +219,7 @@ export function createRetroCombatAudio(windowRef, { tracks = PARTY_MUSIC_STREAMS
   }
   function announce(text){return announceSequence([/her/i.test(text)?"her":"him"]);}
   function announcementLeadMs(text){const key=/her/i.test(text)?"her":"him";return Math.max(1300,Math.ceil((cueDurations.get(key)??1.18)*1000)+120);}
-  function victory({flawless=false,matchEnded=false}={}){const keys=[];if(flawless&&effects.flawless)keys.push("flawless");if(matchEnded&&effects.gameover)keys.push("gameover");if(keys.length)return announceSequence(keys);effect("victory");return Promise.resolve(true);}
+  function victory({flawless=false,matchEnded=false}={}){const keys=[];if(flawless&&effects.flawless){keys.push("flawless");}if(matchEnded&&effects.gameover){keys.push("gameover");}if(keys.length){return announceSequence(keys);}effect("victory");return Promise.resolve(true);}
   function update(partial){
     for(const k of ["musicEnabled","sfxEnabled"])if(typeof partial[k]==="boolean")prefs[k]=partial[k];
     for(const k of ["musicVolume","sfxVolume"])if(Number.isFinite(partial[k]))prefs[k]=clamp(partial[k]);

@@ -1,23 +1,35 @@
 param(
-  [string]$SonarQubeUrl = $env:SONARQUBE_URL,
+  [string]$SonarQubeUrl,
 
-  [string]$SonarQubeToken = $env:SONARQUBE_TOKEN,
+  [string]$SonarQubeToken,
 
-  [string]$ProjectKey = "xConfig",
+  [switch]$AllowTrustedHttp,
+  [string]$ProjectKey = "autodarts-xconfig",
   [string]$JsProfileName = "autodarts-xconfig JS",
   [string]$QualityGateName = "autodarts-xconfig",
+  [switch]$ConfirmSharedConfig,
+  [switch]$RequireCoverage,
+  [switch]$VerifiedCoverageArtifact,
   [switch]$RunAnalysis
 )
 
 $ErrorActionPreference = "Stop"
 
-if (-not $SonarQubeUrl) {
-  throw "SONARQUBE_URL must be set."
+if (-not $ConfirmSharedConfig) {
+  throw "Explicit -ConfirmSharedConfig is required: this script changes shared quality profiles and gates."
 }
 
-if (-not $SonarQubeToken) {
-  throw "SONARQUBE_TOKEN must be set."
+. (Join-Path $PSScriptRoot "sonar-connection.ps1")
+. (Join-Path $PSScriptRoot "sonar-coverage.ps1")
+Assert-SonarProjectKey -Key $ProjectKey
+if (-not $RunAnalysis -and ($RequireCoverage -or $VerifiedCoverageArtifact)) {
+  throw "Coverage validation requires RunAnalysis."
 }
+if ($RunAnalysis) {
+  $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+  Resolve-SonarCoverageArgs -RepoRoot $repoRoot -RequireCoverage:$RequireCoverage -VerifiedCoverageArtifact:$VerifiedCoverageArtifact | Out-Null
+}
+
 
 function New-AuthHeader {
   param([string]$Token)
@@ -138,10 +150,13 @@ function Remove-SonarGateConditionsExcept {
   }
 }
 
-$baseUrl = $SonarQubeUrl.TrimEnd("/")
-$headers = New-AuthHeader -Token $SonarQubeToken
+$explicitConnection = $PSBoundParameters.ContainsKey("SonarQubeUrl") -or $PSBoundParameters.ContainsKey("SonarQubeToken")
+$connection = Resolve-SonarConnection -Url $SonarQubeUrl -Token $SonarQubeToken -ExplicitConnection:$explicitConnection -AllowTrustedHttp:$AllowTrustedHttp
+$baseUrl = $connection.Url
+$encodedProjectKey = [uri]::EscapeDataString($ProjectKey)
+$headers = New-AuthHeader -Token $connection.Token
 
-$profiles = Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/qualityprofiles/search?project=$ProjectKey"
+$profiles = Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/qualityprofiles/search?project=$encodedProjectKey"
 $jsProfile = $profiles.profiles | Where-Object { $_.language -eq "js" -and $_.name -eq $JsProfileName } | Select-Object -First 1
 
 if (-not $jsProfile) {
@@ -259,19 +274,20 @@ Set-SonarGateCondition -Headers $headers -BaseUrl $baseUrl -GateName $QualityGat
 Remove-SonarGateConditionsExcept -Headers $headers -BaseUrl $baseUrl -GateName $QualityGateName -Metrics $gateMetrics
 
 if ($RunAnalysis) {
-  $env:SONAR_HOST_URL = $baseUrl
-  $env:SONAR_TOKEN = $SonarQubeToken
-  sonar-scanner
+  & (Join-Path $PSScriptRoot "run-xconfig-sonarqube.ps1") `
+    -SonarQubeUrl $baseUrl `
+    -SonarQubeToken $connection.Token `
+    -ProjectKey $ProjectKey -AllowTrustedHttp:$AllowTrustedHttp -RequireCoverage:$RequireCoverage -VerifiedCoverageArtifact:$VerifiedCoverageArtifact
 }
 
 $summary = [ordered]@{
   project = $ProjectKey
   jsProfile = $JsProfileName
   qualityGate = $QualityGateName
-  activeRuleCount = (Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/qualityprofiles/search?project=$ProjectKey").profiles |
+  activeRuleCount = (Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/qualityprofiles/search?project=$encodedProjectKey").profiles |
     Where-Object { $_.language -eq "js" -and $_.name -eq $JsProfileName } |
     Select-Object -ExpandProperty activeRuleCount
-  settings = Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/settings/values?component=$ProjectKey&keys=sonar.exclusions,sonar.cpd.exclusions,sonar.coverage.exclusions"
+  settings = Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/settings/values?component=$encodedProjectKey&keys=sonar.exclusions,sonar.cpd.exclusions,sonar.coverage.exclusions"
   gate = Invoke-SonarGet -Headers $headers -BaseUrl $baseUrl -Path "/api/qualitygates/show?name=$([uri]::EscapeDataString($QualityGateName))"
 }
 

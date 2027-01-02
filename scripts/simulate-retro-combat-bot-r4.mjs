@@ -22,8 +22,8 @@ function run(opts,seed,candidate,starter){
  const {level,roundMode,difficulty,traits,paceMode}=opts,players=[0,1].map(i=>({id:"p"+i,name:"Bot "+i,kind:"bot",fighter:"volt",botLevel:level}));
  let state=createRetroCombatState({seed,players,difficulty,roundMode,balanceMode:"tactical",traits,paceMode});state={...state,firstStarter:starter,activePlayerIndex:starter};
  const rng=[random(mix(seed^0x7b43003b)),random(mix(seed^0x3da9f07d))];let id=0,visits=0;const metrics=[{darts:0,targetHits:0,combo:0,healed:0},{darts:0,targetHits:0,combo:0,healed:0}];
- const dispatch=(type,extra={})=>{const p=state.activePlayerIndex;const next=reduceRetroCombat(state,{type,id:String(++id),generation:state.generation,playerId:players[p].id,source:"bot",visitId:state.visit?.id,dartIndex:state.visit?.darts.length,...extra});if(next.state===state)throw Error("No progress");state={...next.state,seen:[]};for(const e of next.events)if(e.type==="dart"&&!e.kind.startsWith("finisher")){const m=metrics[p];m.darts++;m.targetHits+=+(e.kind!=="blocked");m.combo+=+(e.perfectCombo||e.perfectRecovery);m.healed+=e.healing;}};
- dispatch("begin",{empty:true});while(state.status!=="series-over"&&visits<600){if(state.status==="waiting-takeout"){dispatch("takeout",{empty:true});visits++;continue;}const p=state.activePlayerIndex,target=(p===candidate?chooseRetroCombatBotTarget:oldPolicy)(state);if(!target)throw Error("No aim");dispatch("dart",{segment:sampleBotDart({level,target,random:rng[p]}).segment});}
+ const dispatch=(type,extra={})=>{const p=state.activePlayerIndex;const next=reduceRetroCombat(state,{type,id:String(++id),generation:state.generation,playerId:players[p].id,source:"bot",visitId:state.visit?.id,dartIndex:state.visit?.darts.length,...extra});if(next.state===state){throw new Error("No progress");}state={...next.state,seen:[]};for(const e of next.events)if(e.type==="dart"&&!e.kind.startsWith("finisher")){const m=metrics[p];m.darts++;m.targetHits+=+(e.kind!=="blocked");m.combo+=+(e.perfectCombo||e.perfectRecovery);m.healed+=e.healing;}};
+ dispatch("begin",{empty:true});while(state.status!=="series-over"&&visits<600){if(state.status==="waiting-takeout"){dispatch("takeout",{empty:true});visits++;continue;}const p=state.activePlayerIndex,target=(p===candidate?chooseRetroCombatBotTarget:oldPolicy)(state);if(!target){throw new Error("No aim");}dispatch("dart",{segment:sampleBotDart({level,target,random:rng[p]}).segment});}
  return {winner:state.status==="series-over"?state.matchWinner:null,visits,candidate:metrics[candidate],baseline:metrics[1-candidate]};
 }
 const rows=[];
@@ -32,7 +32,7 @@ for(const level of [3,5,7,11])for(const config of [{roundMode:"classic",difficul
  // Same two independent player streams and seed in 4 experiments; swap
  // policy assignment and starter, never presume a mirrored outcome.
  for(let j=0;j<pairs;j++){const seed=mix(Math.imul(j+seedOffset,0x9e3779b9));for(let starter=0;starter<2;starter++)for(let candidate=0;candidate<2;candidate++){
-  const r=run(opts,seed,candidate,starter);if(r.winner===null)timeouts++;else if(r.winner===candidate)candidateWins++;else baselineWins++;visits+=r.visits;
+  const r=run(opts,seed,candidate,starter);if(r.winner===null)timeouts++;else if(r.winner===candidate)candidateWins++;else {baselineWins++;}visits+=r.visits;
   for(const name of ["candidate","baseline"])for(const key of Object.keys(metrics[name]))metrics[name][key]+=r[name][key];
  }}
  const row={...opts,matches:pairs*4,candidateWins,baselineWins,timeouts,meanVisits:visits/(pairs*4),metrics};rows.push(row);console.log(JSON.stringify(row));

@@ -120,6 +120,16 @@ function teamXpOf(side, fallback) {
   return xp;
 }
 
+function dartEntriesOf(visit) {
+  if (Array.isArray(visit.darts)) {
+    return visit.darts;
+  }
+  if (Array.isArray(visit.throws)) {
+    return visit.throws;
+  }
+  return [];
+}
+
 // Returns undefined when no visit is present (between visits), null when
 // a visit is present but invalid (the whole frame must be rejected).
 function currentVisitOf(raw, teams, dartsPerVisit, visitSequence) {
@@ -127,9 +137,9 @@ function currentVisitOf(raw, teams, dartsPerVisit, visitSequence) {
   if (!isRecord(visit)) {
     return undefined;
   }
-  const dartsRaw = Array.isArray(visit.darts) ? visit.darts : (Array.isArray(visit.throws) ? visit.throws : []);
+  const dartsRaw = dartEntriesOf(visit);
   const darts = dartsRaw
-    .map((dart) => (typeof dart === "number" ? dart : Number(dart?.score ?? dart?.value ?? NaN)));
+    .map((dart) => (typeof dart === "number" ? dart : Number(dart?.score ?? dart?.value ?? Number.NaN)));
   if (darts.length > dartsPerVisit || !darts.every((score) => isAttainableDartScore(score))) {
     return null;
   }
@@ -150,6 +160,28 @@ function currentVisitOf(raw, teams, dartsPerVisit, visitSequence) {
 
 function opponent(team) {
   return team === "blue" ? "red" : "blue";
+}
+
+function winnerIdOf(raw) {
+  if (typeof raw.winner === "string") {
+    return raw.winner;
+  }
+  return isRecord(raw.winner) ? raw.winner.id ?? raw.winner.playerId : null;
+}
+
+function teamOfPlayer(playerId, teamIds) {
+  if (playerId && teamIds.blue.includes(playerId)) {
+    return "blue";
+  }
+  if (playerId && teamIds.red.includes(playerId)) {
+    return "red";
+  }
+  return null;
+}
+
+function matchPhaseOf(finished, currentVisit) {
+  if (finished) { return "finished"; }
+  return currentVisit ? "visit" : "awaitingVisit";
 }
 
 export function mapMatchStateToDomainState(raw, { visitSequence = 0 } = {}) {
@@ -185,8 +217,8 @@ export function mapMatchStateToDomainState(raw, { visitSequence = 0 } = {}) {
   if (visitResult === null && !finished) {
     return null;
   }
-  const winnerId = typeof raw.winner === "string" ? raw.winner : (isRecord(raw.winner) ? raw.winner.id ?? raw.winner.playerId : null);
-  const winnerTeam = winnerId && teamIds.blue.includes(winnerId) ? "blue" : winnerId && teamIds.red.includes(winnerId) ? "red" : null;
+  const winnerId = winnerIdOf(raw);
+  const winnerTeam = teamOfPlayer(winnerId, teamIds);
   // Do not infer the final shot; only keep an explicit winning visit provided
   // by the server, with the opponent's castle confirmed destroyed.
   const finalVisitConfirmed = finished && visitResult?.team === winnerTeam &&
@@ -197,11 +229,7 @@ export function mapMatchStateToDomainState(raw, { visitSequence = 0 } = {}) {
     ?? raw.currentPlayerId
     ?? (isRecord(raw.currentPlayer) ? raw.currentPlayer.id ?? raw.currentPlayer.userId : null)
     ?? null;
-  const currentTeam = currentPlayerId && teamIds.blue.includes(currentPlayerId)
-    ? "blue"
-    : currentPlayerId && teamIds.red.includes(currentPlayerId)
-      ? "red"
-      : null;
+  const currentTeam = teamOfPlayer(currentPlayerId, teamIds);
 
   const nextPlayerIndexFor = (ids, team) => {
     if (!currentTeam || team !== currentTeam || !currentPlayerId) {
@@ -214,7 +242,7 @@ export function mapMatchStateToDomainState(raw, { visitSequence = 0 } = {}) {
   return {
     gameId: typeof raw.matchId === "string" ? raw.matchId : "live-match",
     generation: 1,
-    phase: finished ? "finished" : currentVisit ? "visit" : "awaitingVisit",
+    phase: matchPhaseOf(finished, currentVisit),
     playerCount: players.length,
     dartsPerVisit,
     xpPerPlayer,

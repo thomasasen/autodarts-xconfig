@@ -80,7 +80,7 @@ export function createCannonClashTileReplacer({ documentRef, windowRef = null, o
         return;
       }
       const original = findCannonClashTileButton(documentRef);
-      if (!original || !original.parentNode) {
+      if (!original?.parentNode) {
         return;
       }
       const demoTile = buildDemoTile(documentRef, onOpen);

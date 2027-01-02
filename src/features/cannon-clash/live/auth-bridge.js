@@ -34,7 +34,7 @@ export function isAutodartsApiUrl(value) {
 }
 
 export function extractMatchIdFromUrl(value) {
-  const match = String(value ?? "").match(/\/matches\/([^/?#]+)/);
+  const match = /\/matches\/([^/?#]+)/.exec(String(value ?? ""));
   if (!match) {
     return "";
   }
@@ -68,7 +68,7 @@ function xcCcAuthBridge() {
     }
   };
   const extractMatchId = (url) => {
-    const match = String(url ?? "").match(/\/matches\/([^/?#]+)/);
+    const match = /\/matches\/([^/?#]+)/.exec(String(url ?? ""));
     if (!match) return "";
     try {
       return decodeURIComponent(match[1]);
@@ -132,10 +132,10 @@ function xcCcAuthBridge() {
     originals.fetch = window.fetch;
     window.fetch = function xcCcBridgeFetch(input, init) {
       try {
-        const url = typeof input === "string" ? input : (input && input.url) || "";
+        const url = typeof input === "string" ? input : (input || undefined)?.url || "";
         if (isApiUrl(url)) {
           let authorization = "";
-          if (init && init.headers) {
+          if ((init || undefined)?.headers) {
             if (typeof Headers !== "undefined" && init.headers instanceof Headers) {
               authorization = init.headers.get("authorization") || "";
             } else if (Array.isArray(init.headers)) {

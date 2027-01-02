@@ -42,6 +42,13 @@ test("browser display logic resolves zoom factors and match routes", () => {
   assert.equal(isMatchRoute("/play"), false);
   assert.equal(extractMatchId("/matches/abc-123"), "abc-123");
   assert.equal(extractMatchId("/play"), null);
+  assert.equal(extractMatchId("/matches/abc-123/detail"), "abc-123");
+  assert.equal(extractMatchId("/matches/%C3%A4"), "%C3%A4");
+  assert.equal(extractMatchId("/matches/"), null);
+  assert.equal(extractMatchId("/x/matches/abc"), null);
+  assert.equal(extractMatchId("/matches//abc"), null);
+  assert.equal(extractMatchId(null), null);
+  assert.equal(extractMatchId(0), null);
 });
 
 test("browser display applies zoom percent and restores it on cleanup", () => {

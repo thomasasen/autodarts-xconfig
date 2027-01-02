@@ -7,6 +7,8 @@ export function createGolfDirectionHint(course,position){
  const dx=course.hole.x-position.x,dy=course.hole.y-position.y,t=-(course.orientation??0)*Math.PI/10,cos=Math.cos(t),sin=Math.sin(t);
  const x=cos*dx-sin*dy,y=(sin*dx+cos*dy)*GOLF_AIM_PITCH,distance=Math.hypot(dx,dy);
  const [arrow,label]=directions[(Math.round(Math.atan2(x,-y)*4/Math.PI)+8)%8];
- const power=distance<100?"Kurz":distance<235?"Mittel":"Weit";
+ let power="Weit";
+ if(distance<100)power="Kurz";
+ else if(distance<235)power="Mittel";
  return {arrow,label,power};
 }

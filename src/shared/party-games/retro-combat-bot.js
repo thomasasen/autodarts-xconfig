@@ -68,7 +68,7 @@ function comboPotential(state,level,score,segment){
   const next=combo.missingTargets.filter(n=>n!==number);
   if(next.length!==left)return 0;
   let probability=1;
-  for(const n of next){let best=0;for(const ring of RINGS){const dist=estimateAim(level,ring,n);let p=0;for(const r of RINGS)p+=dist.get(r+n)??0;best=Math.max(best,p);}probability*=best;}
+  for(const n of next){let best=0;for(const ring of RINGS){const dist=estimateAim(level,ring,n);let p=0;for(const r of RINGS){p+=dist.get(r+n)??0;}best=Math.max(best,p);}probability*=best;}
   const rules=getRetroCombatBalance(state);return probability*(score.kind==="attack"?rules.perfectComboDamage:rules.perfectComboHealing)*0.55;
 }
 function rank(state,level){
@@ -91,7 +91,7 @@ function rank(state,level){
     .concat(canAimRecovery?(healCombo.possible&&healCombo.hits>0?healCombo.missingTargets:recovery):[]);
   for(const number of aimNumbers)for(const ring of RINGS){
     const target=ring+number,dist=estimateAim(level,ring,number);let value=0,hit=0,representative=null,representativeP=0;
-    for(const [seg,obj] of scores){const probability=dist.get(seg)??0;if(!probability)continue;value+=probability*obj.value;hit+=probability;
+    for(const [seg,obj] of scores){const probability=dist.get(seg)??0;if(!probability){continue;}value+=probability*obj.value;hit+=probability;
       if(probability>representativeP){representative=seg;representativeP=probability;}}
     // Wide single bias progressively disappears; keeps low skill choices
     // conservative without forcing the outcome or changing scatter.
@@ -99,7 +99,7 @@ function rank(state,level){
     if(representative===null||1-hit>representativeP){representative="MISS";representativeP=1-hit;}
     choices.push({target,value,representative,score:scores.get(representative)?.score??impact(state,"MISS"),hit,representativeP});
   }
-  return choices.sort((a,b)=>b.value-a.value||((a.target[0]==="S")?0:1)-((b.target[0]==="S")?0:1)||Number(a.target.slice(1))-Number(b.target.slice(1))||a.target.localeCompare(b.target));
+  return choices.sort((a,b)=>b.value-a.value||((a.target.startsWith("S"))?0:1)-((b.target.startsWith("S"))?0:1)||Number(a.target.slice(1))-Number(b.target.slice(1))||a.target.localeCompare(b.target));
 }
 // Bounded 3-dart beam forecast: compare the two most promising immediate
 // choices using a representative outcome and greedy continuation. This is

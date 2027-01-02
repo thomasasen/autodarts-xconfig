@@ -54,7 +54,8 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
     const defeated = state.players[1 - state.activePlayerIndex].fighter;
     prompt = RETRO_COMBAT_FIGHTER_PRESENTATION[defeated] === "her" ? "FINISH HER" : "FINISH HIM";
     const left=3-(state.visit?.darts.length??0);
-    detail = bot ? `Bot zielt auf ${state.finisherTarget} (${left} Dart${left===1?"":"s"}).` : `${left} Dart${left===1?"":"s"} übrig: Triff ${state.finisherTarget} (S/D/T) oder ziehe die Pfeile ab.`;
+    const suffix=left===1?"":"s";
+    detail = bot ? `Bot zielt auf ${state.finisherTarget} (${left} Dart${suffix}).` : `${left} Dart${suffix} übrig: Triff ${state.finisherTarget} (S/D/T) oder ziehe die Pfeile ab.`;
   } else if (takeout) {
     prompt = bot ? "BOT-AUFNAHME BEENDET" : "DARTS ENTNEHMEN";
     detail = bot ? "Bitte nicht werfen." : "Pfeile abziehen. Erst nach leerem Board geht es weiter.";
@@ -65,11 +66,11 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   } else if (ended) { actionTitle = "PARTIE BEENDET"; actionDetail = "Neue Partie über Rematch starten."; }
   else if (finish) { actionTitle = bot ? "BOT-FINISHER" : "FINISHER VERFÜGBAR"; actionDetail = detail; }
   else if (takeout) { actionTitle = bot ? "BOT · BITTE WARTEN" : "PFEILE ABZIEHEN"; actionDetail = bot ? "Board freihalten." : "Erst nach bestätigtem Abziehen weitermachen."; }
-  else if (active) { actionTitle = bot ? `${player.name} · BOT WIRFT` : `${player.name} · JETZT WERFEN`;const left=3-(state.visit?.darts.length??0);actionDetail=bot?"Bitte nicht werfen.":`${left} Dart${left===1?"":"s"} übrig · Angriff oder Heilung wählen.`; }
+  else if (active) { actionTitle = bot ? `${player.name} · BOT WIRFT` : `${player.name} · JETZT WERFEN`;const left=3-(state.visit?.darts.length??0);const suffix=left===1?"":"s";actionDetail=bot?"Bitte nicht werfen.":`${left} Dart${suffix} übrig · Angriff oder Heilung wählen.`; }
   const exchange=state.exchange;
   const exchangeLabel=exchange&&!ended?[
     exchange.suddenDeath?"STECHEN · 15 HP":"GEGENRUNDE",
-    exchange.draw?"GLEICHSTAND":state.roundWinner!==null?"ENTSCHEIDUNG":exchange.phase==="opening"?"ERÖFFNUNG":"ANTWORT",
+    exchangePhaseLabel(exchange,state),
   ].join(" · "):"";
   if(exchange?.draw&&takeout)actionDetail=bot?"Gleichstand. Warte auf freie Spielfläche.":"Gleichstand! Danach Stechen mit 15 HP.";
   else if(exchange&&state.roundWinner===null&&(active||takeout))actionDetail+=" · HP bis zur Antwort vorläufig.";
@@ -88,6 +89,12 @@ export function retroCombatPresentation(state, { boardMode = false, boardStatus 
   };
 }
 
+function exchangePhaseLabel(exchange,state){
+  if(exchange.draw)return "GLEICHSTAND";
+  if(state.roundWinner!==null)return "ENTSCHEIDUNG";
+  if(exchange.phase==="opening")return "ERÖFFNUNG";
+  return "ANTWORT";
+}
 export function retroCombatDurationAdvice({ difficulty, bestOf, roundMode, players = [], paceMode = "standard", tournament = false }) {
   const beginnerBot=players.some(player=>player.kind==="bot"&&player.botLevel<=3);
   const hardBeginner=difficulty==="hard"&&beginnerBot;
@@ -180,12 +187,16 @@ function markup() {
   </main>`;
 }
 
+function rosterFighter(p,index){
+  if(RETRO_COMBAT_FIGHTERS.includes(p.fighter))return p.fighter;
+  return index===0?"inferno":"tidal";
+}
 function asRoster(initialPlayers) {
   const initial = Array.isArray(initialPlayers) && initialPlayers.length === 2 ? initialPlayers :
     [{ id: "local-1", name: "Spieler 1", fighter: "inferno" }, { id: "local-2", name: "Spieler 2", fighter: "tidal" }];
   return initial.map((p, index) => ({
     ...localPlayer(p.id ?? `local-${index + 1}`, p.name ?? `Spieler ${index + 1}`, p.kind ?? "human", p.botLevel ?? 5, p.speed ?? "realistic"),
-    fighter: RETRO_COMBAT_FIGHTERS.includes(p.fighter) ? p.fighter : index === 0 ? "inferno" : "tidal",
+    fighter: rosterFighter(p,index),
   }));
 }
 
@@ -208,7 +219,7 @@ export function mountRetroCombatDemo(container, {
   const activationLink=createBoardActivationLink(doc,container.querySelector(".rc-control-tray"));
   const lobbyActivationLink=createBoardActivationLink(doc,container.querySelector(".rc-start-actions"));
   function clearActivation(){setBoardActivationLink(activationLink,"");setBoardActivationLink(lobbyActivationLink,"");}
-  function showActivation(input,status){if(status.status==="stopped")return;setBoardActivationLink(activationLink,input,status.faultCode);setBoardActivationLink(lobbyActivationLink,input,status.faultCode);}
+  function showActivation(input,status){if(status.status==="stopped"){return;}setBoardActivationLink(activationLink,input,status.faultCode);setBoardActivationLink(lobbyActivationLink,input,status.faultCode);}
   $("roster-art").src = RETRO_ROSTER;
   let roster = asRoster(initialPlayers), state = null, live = null, boardMode = false;
   let disposed = false, generation = 0, serial = 0, importEpoch = 0;
@@ -281,7 +292,7 @@ export function mountRetroCombatDemo(container, {
   const animation = createRetroCombatAnimation({ container, windowRef, audio, now, schedule, unschedule, onIdle: visualIdle, onPhase: visualPhase,motionBackend });
   function clearVisual({keepMusic=false}={}) {
     visualQueue.length = 0; shownBonuses.clear(); stopMusicOnIdle = false; visualStage = null;
-    animation.reset(); audio.cancelTransient(); if(!keepMusic)audio.stopMusic(); display = null; finishPromptKey = null; victoryPrompt = null; presentedAction = null; cinematicPrompt=null;
+    animation.reset(); audio.cancelTransient(); if(!keepMusic){audio.stopMusic();} display = null; finishPromptKey = null; victoryPrompt = null; presentedAction = null; cinematicPrompt=null;
   }
   function isAnimating() { return visualQueue.length > 0 || animation.isAnimating(); }
 
@@ -308,7 +319,14 @@ export function mountRetroCombatDemo(container, {
     const saved=endpoint&&new URL(endpoint).hostname===loadBoardPreference(windowRef);
     $("board-start").disabled=!human;
     $("board-start").title=human?"Verbindung und leeres Board werden beim Start geprüft.":"Mindestens ein Mensch ist für das echte Board erforderlich.";
-    text("board-status",!human?"Echtes Board benötigt mindestens einen Menschen. Simulation bleibt verfügbar.":typeof gmRequest!=="function"?"Board-Anbindung nicht verfügbar. Kein automatischer Wechsel.":endpoint?`Dartboard – Adresse ${saved?"gespeichert":"eingetragen"}; Verbindung wird beim Start geprüft.`:"Dartboard einrichten: private LAN-IPv4-Adresse des Board Managers.");
+    let boardStatus;
+    if(!human)boardStatus="Echtes Board benötigt mindestens einen Menschen. Simulation bleibt verfügbar.";
+    else if(typeof gmRequest!=="function")boardStatus="Board-Anbindung nicht verfügbar. Kein automatischer Wechsel.";
+    else if(endpoint){
+      const addressStatus=saved?"gespeichert":"eingetragen";
+      boardStatus=`Dartboard – Adresse ${addressStatus}; Verbindung wird beim Start geprüft.`;
+    }else boardStatus="Dartboard einrichten: private LAN-IPv4-Adresse des Board Managers.";
+    text("board-status",boardStatus);
     text("board-edit",endpoint?"Adresse ändern":"Einrichten");
   }
   function focusBoardAddress(){
@@ -326,19 +344,22 @@ export function mountRetroCombatDemo(container, {
     const fair=$("round-mode").value==="exchange",tactical=$("balance-mode").value==="tactical";
     $("traits").disabled=!fair;if(!fair)$("traits").checked=false;
     const paceAvailable=fair&&$("difficulty").value==="hard";$("pace").disabled=!paceAvailable;if(!paceAvailable)$("pace").checked=false;
-    text("rule-dependencies",fair?(paceAvailable?"Fähigkeiten und Kampfdruck sind optional; beide bleiben zunächst aus.":"Kampfdruck ist nur mit Fair und Schwer verfügbar."):"Fähigkeiten benötigen Fair. Kampfdruck benötigt zusätzlich Schwer.");
+    let dependencies;
+    if(fair)dependencies=paceAvailable?"Fähigkeiten und Kampfdruck sind optional; beide bleiben zunächst aus.":"Kampfdruck ist nur mit Fair und Schwer verfügbar.";
+    else dependencies="Fähigkeiten benötigen Fair. Kampfdruck benötigt zusätzlich Schwer.";
+    text("rule-dependencies",dependencies);
     const descriptions=[fair?"Beide werfen auf dieselben Ziele; der Eröffner wechselt nach jedem Paar. HP sind bis zur Antwort vorläufig; nur endgültiges K.O. mit Restdart erlaubt Finisher.":"Classic: sofortiges K.O. wie bisher.",tactical?"Wiederholung nur Ringwert. Kette bis 3/2/1 (Leicht/Mittel/Schwer), Perfect +12 HP, Heilung bei 1–30 HP +2.":"Perfect-Bonus +10 HP."];
     descriptions.push(fair||tactical?"Zielgeometrie: Leicht drei Nachbarfelder, Mittel verteilt, Schwer mindestens zwei freie Felder dazwischen.":"Klassische Zielverteilung wie bisher.");
     if($("pace").checked)descriptions.push("Kampfdruck: ab Paar 7 +7 Schaden je Angriff; alle vier Paare weitere +7 bis max. +28. Nur Zieltreffer, kein Zeitlimit.");
     text("lobby-bonus",tactical?"12":"10");text("mode-note",descriptions.join(" "));refreshDurationAdvice();renderRoster();
   }
-  function correctionState(){if(!state||activePlayer()?.kind!=="human"||!PLAYABLE.has(state.status))return null;if(boardMode)return live?.getCorrectionState?.()??null;const segments=state.visit?.darts.map(d=>d.segment)??[];return segments.length?{visitId:state.visit.id,generation:state.generation,pending:false,segments}:null;}
+  function correctionState(){if(!state||activePlayer()?.kind!=="human"||!PLAYABLE.has(state.status)){return null;}if(boardMode){return live?.getCorrectionState?.()??null;}const segments=state.visit?.darts.map(d=>d.segment)??[];return segments.length?{visitId:state.visit.id,generation:state.generation,pending:false,segments}:null;}
   function closeCorrection(){correctionVisit=null;$("correction").hidden=true;}
-  function openCorrection(){const available=correctionState();if(!available||available.pending)return;correctionVisit=available;$("correction-dart").replaceChildren(...available.segments.map((seg,i)=>option(i,`Dart ${i+1}: ${seg}`)));$("correction-dart").value=String(available.segments.length-1);$("correction-segment").value=available.segments.at(-1);text("correction-help",boardMode?"Nur die aktuelle Aufnahme korrigieren, solange die Pfeile noch stecken. Die Spielwertung wird neu berechnet; das Autodarts-Board wird nicht verändert.":"Die aktuelle Aufnahme wird aus den korrigierten Segmenten neu berechnet.");text("correction-error","");$("correction").hidden=false;$("correction-segment").focus?.();}
-  function refreshCorrection(){const available=correctionState();$("correct").hidden=!available;$("correct").disabled=!!available?.pending;if(correctionVisit&&(!available||available.pending||available.generation!==correctionVisit.generation||available.visitId!==correctionVisit.visitId||available.segments.join("|")!==correctionVisit.segments.join("|")))closeCorrection();return available;}
+  function openCorrection(){const available=correctionState();if(!available||available.pending){return;}correctionVisit=available;$("correction-dart").replaceChildren(...available.segments.map((seg,i)=>option(i,`Dart ${i+1}: ${seg}`)));$("correction-dart").value=String(available.segments.length-1);$("correction-segment").value=available.segments.at(-1);text("correction-help",boardMode?"Nur die aktuelle Aufnahme korrigieren, solange die Pfeile noch stecken. Die Spielwertung wird neu berechnet; das Autodarts-Board wird nicht verändert.":"Die aktuelle Aufnahme wird aus den korrigierten Segmenten neu berechnet.");text("correction-error","");$("correction").hidden=false;$("correction-segment").focus?.();}
+  function refreshCorrection(){const available=correctionState();$("correct").hidden=!available;$("correct").disabled=!!available?.pending;if(correctionVisit&&(!available||available.pending||available.generation!==correctionVisit.generation||available.visitId!==correctionVisit.visitId||available.segments.join("|")!==correctionVisit.segments.join("|"))){closeCorrection();}return available;}
   function replaceNumbers(key, values, missing = null, finisherTarget = null) {
     const el = $(key);
-    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; if(n===finisherTarget){span.classList.add("is-finisher-target");span.setAttribute("aria-label","Finisher-Ziel " + n);} span.textContent = n; if(checked)span.setAttribute("aria-label",`${n}, bereits für ${key==="recovery"?"Perfect Heal":"Perfect Combo"} getroffen`); return span; }));
+    el.replaceChildren(...values.map(n => { const span = doc.createElement("span"); const checked = missing !== null && !missing.includes(n); span.className = checked ? "rc-number is-perfect-hit" : "rc-number"; if(n===finisherTarget){span.classList.add("is-finisher-target");span.setAttribute("aria-label","Finisher-Ziel " + n);} span.textContent = n; if(checked){span.setAttribute("aria-label",`${n}, bereits für ${key==="recovery"?"Perfect Heal":"Perfect Combo"} getroffen`);} return span; }));
   }
 
   function render() {
@@ -362,10 +383,17 @@ export function mountRetroCombatDemo(container, {
       const eligible = progress.possible || progress.achieved;
       replaceNumbers(key, view.targets[key], progress.missingTargets, finishTarget);
       const bonusShown = shownBonuses.has(`${visitKey(state)}:${key==="attack"?"perfect":"perfect-heal"}`);
-        text(counter, progress.achieved ? (bonusShown ? label + " 3/3 \u2713" : "3/3 BONUS BEREIT") : progress.possible ? label + " " + progress.hits + "/3" : label + " \u2013");
+      let comboText;
+      if(progress.achieved)comboText=bonusShown ? label + " 3/3 \u2713" : "3/3 BONUS BEREIT";
+      else if(progress.possible)comboText=label + " " + progress.hits + "/3";
+      else comboText=label + " \u2013";
+      text(counter,comboText);
       $(counter).classList.toggle("is-earned",progress.achieved); $(counter).classList.toggle("is-unavailable",!eligible);
       const rules=getRetroCombatBalance(state),maxBonus=key==="attack"?rules.perfectComboDamage:rules.perfectComboHealing;
-      $(counter).title=progress.achieved?"Bonus von bis zu "+maxBonus+" HP erreicht":progress.possible?"Fehlende Ziele: "+progress.missingTargets.join(", "):"In dieser Aufnahme nicht mehr möglich";
+      const counterElement=$(counter);
+      if(progress.achieved)counterElement.title="Bonus von bis zu "+maxBonus+" HP erreicht";
+      else if(progress.possible)counterElement.title="Fehlende Ziele: "+progress.missingTargets.join(", ");
+      else counterElement.title="In dieser Aufnahme nicht mehr möglich";
     };
     renderCombo("attack","perfect",view.perfect,"PERFECT",state.status==="waiting-finisher" ? view.finisherTarget : null);
     renderCombo("recovery","perfect-heal",view.perfectHeal,"PERFECT");
@@ -374,7 +402,10 @@ export function mountRetroCombatDemo(container, {
     text("pace-hud","DRUCK +"+view.paceBonus);$("pace-hud").setAttribute("aria-label","Kampfdruck: "+view.paceBonus+" zusätzlicher Schaden je Angriff");
     $("perfect-heal").setAttribute("aria-label","Perfect Heal: "+$("perfect-heal").textContent);
     $("full").hidden=!view.atFull&&!state.exchange;
-    text("full",state.exchange?(view.atFull?"VOLL · BASIS 100 HP":`BASIS ${view.recoveryBasis} HP`):"VOLLE HP");
+    let fullLabel;
+    if(state.exchange)fullLabel=view.atFull?"VOLL · BASIS 100 HP":`BASIS ${view.recoveryBasis} HP`;
+    else fullLabel="VOLLE HP";
+    text("full",fullLabel);
     $("full").title=state.exchange?"Heilung basiert auf den Paarstart-HP plus bisheriger eigener Heilung; sichtbare Gegnerwirkung ist bis zur Gegenrunde vorläufig.":"";
     $("darts").replaceChildren(...Array.from({ length: 3 }, (_, i) => {
       const d = view.darts[i]; const slot = doc.createElement("span");
@@ -425,12 +456,15 @@ export function mountRetroCombatDemo(container, {
     if (production && isNativeRouteBlocked(windowRef?.location)) { onClose?.(); return; }
     state = result.state;
     const correction = result.events.some(e => ["visit-rebuilt", "paused", "resumed", "quit", "reset"].includes(e.type));
-    if (correction) { bots.stop(); closeCorrection();const rebuilt=result.events.some(e=>e.type==="visit-rebuilt");clearVisual({keepMusic:rebuilt});display = visualSnapshot(state);if(rebuilt){if(getRetroCombatComboProgress(state,"attack").achieved)shownBonuses.add(`${visitKey(state)}:perfect`);if(getRetroCombatComboProgress(state,"recovery").achieved)shownBonuses.add(`${visitKey(state)}:perfect-heal`);} if (state.finisherPending) finishPromptKey = visitKey(state); if (!state.finisherPending && state.roundWinner !== null) victoryPrompt = { ...retroVictoryFeedback(state, state.roundWinner), round: state.round }; }
+    if (correction) { bots.stop(); closeCorrection();const rebuilt=result.events.some(e=>e.type==="visit-rebuilt");clearVisual({keepMusic:rebuilt});display = visualSnapshot(state);if(rebuilt){if(getRetroCombatComboProgress(state,"attack").achieved){shownBonuses.add(`${visitKey(state)}:perfect`);}if(getRetroCombatComboProgress(state,"recovery").achieved)shownBonuses.add(`${visitKey(state)}:perfect-heal`);} if (state.finisherPending) {finishPromptKey = visitKey(state);} if (!state.finisherPending && state.roundWinner !== null) victoryPrompt = { ...retroVictoryFeedback(state, state.roundWinner), round: state.round }; }
     let snapshot = previous?.round !== state.round ? previous ?? state : state;
     for (const event of result.events) {
       if (event.type === "round-start") snapshot = state;
       // Preserve the defeated fighter's round for any finish event preceding a new round.
-      const visualState=event.type==="dart"?state:event.roundResult?{...snapshot,...event.roundResult}:snapshot;
+      let visualState;
+      if(event.type==="dart")visualState=state;
+      else if(event.roundResult)visualState={...snapshot,...event.roundResult};
+      else visualState=snapshot;
       visualQueue.push({event,snapshot:visualState});
     }
     if (state.status === "series-over") stopMusicOnIdle = true;
@@ -549,7 +583,7 @@ export function mountRetroCombatDemo(container, {
     if (!lobbyId || typeof fetchLobby !== "function") { notice("Öffne eine private native Lobby und wähle anschließend zwei lokale Teilnehmer."); return; }
     notice("Lese aktuelle native Lobby …");
     let raw;
-    try { raw = await fetchLobby(lobbyId); } catch { if (!disposed && importEpoch === epoch) notice("Native Lobby konnte nicht gelesen werden."); return; }
+    try { raw = await fetchLobby(lobbyId); } catch { if (!disposed && importEpoch === epoch) {notice("Native Lobby konnte nicht gelesen werden.");} return; }
     if (disposed || importEpoch !== epoch || currentNativeLobbyId(windowRef?.location) !== lobbyId) return;
     const candidates = nativeLobbyCandidates(raw);
     if (!candidates || candidates.length < 2) { notice("Mindestens zwei lokale Teilnehmer erforderlich; Remote-Spieler werden nicht importiert."); return; }
@@ -661,7 +695,7 @@ export function mountRetroCombat(context = {}) {
   launcher.style.cssText = "position:fixed;right:16px;bottom:112px;z-index:2000;padding:8px 12px;"; documentRef.body.append(launcher);
   const close = () => {const session=tournamentSession;tournamentSession=null;try{game?.dispose();}finally{game=null;shell.hidden=true;shell.replaceChildren();releasePartyGameOverlay(documentRef,shell);update();session?.closed();}};
   const open = (_event=null,session=null) => {
-    if (!shell.hidden||!claimPartyGameOverlay(documentRef,shell)) return false;tournamentSession=session;
+    if (!shell.hidden||!claimPartyGameOverlay(documentRef,shell)) {return false;}tournamentSession=session;
     try{game=mountRetroCombatDemo(shell,{production:true,windowRef,gmRequest:context.gmRequest,fetchLobby:id=>api.fetchLobby(id),onClose:close,initialPlayers:session?.players,tournamentSession:session});shell.hidden=false;update();return true;}catch(error){close();throw error;}
   };
   const tile = createRetroCombatTileReplacer({ documentRef, windowRef, onOpen: open }); tile.start();
@@ -672,7 +706,7 @@ export function mountRetroCombat(context = {}) {
   launcher.addEventListener("click", open, { signal: abort.signal });
   const timer = windowRef?.setInterval?.(update, 500); update();
   return () => { stopRoute(); stopTournament(); close(); abort.abort(); unsubscribe(); stopHelp(); tile.disconnect();
-    if (timer != null) windowRef?.clearInterval?.(timer); shell.remove(); shellStyle.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
+    if (timer != null) {windowRef?.clearInterval?.(timer);} shell.remove(); shellStyle.remove(); launcher.remove(); mountedDocuments.delete(documentRef); };
 }
 export const initialize = mountRetroCombat;
 export const mount = mountRetroCombat;

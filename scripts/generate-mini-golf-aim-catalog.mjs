@@ -40,7 +40,7 @@ for(const base of all)for(const shift of [0,-1,1]){
    // Replaying the reflected physical directions is sufficient to prove route
    // feasibility without repeating the beam search. No geometry is relabeled.
    for(const bits of [1,2,3]){const mirrored={...golfCourseVariant(mirrorGolfCourse(variant.course,bits),difficulty),orientation:mirrorBearing(orientation,bits)};if(!replay(mirrored,route.map(s=>mirroredShot(s,bits)),opts))mirrorFailures.push({key,difficulty,compatibility,orientation,bits});else counts.mirrorReplays++;}
-  }if(!legacyIds.has(base.id)&&!/[0-9a-j]/.test(row))throw new Error("New course has no safe view: "+key+"/"+difficulty+"/"+compatibility);rows.push(row);}
+  }if(!legacyIds.has(base.id)&&!/[0-9a-j]/.test(row)){throw new Error("New course has no safe view: "+key+"/"+difficulty+"/"+compatibility);}rows.push(row);}
  }
  table[key]=rows.join("");console.log(key,counts.qualified,counts.unqualified,counts.mirrorReplays);
 }

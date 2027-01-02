@@ -9,6 +9,6 @@ export function isMatchRoute(pathname) {
 }
 
 export function extractMatchId(pathname) {
-  const match = String(pathname || "").match(/^\/matches\/([^/]+)/);
+  const match = /^\/matches\/([^/]+)/.exec(String(pathname || ""));
   return match ? match[1] : null;
 }

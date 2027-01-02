@@ -4,9 +4,12 @@ const cases=[];
 const levels=[1,3,5,7,9,11], visits=1000;
 for(const level of levels) for(const target of CANNON_CLASH_TACTIC_TARGETS){
   const results={};
-  for(const aim of [...new Set(["T20",`S${target}`,target===25?"D25":`T${target}`])]){
+  for(const aim of new Set(["T20",`S${target}`,target===25?"D25":`T${target}`])){
     let state=0x9e3779b9+level,sum=0;
-    const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32);
+    const random=()=>{
+      state=(Math.imul(state,1664525)+1013904223)>>>0;
+      return state/2**32;
+    };
     for(let i=0;i<visits;i++){
       let usedBonus=0;
       for(let j=0;j<3;j++){

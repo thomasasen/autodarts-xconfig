@@ -67,7 +67,10 @@ export function normalizeBoardDart(raw) {
   const position = raw.failed === true ? null : coords;
   // Preserve the exact recognized ring for games whose rules depend on
   // segment identity, not merely score. Keep the existing key unchanged.
-  const canonicalSegment = score === 0 ? "MISS" : score === 50 ? "D25" : score === 25 ? "S25" : segment;
+  let canonicalSegment = segment;
+  if (score === 0) canonicalSegment = "MISS";
+  else if (score === 50) canonicalSegment = "D25";
+  else if (score === 25) canonicalSegment = "S25";
   return { score, segment: canonicalSegment, key: JSON.stringify([segment, position?.x ?? null, position?.y ?? null]) };
 }
 

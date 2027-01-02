@@ -20,7 +20,7 @@ export function createPartyPlayerEditor({documentRef:doc,player,slot,listen,onCh
   function publish(){name.title=current.name;onChange({...current});refresh();}
   listen(name,"input",()=>{const v=name.value.trim();error.hidden=Boolean(v);error.textContent=v?"":"Name darf nicht leer sein – bisheriger Name bleibt.";name.setAttribute("aria-invalid",String(!v));if(v){current.name=v;autoName=false;publish();}});
   listen(name,"blur",()=>{name.value=current.name;name.title=current.name;error.hidden=true;name.setAttribute("aria-invalid","false");});
-  listen(kind,"change",()=>{const human=kind.value==="human";const level=Number(kind.value);if(!human&&!BOT_PROFILES[level-1])return;if(autoName){current.name=human?`Spieler ${slot}`:`Bot ${level}`;name.value=current.name;}current.kind=human?"human":"bot";if(human){delete current.botLevel;delete current.speed;}else{current.botLevel=level;current.speed=speed.value||"realistic";}publish();});
+  listen(kind,"change",()=>{const human=kind.value==="human";const level=Number(kind.value);if(!human&&!BOT_PROFILES[level-1]){return;}if(autoName){current.name=human?`Spieler ${slot}`:`Bot ${level}`;name.value=current.name;}current.kind=human?"human":"bot";if(human){delete current.botLevel;delete current.speed;}else{current.botLevel=level;current.speed=speed.value||"realistic";}publish();});
   listen(speed,"change",()=>{if(current.kind==="bot"){current.speed=speed.value;publish();}});
   row.appendChild(badge);row.appendChild(name);row.appendChild(kind);
   if(extraControl)row.appendChild(extraControl);

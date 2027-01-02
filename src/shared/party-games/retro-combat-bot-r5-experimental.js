@@ -8,14 +8,14 @@ const RINGS=["S","D","T"],TREE_CACHE=new WeakMap();
 // probabilities, not actual future darts. At most three root actions, three
 // quantile representatives at intermediate chance nodes, and exact final
 // dart expectation. The continuation policy re-evaluates the actual branch.
-const TREE_WIDTH=3,ROOT_WIDTH=3,MIN_TREE_GAIN=1.0;
+const TREE_WIDTH=3,ROOT_WIDTH=3,MIN_TREE_GAIN=1;
 function weightedOutcomes(state,level,target){
   const dist=estimateAim(level,target[0],Number(target.slice(1))),p=state.activePlayerIndex;
   const h=getRetroCombatScoringHealth(state),balance=getRetroCombatBalance(state);
   const base={level,hp:h[p],enemy:h[1-p],fair:!!state.exchange,enemyRaw:state.planningEnemyRaw??h[1-p],recoveryCap:3*(balance.recovery.at(-1)+(balance.clutchHealing??0))+balance.perfectComboHealing};
   const branches=[];let hit=0;
   for(const n of [...state.visit.targets.attack,...state.visit.targets.recovery])for(const ring of RINGS){
-    const segment=ring+n,probability=dist.get(segment)??0;if(!probability)continue;const score=impact(state,segment);hit+=probability;
+    const segment=ring+n,probability=dist.get(segment)??0;if(!probability){continue;}const score=impact(state,segment);hit+=probability;
     branches.push({segment,probability,score,value:scoreImpact(base,score)});
   }
   if(hit<1-1e-10)branches.push({segment:"MISS",probability:Math.max(0,1-hit),score:impact(state,"MISS"),value:0});

@@ -42,8 +42,8 @@ for(const trial of situations){
  samples.push({...trial,aim,firstMs,wholeVisit:{baseline:play(initial,level,baseline,3),candidate:play(initial,level,chooseCannonClashBotTarget,3)},lastDart:{baselineAim:baseline(level,last),candidateAim:chooseCannonClashBotTarget(level,last),baseline:play(last,level,baseline,1),candidate:play(last,level,chooseCannonClashBotTarget,1)}});
 }
 let tie=begin(50,{finish:"fair",seed:3,tactics:true});
-for(let i=0;i<2;i++){if(i)tie=startVisit(tie).state;for(const [score,segment]of [[50,"D25"],[0,"MISS"],[0,"MISS"]])tie=applyDart(tie,score,segment).state;tie=endVisit(tie).state;}
-tie=startVisit(tie).state;for(const [score,segment]of [[10,"S10"],[0,"MISS"],[0,"MISS"]])tie=applyDart(tie,score,segment).state;tie=endVisit(tie).state;tie=startVisit(tie).state;tie=applyDart(applyDart(tie,0,"MISS").state,0,"MISS").state;
+for(let i=0;i<2;i++){if(i){tie=startVisit(tie).state;}for(const [score,segment]of [[50,"D25"],[0,"MISS"],[0,"MISS"]]){tie=applyDart(tie,score,segment).state;}tie=endVisit(tie).state;}
+tie=startVisit(tie).state;for(const [score,segment]of [[10,"S10"],[0,"MISS"],[0,"MISS"]]){tie=applyDart(tie,score,segment).state;}tie=endVisit(tie).state;tie=startVisit(tie).state;tie=applyDart(applyDart(tie,0,"MISS").state,0,"MISS").state;
 function tieReply(chooser){
  let wins=0,draws=0;const aim=chooser(5,tie);
  for(let i=0;i<count;i++){const hit=sampleBotDart({level:5,target:aim,random:rng((0xfa380b3d+Math.imul(i+1,0x9e3779b9))>>>0)}),result=endVisit(applyDart(tie,hit.score,hit.segment).state).state;wins+=Number(result.winner==="blue");draws+=Number(result.tieBreak?.round===2);}

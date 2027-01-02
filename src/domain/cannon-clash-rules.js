@@ -286,7 +286,7 @@ function validateScore(score) {
 
 export function applyDart(state, score, segment = null) {
   validateScore(score);
-  if (!state || state.phase !== "visit" || !state.currentVisit ||
+  if (state?.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length >= state.dartsPerVisit) {
     return noOp(state);
   }
@@ -405,7 +405,11 @@ function applyFairDart(state, score, segment) {
     const targetTeam = getOpponentTeam(visit.team), target = next.teams[targetTeam], xpBefore = target.xp;
     target.xp = Math.max(0, xpBefore-strike.damage);
     const appliedDamage = xpBefore-target.xp;
-    next.provisionalWinner = target.xp === 0 ? visit.team : next.teams[visit.team].xp === 0 ? targetTeam : null;
+    if (target.xp === 0) {
+      next.provisionalWinner = visit.team;
+    } else {
+      next.provisionalWinner = next.teams[visit.team].xp === 0 ? targetTeam : null;
+    }
     events.push(withSequence(next,{type:"castleDamaged",visitId:visit.visitId,dartIndex,team:visit.team,playerId:visit.playerId,
       targetTeam,score,bonus:strike.bonus,damage:strike.damage,appliedDamage,xpBefore,xpAfter:target.xp,
       overkill:strike.damage-appliedDamage,destroyed:false}));
@@ -482,7 +486,11 @@ export function replaceFairVisitDarts(state, darts) {
     target.xp=Math.max(0,visit.startXp-damageTotal);
     // Previous first-team KO remains provisional during the second reply.
     const ownXp=next.teams[visit.team].xp;
-    next.provisionalWinner=target.xp===0?visit.team:ownXp===0?getOpponentTeam(visit.team):null;
+    if (target.xp === 0) {
+      next.provisionalWinner = visit.team;
+    } else {
+      next.provisionalWinner = ownXp === 0 ? getOpponentTeam(visit.team) : null;
+    }
   }
   return {state:next,events:[withSequence(next,{type:"dartCorrected",visitId:visit.visitId,team:visit.team,
     playerId:visit.playerId,visitTotal:total,bonus,damageTotal})]};
@@ -493,7 +501,7 @@ export function endVisit(state, reason = "earlyTakeout") {
     fail(`cannon-clash endVisit only supports earlyTakeout, got: ${String(reason)}`);
   }
   if (state?.phase === "visit" && state.currentVisit && state.play?.finish === "fair") return state.currentVisit.darts.length ? closeFairVisit(state) : noOp(state);
-  if (!state || state.phase !== "visit" || !state.currentVisit ||
+  if (state?.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length >= state.dartsPerVisit) {
     return noOp(state);
   }
@@ -507,7 +515,7 @@ export function endVisit(state, reason = "earlyTakeout") {
 
 export function replaceLastDart(state, score, segment = null) {
   validateScore(score);
-  if (!state || state.phase !== "visit" || !state.currentVisit ||
+  if (state?.phase !== "visit" || !state.currentVisit ||
     state.currentVisit.darts.length === 0) {
     return noOp(state);
   }

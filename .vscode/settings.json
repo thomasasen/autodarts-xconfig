@@ -13,8 +13,8 @@
     "source.fixAll.eslint": "never"
   },
   "sonarlint.connectedMode.project": {
-    "connectionId": "http-192-168-2-50-9005",
-    "projectKey": "xConfig"
+    "connectionId": "autodarts-sonarqube",
+    "projectKey": "autodarts-xconfig"
   },
   "zoo-code.apiRequestTimeout": 1200,
   "zoo-code.commandExecutionTimeout": 600,

@@ -3,13 +3,13 @@ export const CANNON_CLASH_DURATION_PRESETS = Object.freeze({short: [10, 15], nor
 export const CANNON_CLASH_TACTIC_TARGETS = Object.freeze([19, 7, 16, 25, 13, 20, 11, 17, 9, 14]);
 export const CANNON_CLASH_TACTIC_BONUS = 15;
 export const CANNON_CLASH_TACTIC_VISIT_CAP = 30;
-const TEAMS = ["blue", "red"];
+const TEAMS = new Set(["blue", "red"]);
 
 export function normalizeCannonClashPlay(play) {
   if (!play || typeof play !== "object" || !["fair", "classic"].includes(play.finish) ||
       typeof play.tactics !== "boolean" || !Number.isInteger(play.seed) ||
       (play.maxXp != null && (!Number.isInteger(play.maxXp) || play.maxXp < 1 || play.maxXp > 80000)) ||
-      (play.starter != null && !TEAMS.includes(play.starter))) {
+      (play.starter != null && !TEAMS.has(play.starter))) {
     throw new RangeError("Invalid local Cannon Clash match options");
   }
   return { finish: play.finish, tactics: play.tactics, seed: play.seed >>> 0, maxXp: play.maxXp ?? null,
@@ -56,9 +56,13 @@ export function estimateCannonClashDuration({players, teams, preset = "normal", 
     const group = ids.map(id => players.find(player => player.id === id));
     if (group.some(player=>!player)) throw new RangeError("Unknown local player");
     const count = group.length;
+    const secondsForPlayer = player => {
+      if (player.kind !== "bot") return humanSeconds;
+      return player.speed === "fast" ? 5 : 12;
+    };
     return {
       points: group.reduce((sum,player)=>sum + (player.kind === "bot" ? (Number(player.botLevel) + 1) * 10 : humanPpr),0) / count + (tactics ? 8 : 0),
-      seconds: group.reduce((sum,player)=>sum + (player.kind === "bot" ? player.speed === "fast" ? 5 : 12 : humanSeconds),0)/count,
+      seconds: group.reduce((sum,player)=>sum + secondsForPlayer(player),0)/count,
     };
   };
   const blue = estimateTeam(teams.blue), red = estimateTeam(teams.red);

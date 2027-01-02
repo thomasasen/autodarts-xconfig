@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { resolveTrustedExecutable } from "./resolve-trusted-executable.mjs";
 import {
   XCONFIG_ANIMATED_PREVIEW_FEATURE_KEYS,
   XCONFIG_PREVIEW_ASSET_FILES,
@@ -47,12 +48,13 @@ if (JSON.stringify(runtimeKeys) !== JSON.stringify(sourceKeys)) {
   throw new Error("Runtime preview manifest and source preview manifest are out of sync");
 }
 
+const ffmpegExecutable = resolveTrustedExecutable("ffmpeg");
 await mkdir(previewDirectory, { recursive: true });
 for (const featureKey of runtimeKeys) {
   const inputPath = path.join(screenshotDirectory, XCONFIG_PREVIEW_SOURCE_FILES[featureKey]);
   const outputPath = path.join(previewDirectory, XCONFIG_PREVIEW_ASSET_FILES[featureKey]);
   const result = spawnSync(
-    "ffmpeg",
+    ffmpegExecutable,
     buildFfmpegArgs(
       inputPath,
       outputPath,
