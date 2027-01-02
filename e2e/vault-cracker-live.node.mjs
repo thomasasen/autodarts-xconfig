@@ -156,6 +156,12 @@ test("production local tile: board failure/music gate, exact scoring, responsive
     assert.equal(await textOf("player"), "Spieler 1");
     await waitText("turn-banner-title", "PFEILE ABZIEHEN");
     await page.waitForTimeout(800);
+    // Starting the real game may enter fullscreen. Exit and await the DOM
+    // transition before resizing this test window for responsive geometry.
+    await page.evaluate(async () => {
+      if (document.fullscreenElement) await document.exitFullscreen();
+    });
+    await page.waitForFunction(() => document.fullscreenElement === null);
     for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 600]]) {
       await page.setViewportSize({ width, height });
       const geometry = await shell.evaluate(node => {
