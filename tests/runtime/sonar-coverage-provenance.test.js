@@ -74,6 +74,8 @@ test("offline Git and LCOV provenance fixture rejects stale, missing, modified a
       const result = invoke(...flags);
       assert.notEqual(result.status, 0, result.output);
       assert.match(result.output, expected);
+      assert.doesNotMatch(result.output, /\x1b\[/, "rejection diagnostic must not use terminal formatting");
+      assert.equal(result.output.trim().split(/\r?\n/).length, 1, "rejection diagnostic must be one raw line");
       assert.doesNotMatch(result.output, verifiedArgs);
     };
     const bundle = (contents = report, revision = head, manifestPath = "coverage/lcov.info") => {
